@@ -1,0 +1,55 @@
+// 開発用の実装（ブラウザのメモリ上だけ。再読み込みで消える）。
+// OAuth の承認済み生成元が GitHub Pages だけのため、ローカル開発で画面を確かめるときに使う。本番では使わない。
+
+import type { DataFile, SourceStatus } from '../lib/types'
+import { applyOperation, createInitialData, type Operation, type SourceInput } from './operations'
+import type { Repository } from './repository'
+
+export function createMemoryRepository(): Repository {
+  let data: DataFile = createInitialData(new Date().toISOString(), () => crypto.randomUUID())
+  if (new URLSearchParams(location.search).has('sample')) data = withSample(data)
+  // 保存は1つずつ直列に処理する（4.3）
+  let queue: Promise<unknown> = Promise.resolve()
+
+  const run = (op: Operation): Promise<DataFile> => {
+    const next = queue.then(async () => {
+      await new Promise((r) => setTimeout(r, 150)) // 通信の待ちを模す
+      data = applyOperation(data, op, new Date().toISOString())
+      return structuredClone(data)
+    })
+    queue = next.catch(() => undefined)
+    return next
+  }
+  const id = () => crypto.randomUUID()
+
+  return {
+    loadAll: async () => structuredClone(data),
+    addTheme: (name) => run({ type: 'addTheme', id: id(), name }),
+    renameTheme: (themeId, name) => run({ type: 'renameTheme', id: themeId, name }),
+    deleteTheme: (themeId) => run({ type: 'deleteTheme', id: themeId }),
+    addTopic: (themeId, name) => run({ type: 'addTopic', id: id(), themeId, name }),
+    renameTopic: (topicId, themeId, name) => run({ type: 'renameTopic', id: topicId, themeId, name }),
+    deleteTopic: (topicId) => run({ type: 'deleteTopic', id: topicId }),
+    addSource: (input: SourceInput) => run({ type: 'addSource', id: id(), input }),
+    updateSource: (sourceId, input) => run({ type: 'updateSource', id: sourceId, input }),
+    deleteSource: (sourceId) => run({ type: 'deleteSource', id: sourceId }),
+    setSourceStatus: (sourceId, status: SourceStatus) => run({ type: 'setSourceStatus', id: sourceId, status }),
+  }
+}
+
+/** 画面確認用の見本データ（開発時に ?sample を付けたときだけ） */
+function withSample(initial: DataFile): DataFile {
+  const ml = 'sample-theme'
+  const d = { ...initial, themes: initial.themes.map((t, i) => (i === 0 ? { ...t, id: ml } : t)) }
+  const t = (i: number) => new Date(Date.UTC(2026, 11, 1, 0, i)).toISOString()
+  const ops: Operation[] = [
+    { type: 'addTopic', id: 'tp-cnn', themeId: ml, name: '画像認識（CNN）' },
+    { type: 'addTopic', id: 'tp-tf', themeId: ml, name: 'Transformer' },
+    { type: 'addTopic', id: 'tp-empty', themeId: ml, name: '強化学習' },
+    { type: 'addSource', id: 's1', input: { title: 'ゼロから作る Deep Learning', kind: 'book', destination: '本棚の上段・左から3冊目', memo: '7章が CNN', status: 'using', topicIds: ['tp-cnn'] } },
+    { type: 'addSource', id: 's2', input: { title: 'Attention Is All You Need', kind: 'pdf', destination: 'https://arxiv.org/abs/1706.03762', memo: null, status: 'unused', topicIds: ['tp-tf'] } },
+    { type: 'addSource', id: 's3', input: { title: 'とても長いタイトルのソースが折り返されるかを確かめるための見本の行です', kind: 'folder', destination: '/Users/me/Documents/勉強/機械学習/とても/長い/フォルダの/パス/が/はみ出さないか', memo: 'CNN と Transformer の両方に所属', status: 'done', topicIds: ['tp-cnn', 'tp-tf'] } },
+    { type: 'addSource', id: 's4', input: { title: '講義動画', kind: 'video', destination: 'https://example.com/lecture', memo: null, status: 'unused', topicIds: ['tp-cnn'] } },
+  ]
+  return ops.reduce((acc, op, i) => applyOperation(acc, op, t(i)), d)
+}

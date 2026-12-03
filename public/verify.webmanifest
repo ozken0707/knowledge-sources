@@ -1,0 +1,10 @@
+{
+  "name": "実装前の検証",
+  "short_name": "検証",
+  "start_url": "/knowledge-sources/verify.html",
+  "scope": "/knowledge-sources/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "/knowledge-sources/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
