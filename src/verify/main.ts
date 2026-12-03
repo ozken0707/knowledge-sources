@@ -33,16 +33,14 @@ type GoogleOAuth2 = {
     requestAccessToken(o?: { prompt?: string }): void
   }
 }
-declare global {
-  interface Window { google?: { accounts: { oauth2: GoogleOAuth2 } } }
-}
+const gis = () => (window as unknown as { google?: { accounts: { oauth2: GoogleOAuth2 } } }).google
 
 function loadGis(): Promise<GoogleOAuth2> {
-  if (window.google) return Promise.resolve(window.google.accounts.oauth2)
+  if (gis()) return Promise.resolve(gis()!.accounts.oauth2)
   return new Promise((resolve, reject) => {
     const s = document.createElement('script')
     s.src = 'https://accounts.google.com/gsi/client'
-    s.onload = () => resolve(window.google!.accounts.oauth2)
+    s.onload = () => resolve(gis()!.accounts.oauth2)
     s.onerror = () => reject(new Error('Google Identity Services の読み込みに失敗'))
     document.head.appendChild(s)
   })

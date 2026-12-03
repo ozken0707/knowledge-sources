@@ -26,13 +26,19 @@ export type Operation =
   | { type: 'deleteSource'; id: string }
   | { type: 'setSourceStatus'; id: string; status: SourceStatus }
 
-/** 入力の不備・参照切れなど、保存してはいけない操作。field はフォームのどの項目かを示す */
+/**
+ * 保存してはいけない操作。field はフォームのどの項目かを示す。
+ * kind: invalid = 入力の不備・名前の重複、missing = 参照先（テーマ・トピック・ソース）が存在しない。
+ * 競合時の再適用で missing になったら「同じ要素の競合」として扱う（仕様書 4.3）
+ */
 export class OperationError extends Error {
   readonly field: string | null
-  constructor(message: string, field: string | null = null) {
+  readonly kind: 'invalid' | 'missing'
+  constructor(message: string, field: string | null = null, kind: 'invalid' | 'missing' = 'invalid') {
     super(message)
     this.name = 'OperationError'
     this.field = field
+    this.kind = kind
   }
 }
 
@@ -77,19 +83,19 @@ function checkTopicName(data: DataFile, themeId: string, name: string, selfId: s
 
 function findTheme(data: DataFile, id: string): Theme {
   const theme = data.themes.find((t) => t.id === id)
-  if (!theme) throw new OperationError('対象のテーマが見つかりません（ほかの端末で削除された可能性があります）')
+  if (!theme) throw new OperationError('対象のテーマが見つかりません（ほかの端末で削除された可能性があります）', null, 'missing')
   return theme
 }
 
 function findTopic(data: DataFile, id: string): Topic {
   const topic = data.topics.find((t) => t.id === id)
-  if (!topic) throw new OperationError('対象のトピックが見つかりません（ほかの端末で削除された可能性があります）')
+  if (!topic) throw new OperationError('対象のトピックが見つかりません（ほかの端末で削除された可能性があります）', null, 'missing')
   return topic
 }
 
 function findSource(data: DataFile, id: string): Source {
   const source = data.sources.find((s) => s.id === id)
-  if (!source) throw new OperationError('対象のソースが見つかりません（ほかの端末で削除された可能性があります）')
+  if (!source) throw new OperationError('対象のソースが見つかりません（ほかの端末で削除された可能性があります）', null, 'missing')
   return source
 }
 
@@ -106,7 +112,7 @@ export function normalizeSourceInput(data: DataFile, input: SourceInput): Source
   if (topicIds.length === 0) throw new OperationError('所属トピックを1つ以上選んでください', 'topicIds')
   for (const topicId of topicIds) {
     if (!data.topics.some((t) => t.id === topicId)) {
-      throw new OperationError('選んだトピックが見つかりません（ほかの端末で削除された可能性があります）', 'topicIds')
+      throw new OperationError('選んだトピックが見つかりません（ほかの端末で削除された可能性があります）', 'topicIds', 'missing')
     }
   }
   return { ...input, title, destination, memo, topicIds }
@@ -196,5 +202,51 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       d.sources = data.sources.map((s) => (s.id === op.id ? { ...s, status: op.status, updatedAt: now } : s))
       return d
     }
+  }
+}
+
+/**
+ * 操作が触る要素の中身（競合判定用）。読み込み時点と最新とでこれが違えば「相手が同じ要素を変更した」（仕様書 4.3）。
+ * 追加の操作は新しい id なので同じ要素は無い（参照先の有無と名前の重複は applyOperation が見る）
+ */
+export function touchedElements(data: DataFile, op: Operation): string {
+  const theme = (id: string) => data.themes.find((t) => t.id === id) ?? null
+  const topic = (id: string) => data.topics.find((t) => t.id === id) ?? null
+  const source = (id: string) => data.sources.find((s) => s.id === id) ?? null
+  const linksOfSource = (id: string) => data.sourceTopics.filter((st) => st.sourceId === id).map((st) => st.topicId).sort()
+  const linksOfTopic = (id: string) => data.sourceTopics.filter((st) => st.topicId === id).map((st) => st.sourceId).sort()
+  switch (op.type) {
+    case 'addTheme':
+    case 'addTopic':
+    case 'addSource':
+      return ''
+    case 'renameTheme':
+      return JSON.stringify(theme(op.id))
+    case 'deleteTheme':
+      // テーマと一緒に消えるトピック（相手が足したトピックを黙って消さない）
+      return JSON.stringify([theme(op.id), data.topics.filter((t) => t.themeId === op.id).sort((a, b) => a.id.localeCompare(b.id))])
+    case 'renameTopic':
+      return JSON.stringify(topic(op.id))
+    case 'deleteTopic':
+      return JSON.stringify([topic(op.id), linksOfTopic(op.id)])
+    case 'updateSource':
+    case 'deleteSource':
+      return JSON.stringify([source(op.id), linksOfSource(op.id)])
+    case 'setSourceStatus':
+      return JSON.stringify(source(op.id))
+  }
+}
+
+/** 削除の操作で、対象がすでに無い（相手が先に削除した）か */
+export function isAlreadyDeleted(data: DataFile, op: Operation): boolean {
+  switch (op.type) {
+    case 'deleteTheme':
+      return !data.themes.some((t) => t.id === op.id)
+    case 'deleteTopic':
+      return !data.topics.some((t) => t.id === op.id)
+    case 'deleteSource':
+      return !data.sources.some((s) => s.id === op.id)
+    default:
+      return false
   }
 }

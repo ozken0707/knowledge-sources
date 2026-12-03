@@ -1,10 +1,23 @@
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Modal } from './components/Modal'
 import { DataProvider, useData } from './data/DataContext'
+import { createDriveRepository, type LocateResult } from './data/driveRepository'
 import { createMemoryRepository } from './data/memoryRepository'
+import { AuthError, type Repository } from './data/repository'
+import { createGoogleAuth, type Auth } from './lib/auth'
+import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
+import { pickFolder } from './lib/googlePicker'
 import { paths, useRoute } from './lib/router'
 import { OrphansPage } from './pages/OrphansPage'
+import { ChooseFileScreen, CreateFileScreen, LoginScreen, SetupError } from './pages/SetupScreens'
 import { ThemePage } from './pages/ThemePage'
 import { TopPage } from './pages/TopPage'
+
+const config = {
+  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined,
+  apiKey: import.meta.env.VITE_GOOGLE_API_KEY as string | undefined,
+  appId: import.meta.env.VITE_GOOGLE_APP_ID as string | undefined,
+}
 
 function Routes() {
   const route = useRoute()
@@ -19,6 +32,23 @@ function Routes() {
         <p className="detail">{loadState.message}</p>
         <button type="button" onClick={() => void reload()}>
           再試行
+        </button>
+      </div>
+    )
+  }
+  if (loadState.kind === 'invalid') {
+    // 読み取り専用のエラー状態。保存も初回作成もしない（仕様書 4.5）
+    return (
+      <div className="status-message error">
+        <p>データファイルに問題があるため、読み取り専用で止めています。保存は行いません。</p>
+        <ul className="detail">
+          {loadState.messages.map((m, i) => (
+            <li key={i}>{m}</li>
+          ))}
+        </ul>
+        <p className="detail">Drive 上のファイル（版の履歴）や書き出したバックアップで直してから、再読み込みしてください。</p>
+        <button type="button" onClick={() => void reload()}>
+          再読み込み
         </button>
       </div>
     )
@@ -42,24 +72,214 @@ function Routes() {
   )
 }
 
-export default function App() {
-  // TODO: Google ログインと Drive 実装（driveRepository）は、指示書 1〜3 の検証結果を見てから作る。
-  // それまでは開発時だけメモリ上の実装で画面を確かめる
-  const repository = useMemo(() => (import.meta.env.DEV ? createMemoryRepository() : null), [])
-
-  if (!repository) return <p className="status-message">準備中です。</p>
-
+function Shell({ account, children }: { account: ReactNode; children: ReactNode }) {
   return (
     <div className="app">
       <header className="app-header">
         <a href={paths.top} className="app-title">
           知識ソース
         </a>
-        <span className="account">開発用（メモリ上のデータ・再読み込みで消えます）</span>
+        {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
+        <span className="account">{account}</span>
       </header>
-      <DataProvider repository={repository}>
-        <Routes />
-      </DataProvider>
+      {children}
     </div>
   )
+}
+
+/** ログインが切れたときの再ログイン。下のフォームは閉じず、入力はそのまま（仕様書 4.6） */
+function ReloginDialog({ email, onSignIn }: { email: string; onSignIn: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const signIn = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await onSignIn()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title="ログインの有効期限が切れました" onClose={() => {}}>
+      <p>入力中の内容はそのまま残っています。もう一度ログインすると、続きから保存します。</p>
+      <p className="hint">{email} でログインしてください。</p>
+      {error && <p className="form-error">{error}</p>}
+      <div className="modal-actions">
+        <button type="button" className="primary" onClick={signIn} disabled={busy}>
+          {busy ? 'ログイン中…' : 'もう一度ログイン'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+type Phase =
+  | { kind: 'locating' }
+  | { kind: 'create' }
+  | { kind: 'choose'; files: DriveFileInfo[] }
+  | { kind: 'ready' }
+  | { kind: 'error'; message: string }
+
+function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: string; appId: string }) {
+  const auth: Auth = useMemo(
+    () => createGoogleAuth(clientId, (token) => createDriveApi(() => token).getAccountEmail()),
+    [clientId],
+  )
+  const session = useSyncExternalStore(auth.subscribe, () => auth.current())
+  const repo = useMemo(
+    () => createDriveRepository(createDriveApi(() => auth.current()?.accessToken ?? null), () => auth.invalidate()),
+    [auth],
+  )
+  const [phase, setPhase] = useState<Phase>({ kind: 'locating' })
+  const [email, setEmail] = useState(session?.email ?? '')
+  const [relogin, setRelogin] = useState(false)
+  const switchingAccount = useRef(false)
+  const reloginWaiters = useRef<(() => void)[]>([])
+
+  const signIn = useCallback(
+    async (selectAccount = false) => {
+      const s = await auth.signIn({ selectAccount })
+      switchingAccount.current = false
+      setEmail(s.email)
+    },
+    [auth],
+  )
+
+  const applyLocate = useCallback(
+    (r: LocateResult | null) => {
+      if (!r) return setPhase({ kind: 'ready' })
+      if (r.kind === 'one') {
+        repo.open(r.file.id)
+        setPhase({ kind: 'ready' })
+      } else if (r.kind === 'none') setPhase({ kind: 'create' })
+      else setPhase({ kind: 'choose', files: r.files })
+    },
+    [repo],
+  )
+
+  const handleSetupError = useCallback((e: unknown) => {
+    if (e instanceof AuthError) return // ログイン画面に戻る（session が null になっている）
+    setPhase({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
+  }, [])
+
+  // ログインしたら、印の付いたファイルを探す
+  const loggedIn = !!session
+  useEffect(() => {
+    if (!loggedIn || phase.kind !== 'locating') return
+    let cancelled = false
+    repo.locate().then(
+      (r) => !cancelled && applyLocate(r),
+      (e) => !cancelled && handleSetupError(e),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [loggedIn, phase.kind, repo, applyLocate, handleSetupError])
+
+  const requestLogin = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        reloginWaiters.current.push(resolve)
+        setRelogin(true)
+      }),
+    [],
+  )
+
+  const relogIn = async () => {
+    const before = email
+    const s = await auth.signIn()
+    if (before && s.email !== before) {
+      auth.invalidate()
+      throw new Error(`別のアカウント（${s.email}）でログインしました。${before} でログインしてください`)
+    }
+    setRelogin(false)
+    const waiters = reloginWaiters.current
+    reloginWaiters.current = []
+    waiters.forEach((w) => w())
+  }
+
+  const accountLabel = email || session?.email || ''
+
+  // 画面を使っている途中（ready）でトークンが切れても、データと入力は消さずに再ログインを促す
+  if (phase.kind !== 'ready' && !session) {
+    return (
+      <Shell account="">
+        <LoginScreen onSignIn={() => signIn(switchingAccount.current)} />
+      </Shell>
+    )
+  }
+
+  let body: ReactNode
+  if (phase.kind === 'locating') body = <p className="status-message">データファイルを探しています…</p>
+  else if (phase.kind === 'error')
+    body = <SetupError message={phase.message} onRetry={() => setPhase({ kind: 'locating' })} />
+  else if (phase.kind === 'choose')
+    body = (
+      <ChooseFileScreen
+        files={phase.files}
+        onChoose={(id) => {
+          repo.open(id)
+          setPhase({ kind: 'ready' })
+        }}
+      />
+    )
+  else if (phase.kind === 'create')
+    body = (
+      <CreateFileScreen
+        email={accountLabel}
+        onPickFolder={() => pickFolder({ accessToken: auth.current()!.accessToken, apiKey, appId })}
+        onCreate={async (folderId) => {
+          try {
+            applyLocate(await repo.createAndOpen(folderId))
+          } catch (e) {
+            if (e instanceof AuthError) return
+            throw e
+          }
+        }}
+        onSwitchAccount={() => {
+          // 別のアカウントで探し直す
+          switchingAccount.current = true
+          auth.signOut()
+          setEmail('')
+          setPhase({ kind: 'locating' })
+        }}
+      />
+    )
+  else
+    body = (
+      <DataProvider repository={repo as Repository} requestLogin={requestLogin}>
+        <Routes />
+      </DataProvider>
+    )
+
+  return (
+    <Shell account={accountLabel}>
+      {body}
+      {relogin && <ReloginDialog email={accountLabel} onSignIn={relogIn} />}
+    </Shell>
+  )
+}
+
+function MemoryApp() {
+  const repository = useMemo(() => createMemoryRepository(), [])
+  const requestLogin = useCallback(async () => {}, [])
+  return (
+    <Shell account="開発用（メモリ上のデータ・再読み込みで消えます）">
+      <DataProvider repository={repository} requestLogin={requestLogin}>
+        <Routes />
+      </DataProvider>
+    </Shell>
+  )
+}
+
+export default function App() {
+  // 開発時は、OAuth の承認済み生成元が GitHub Pages だけのため、メモリ上の実装で画面を確かめる
+  if (import.meta.env.DEV && !new URLSearchParams(location.search).has('drive')) return <MemoryApp />
+  const { clientId, apiKey, appId } = config
+  if (!clientId || !apiKey || !appId) {
+    return <p className="status-message error">アプリの設定（VITE_GOOGLE_CLIENT_ID などの環境変数）が足りません。</p>
+  }
+  return <DriveApp clientId={clientId} apiKey={apiKey} appId={appId} />
 }

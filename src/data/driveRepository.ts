@@ -1,0 +1,176 @@
+// Drive 上の JSON ファイル1つを読み書きする repository の実装（仕様書 4章）。
+// - 保存は1操作＝1回。同じ端末の保存はキューで1つずつ処理する（4.3）
+// - 保存は読み込み時の etag を If-Match に付けて行い、412 なら最新を読み直して自分の1操作を再適用する（4.3）
+// - 削除の連鎖は operations.ts（この実装から使う。画面には書かない）（4.2・4.4）
+
+import { DriveHttpError, type DriveApi, type DriveFileInfo } from '../lib/googleDrive'
+import type { DataFile, SourceStatus } from '../lib/types'
+import { decideAfterConflict } from './conflict'
+import { applyOperation, createInitialData, type Operation, type SourceInput } from './operations'
+import { AuthError, ConflictError, DataFileError, type Repository } from './repository'
+import { parseDataFile } from './validate'
+
+export type LocateResult =
+  | { kind: 'one'; file: DriveFileInfo }
+  | { kind: 'none' }
+  | { kind: 'many'; files: DriveFileInfo[] }
+
+export interface DriveRepository extends Repository {
+  /** 印の付いたファイルを探す（4.5）。0件でも自動で作成しない */
+  locate(): Promise<LocateResult>
+  /** 使うファイルを決める */
+  open(fileId: string): void
+  /** 本人が確認したあとで、選んだフォルダにファイルを作って使う。直前にもう一度探し、二重作成しない */
+  createAndOpen(folderId: string): Promise<LocateResult | null>
+}
+
+const MAX_ATTEMPTS = 5
+const serialize = (data: DataFile) => JSON.stringify(data, null, 2) + '\n'
+const clone = (data: DataFile) => structuredClone(data)
+const now = () => new Date().toISOString()
+
+export function createDriveRepository(api: DriveApi, onUnauthorized: () => void): DriveRepository {
+  let fileId: string | null = null
+  /** 最後に読んだ（または保存した）内容と、その etag。再適用の基準 */
+  let base: DataFile | null = null
+  let etag: string | null = null
+  let queue: Promise<unknown> = Promise.resolve()
+
+  /** 1つずつ直列に処理する（4.3） */
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const next = queue.then(() => guard(task))
+    queue = next.catch(() => undefined)
+    return next
+  }
+
+  /** 401 はログイン切れとして画面に伝える（4.6） */
+  async function guard<T>(task: () => Promise<T>): Promise<T> {
+    try {
+      return await task()
+    } catch (e) {
+      if (e instanceof DriveHttpError && e.status === 401) {
+        onUnauthorized()
+        throw new AuthError()
+      }
+      if (e instanceof DriveHttpError && e.status === 404) {
+        throw new DataFileError(['データファイルが見つかりません（削除された、またはアクセスできません）。再読み込みしてください'])
+      }
+      throw e
+    }
+  }
+
+  function requireFile(): string {
+    if (!fileId) throw new Error('データファイルが選ばれていません')
+    return fileId
+  }
+
+  /** 最新の中身と、それに対応する etag を読む。前後の etag が一致したときだけ採用する */
+  async function readLatest(): Promise<{ data: DataFile; etag: string }> {
+    const id = requireFile()
+    for (let i = 0; i < MAX_ATTEMPTS; i++) {
+      const before = await api.getEtag(id)
+      if (before.trashed) throw new DataFileError(['データファイルがゴミ箱に入っています。Drive で元に戻してから再読み込みしてください'])
+      const text = await api.getContent(id)
+      const after = await api.getEtag(id)
+      if (before.etag !== after.etag) continue // 読んでいる間に別の端末が保存した。読み直す
+      const result = parseDataFile(text)
+      if (!result.ok) throw new DataFileError(result.messages)
+      return { data: result.data, etag: after.etag }
+    }
+    throw new Error('ほかの端末の保存が続いているため読み込めませんでした。少し待って再試行してください')
+  }
+
+  async function refresh(): Promise<DataFile> {
+    base = null
+    etag = null
+    const latest = await readLatest()
+    base = latest.data
+    etag = latest.etag
+    return base
+  }
+
+  /** 1操作を保存する。force は「自分の変更を残す」を選んだあと */
+  function run(op: Operation, force = false): Promise<DataFile> {
+    return enqueue(async () => {
+      const id = requireFile()
+      if (!base || !etag) await refresh()
+      let next = applyOperation(base!, op, now()) // 入力の不備はここで止まり、保存しない
+
+      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        try {
+          etag = await api.updateContentIfMatch(id, serialize(next), etag!)
+          base = next
+          return clone(next)
+        } catch (e) {
+          if (!(e instanceof DriveHttpError && e.status === 412)) throw e
+        }
+        // 競合を検知した: 最新を読み直して判断する（4.3）
+        const previous = base!
+        const latest = await readLatest()
+        base = latest.data
+        etag = latest.etag
+        const decision = decideAfterConflict(previous, latest.data, op, now())
+        if (decision.kind === 'alreadyDone') return clone(base)
+        if (decision.kind === 'reapply') {
+          next = decision.data
+          continue
+        }
+        if (force && decision.overwrite) {
+          next = decision.overwrite
+          continue
+        }
+        const latestData = base
+        throw new ConflictError(
+          decision.message,
+          decision.overwrite ? () => run(op, true) : null,
+          async () => clone(latestData),
+        )
+      }
+      throw new Error('ほかの端末の保存と何度も重なったため、保存できませんでした。もう一度お試しください')
+    })
+  }
+
+  const newId = () => crypto.randomUUID()
+
+  return {
+    locate: () =>
+      enqueue(async () => {
+        const files = await api.findMainFiles()
+        if (files.length === 0) return { kind: 'none' }
+        if (files.length === 1) return { kind: 'one', file: files[0] }
+        return { kind: 'many', files }
+      }),
+
+    open(id) {
+      fileId = id
+      base = null
+      etag = null
+    },
+
+    createAndOpen: (folderId) =>
+      enqueue(async () => {
+        // 確認の間に別の端末が作っていないか、もう一度探す（二重作成しない）
+        const files = await api.findMainFiles()
+        if (files.length === 1) return { kind: 'one', file: files[0] } as const
+        if (files.length > 1) return { kind: 'many', files } as const
+        const initial = createInitialData(now(), newId)
+        fileId = await api.createMainFile(folderId, serialize(initial))
+        base = null
+        etag = null
+        return null
+      }),
+
+    loadAll: () => enqueue(async () => clone(await refresh())),
+
+    addTheme: (name) => run({ type: 'addTheme', id: newId(), name }),
+    renameTheme: (id, name) => run({ type: 'renameTheme', id, name }),
+    deleteTheme: (id) => run({ type: 'deleteTheme', id }),
+    addTopic: (themeId, name) => run({ type: 'addTopic', id: newId(), themeId, name }),
+    renameTopic: (id, themeId, name) => run({ type: 'renameTopic', id, themeId, name }),
+    deleteTopic: (id) => run({ type: 'deleteTopic', id }),
+    addSource: (input: SourceInput) => run({ type: 'addSource', id: newId(), input }),
+    updateSource: (id, input) => run({ type: 'updateSource', id, input }),
+    deleteSource: (id) => run({ type: 'deleteSource', id }),
+    setSourceStatus: (id, status: SourceStatus) => run({ type: 'setSourceStatus', id, status }),
+  }
+}

@@ -27,3 +27,36 @@ export interface Repository {
   deleteSource(id: string): Promise<DataFile>
   setSourceStatus(id: string, status: SourceStatus): Promise<DataFile>
 }
+
+/** ログインが切れた（401）。画面は入力を保持したまま再ログインを促す（仕様書 4.6） */
+export class AuthError extends Error {
+  constructor(message = 'ログインの有効期限が切れました') {
+    super(message)
+    this.name = 'AuthError'
+  }
+}
+
+/** 読み込んだデータが壊れている・新しすぎる。読み取り専用のエラー状態にし、保存しない（仕様書 4.5） */
+export class DataFileError extends Error {
+  readonly messages: string[]
+  constructor(messages: string[]) {
+    super(messages.join('\n'))
+    this.name = 'DataFileError'
+    this.messages = messages
+  }
+}
+
+/**
+ * 相手が同じ要素を変更・削除していた（仕様書 4.3）。本人に、どちらの変更を残すかを選ばせる。
+ * keepMine が null のときは、参照先が無く自分の変更を当てられない
+ */
+export class ConflictError extends Error {
+  readonly keepMine: (() => Promise<DataFile>) | null
+  readonly keepTheirs: () => Promise<DataFile>
+  constructor(message: string, keepMine: (() => Promise<DataFile>) | null, keepTheirs: () => Promise<DataFile>) {
+    super(message)
+    this.name = 'ConflictError'
+    this.keepMine = keepMine
+    this.keepTheirs = keepTheirs
+  }
+}

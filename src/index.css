@@ -128,3 +128,11 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   .source-row { grid-template-columns: 1fr; }
   .source-row .row-actions { grid-column: 1; grid-row: auto; }
 }
+
+/* ログイン・初回設定 */
+.setup { max-width: 640px; margin: 32px auto; }
+.setup h1 { font-size: 1.4rem; }
+.setup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; }
+.file-choices { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.file-choices button { width: 100%; text-align: left; display: flex; flex-direction: column; padding: 10px 14px; overflow-wrap: anywhere; }
+.status-message ul.detail { display: inline-block; text-align: left; }
