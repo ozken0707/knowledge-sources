@@ -22,6 +22,8 @@ interface DataContextValue {
    */
   save: (fn: (repo: Repository) => Promise<DataFile>) => Promise<void>
   notice: string | null
+  /** Drive から最新を読み直して返す（書き出し用） */
+  fetchLatest: () => Promise<DataFile>
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
@@ -84,6 +86,12 @@ export function DataProvider({
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [reload])
 
+  const fetchLatest = useCallback(async () => {
+    const d = await withLogin(() => repository.loadAll())
+    setData(d)
+    return d
+  }, [repository, withLogin])
+
   const showNotice = (text: string) => {
     setNotice(text)
     window.clearTimeout(noticeTimer.current)
@@ -125,7 +133,7 @@ export function DataProvider({
   )
 
   return (
-    <DataContext.Provider value={{ data, loadState, reload, save, notice }}>
+    <DataContext.Provider value={{ data, loadState, reload, save, notice, fetchLatest }}>
       {children}
       {conflict && (
         <ConflictDialog

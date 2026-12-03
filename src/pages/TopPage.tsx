@@ -4,6 +4,7 @@ import { ThemeForm } from '../components/ThemeForm'
 import { useData, useLoadedData } from '../data/DataContext'
 import { paths } from '../lib/router'
 import { orphanSources, sortedThemes, themeCounts } from '../lib/selectors'
+import { downloadJson } from '../lib/exportJson'
 import type { Theme } from '../lib/types'
 
 type ModalState = { kind: 'add' } | { kind: 'rename'; theme: Theme } | { kind: 'delete'; theme: Theme } | null
@@ -11,8 +12,23 @@ type ModalState = { kind: 'add' } | { kind: 'rename'; theme: Theme } | { kind: '
 /** トップ画面（仕様書 5.1）: 大テーマの一覧だけ。各行はテーマ名とトピック数・ソース数 */
 export function TopPage() {
   const data = useLoadedData()
-  const { save } = useData()
+  const { save, fetchLatest } = useData()
   const [modal, setModal] = useState<ModalState>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+
+  // バックアップの書き出し。古い表示を書き出さないよう、Drive から最新を読み直してから書き出す
+  const exportJson = async () => {
+    setExporting(true)
+    setExportError(null)
+    try {
+      downloadJson(await fetchLatest())
+    } catch (e) {
+      setExportError(`書き出せませんでした。もう一度お試しください。（${e instanceof Error ? e.message : String(e)}）`)
+    } finally {
+      setExporting(false)
+    }
+  }
   const themes = sortedThemes(data)
   const orphans = orphanSources(data)
 
@@ -58,6 +74,13 @@ export function TopPage() {
           未所属のソース（{orphans.length}件）
         </a>
       )}
+
+      <div className="backup">
+        <button type="button" className="small" onClick={exportJson} disabled={exporting}>
+          {exporting ? '書き出し中…' : 'データを書き出す（JSON バックアップ）'}
+        </button>
+        {exportError && <p className="form-error">{exportError}</p>}
+      </div>
 
       {modal?.kind === 'add' && <ThemeForm onClose={() => setModal(null)} />}
       {modal?.kind === 'rename' && <ThemeForm theme={modal.theme} onClose={() => setModal(null)} />}

@@ -7,6 +7,7 @@ import { AuthError, type Repository } from './data/repository'
 import { createGoogleAuth, type Auth } from './lib/auth'
 import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
 import { pickFolder } from './lib/googlePicker'
+import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
 import { OrphansPage } from './pages/OrphansPage'
 import { ChooseFileScreen, CreateFileScreen, LoginScreen, SetupError } from './pages/SetupScreens'
@@ -73,8 +74,18 @@ function Routes() {
 }
 
 function Shell({ account, children }: { account: ReactNode; children: ReactNode }) {
+  // 新しい版に差し替わったら小さく知らせる（仕様書 3.1）
+  const [updated, setUpdated] = useState(consumeUpdatedNotice)
   return (
     <div className="app">
+      {updated && (
+        <div className="update-banner" role="status">
+          新しい版に更新しました
+          <button type="button" className="small" onClick={() => setUpdated(false)}>
+            閉じる
+          </button>
+        </div>
+      )}
       <header className="app-header">
         <a href={paths.top} className="app-title">
           知識ソース
