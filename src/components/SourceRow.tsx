@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useData } from '../data/DataContext'
 import { destinationAction, isMacDevice } from '../lib/destination'
 import { isUrl } from '../lib/selectors'
-import { KIND_LABELS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
+import { KIND_LABELS, STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
 import { MemoButton } from './MemoButton'
 import { Menu, MoreMenu } from './Menu'
@@ -122,7 +122,10 @@ export function SourceRow({
           trigger={
             <>
               <StatusLabel status={source.status} />
-              <span className="caret" aria-hidden="true">▾</span>
+              {/* ▾ も状態色（v17。画面案 D-状態プルダウン） */}
+              <span className="caret" aria-hidden="true" style={{ color: STATUS_COLORS[source.status] }}>
+                ▾
+              </span>
             </>
           }
           triggerLabel={`「${source.title}」の状態: ${STATUS_LABELS[source.status]}`}

@@ -14,8 +14,9 @@ export function SearchIcon({ size = 16 }: { size?: number }) {
 export function MemoIcon() {
   return (
     <svg className="memo-icon" width="13" height="15" viewBox="0 0 13 15" fill="none" aria-hidden="true">
-      <rect x="1.5" y="1.5" width="10" height="12" rx="1.5" stroke="currentColor" strokeWidth="1" />
-      <path d="M4 5h5M4 7.5h5M4 10h3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+      {/* 画面案 D-テーマの「メモ」: 枠 11×13・線 1.2px・角丸 2px、横線 2本（幅 6px）。v17 再現合わせ */}
+      <rect x="1.6" y="1.6" width="9.8" height="11.8" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M3.5 5.6h6M3.5 9.1h6" stroke="currentColor" strokeWidth="1.2" />
     </svg>
   )
 }
