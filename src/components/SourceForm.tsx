@@ -167,7 +167,7 @@ export function SourceForm({
         {errors.destination && <p className="form-error field-error-after">{errors.destination}</p>}
 
         <fieldset className="field">
-          <legend className="field-label">トピック（複数えらべます）</legend>
+          <legend className="field-label">トピック（複数選べます）</legend>
           {hasTopics ? (
             <div className="topic-choices">
               {orderedThemes.map((theme) => {

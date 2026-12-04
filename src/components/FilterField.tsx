@@ -8,7 +8,7 @@ export function FilterField({ value, onChange, label }: { value: string; onChang
   return (
     <label className="search-box filter-field">
       <span className="search-box-icon">
-        <SearchIcon size={12} />
+        <SearchIcon size={14} />
       </span>
       <input
         type="search"

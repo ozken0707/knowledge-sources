@@ -17,7 +17,7 @@ const ON_MAC = isMacDevice()
  * ソース1行（仕様書 v13 5.2）: 種類ラベル／タイトル／状態。テーマ画面・未所属一覧・検索結果で共通。
  * タイトルを押したときの動作は行き先の中身で決める（v14 5.2）: URL・アプリのリンクは開く、Mac のパスは Mac ではショートカット経由で開く、それ以外はコピー。
  * 行き先が URL でないときだけ、タイトルの下に行き先を小さく1行で出す。メモの本文は出さず、メモがあればタイトルの右に印を付け、押すとカードで見せる（v15）。
- * 検索結果では、所属トピックを「（トピック名）」の形で添える（11.1）
+ * 検索結果では、所属トピックを小さなチップで添える（PC はタイトルの横、スマホはタイトルの下の行。v16 11.1）。⋮ メニュー（編集・削除）はどの画面の行にも置く
  */
 export function SourceRow({
   source,
@@ -100,7 +100,13 @@ export function SourceRow({
           )}
           {source.memo && <MemoButton title={source.title} memo={source.memo} />}
           {topicNames && topicNames.length > 0 && (
-            <span className="source-topics">{topicNames.map((name) => `（${name}）`).join('')}</span>
+            <span className="source-topics">
+              {topicNames.map((name, i) => (
+                <span key={i} className="topic-chip">
+                  {name}
+                </span>
+              ))}
+            </span>
           )}
         </div>
         {!url && (

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useData } from '../data/DataContext'
+import { APP_ICON } from '../lib/appIcon'
 import { paths, type Route } from '../lib/router'
 import { sortedThemes } from '../lib/selectors'
 import { ThemeForm } from './ThemeForm'
@@ -8,7 +9,7 @@ import { ThemeForm } from './ThemeForm'
  * 左のサイドバー（仕様書 v11 5.5。画面案 D-サイドバー）。
  * - variant 'sidebar': PC 幅（768px 以上）。右上の「«」で閉じる
  * - variant 'drawer': スマホ幅（768px 未満）。☰ から開くドロワー。一番上に「トップ」の行。行を押したら閉じる
- * アプリ名はヘッダーと重複するため出さない。データを読み込めていない間は、一覧と追加ボタンを出さない
+ * 左上にアプリのアイコンだけを出す（名前は出さない。v16 5.5）。データを読み込めていない間は、一覧と追加ボタンを出さない
  */
 export function Sidebar({
   variant,
@@ -30,6 +31,7 @@ export function Sidebar({
   return (
     <aside className={drawer ? 'sidebar drawer' : 'sidebar'} id={drawer ? 'drawer' : undefined} aria-label={drawer ? 'メニュー' : 'サイドバー'}>
       <div className="sidebar-head">
+        <img className="sidebar-icon" src={APP_ICON} width={26} height={26} alt="" />
         <button
           type="button"
           className="sidebar-toggle"

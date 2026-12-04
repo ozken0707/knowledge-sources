@@ -32,7 +32,7 @@ export function TopPage() {
 
   return (
     <main className="top-page">
-      {allThemes.length > 0 && <FilterField value={filter} onChange={setFilter} label="テーマを絞り込む" />}
+      {allThemes.length > 0 && <FilterField value={filter} onChange={setFilter} label="この画面を絞り込む（テーマ名）" />}
       <div className="plus-row">
         <button type="button" className="plus-button" aria-label="テーマを追加" onClick={() => setModal({ kind: 'add' })}>
           <PlusIcon />

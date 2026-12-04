@@ -48,7 +48,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
         <FilterField
           value={filterText}
           onChange={(text) => setFilter({ themeId, text })}
-          label="トピックとソースを絞り込む"
+          label="この画面を絞り込む（トピック・ソース名）"
         />
       )}
       <div className="theme-head">

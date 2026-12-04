@@ -14,6 +14,7 @@ import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
 import { pickDriveItem, pickFolder } from './lib/googlePicker'
 import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
+import { APP_ICON } from './lib/appIcon'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
 import { OrphansPage } from './pages/OrphansPage'
 import { SearchPage } from './pages/SearchPage'
@@ -84,8 +85,21 @@ function Routes() {
 }
 
 const APP_NAME = 'KnowledgeSources'
-/** アプリのアイコン（public/icon-192.png）。ヘッダーとログイン画面に縮小して出す */
-const APP_ICON = `${import.meta.env.BASE_URL}icon-192.png`
+
+/**
+ * ヘッダーのメールアドレス（仕様書 v16 5.5）: PC は全文、スマホは @ より前だけ。入らなければ省略記号で切る。
+ * 両方を置いておき、どちらを見せるかは画面の幅（CSS）で決める
+ */
+function EmailText({ email }: { email: string }) {
+  const at = email.indexOf('@')
+  const local = at > 0 ? email.slice(0, at) : email
+  return (
+    <span className="account-email">
+      <span className="email-full">{email}</span>
+      <span className="email-local">{local}</span>
+    </span>
+  )
+}
 
 function Shell({ account, sidebar = false, children }: { account: ReactNode; sidebar?: boolean; children: ReactNode }) {
   // 新しい版に差し替わったら小さく知らせる（仕様書 3.1）
@@ -151,8 +165,8 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
                   »
                 </button>
               )}
-              {/* アプリ名の左に扉のアイコン（26px。v15 5.4）。アイコンと同じ PNG を縮小して使う */}
-              <a href={paths.top} className="app-title">
+              {/* アプリ名の左に扉のアイコン（26px）。アイコンとアプリ名を押すとトップへ戻る（押せる範囲は 44px 四方以上。v16 5.5） */}
+              <a href={paths.top} className="app-title" title="トップへ">
                 <img className="app-icon" src={APP_ICON} width={26} height={26} alt="" />
                 {APP_NAME}
               </a>
@@ -205,7 +219,7 @@ function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void 
       <Menu
         trigger={
           <>
-            <span className="account-email">{exporting ? '書き出し中…' : email}</span>
+            {exporting ? <span className="account-email">書き出し中…</span> : <EmailText email={email} />}
             <span className="caret" aria-hidden="true">
               ▾
             </span>
@@ -410,7 +424,7 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
     )
 
   return (
-    <Shell account={<span className="account-email">{accountLabel}</span>}>
+    <Shell account={<EmailText email={accountLabel} />}>
       {body}
       {relogin && <ReloginDialog email={accountLabel} onSignIn={relogIn} />}
     </Shell>

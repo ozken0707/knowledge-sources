@@ -1,4 +1,4 @@
-/* デザインは D 案（仕様書 v11 5.4・5.5。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
+/* デザインは D 案（仕様書 v16 5.4・5.5。数値は Muse の数値表 2026-12-05 確定版。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
 :root {
   --bg: #ffffff;
   --bg-soft: #f7f7f5; /* 行の地（チップ・帯） */
@@ -8,7 +8,7 @@
   --muted: #787774; /* 補足の文字 */
   --accent: #5e6ad2; /* アクセント（リンクなど） */
   --danger: #b03030;
-  --pad-x: 40px; /* 画面の左右余白（PC） */
+  --pad-x: 40px; /* 画面の左右余白（PC 40px／スマホ 24px） */
   --content-max: 880px; /* メイン領域のコンテンツ幅の上限（v9） */
   --sidebar-w: 240px;
   /*
@@ -40,6 +40,18 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 button.small { padding: 2px 10px; font-size: 13px; }
 button.link-button { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
 
+/*
+ * 押せる範囲（v16 5.5）: 小さな押せる要素は、見た目を変えずに 44px 四方以上を確保する。
+ * 透明な ::after を要素の中心に重ねて広げる（並んだ要素同士では、後ろの要素が重なりの分を受け持つ）
+ */
+.app-title, .header-icon-button, .account-button, .sidebar-toggle, .plus-button, .more-button, .status-button, .memo-button, .filter-toggle {
+  position: relative;
+}
+.app-title::after, .header-icon-button::after, .account-button::after, .sidebar-toggle::after, .plus-button::after,
+.more-button::after, .status-button::after, .memo-button::after, .filter-toggle::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+
 .app { display: flex; align-items: flex-start; min-height: 100vh; }
 .app-main {
   flex: 1; min-width: 0;
@@ -49,10 +61,10 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .app-column { max-width: var(--content-max); margin: 0 auto; }
 .app.with-sidebar .app-main { padding-left: var(--pad-x); }
 
-/* ヘッダー: 行は中身の高さに詰める（5.4 余白） */
+/* ヘッダー: 行は中身の高さに詰める。縦位置は画面の上端から PC 24px／スマホ 16px で全画面統一（v16 5.5） */
 .app-header {
   display: flex; align-items: center; justify-content: space-between; gap: 4px 16px;
-  padding-top: 16px; min-width: 0;
+  padding-top: 24px; min-width: 0;
 }
 .app-header-start { display: flex; align-items: center; gap: 8px; min-width: 0; flex-shrink: 0; }
 /* ヘッダー左の「☰」（スマホ幅）と「»」（PC 幅でサイドバーを閉じているとき） */
@@ -64,19 +76,22 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 /* アプリ名は全画面・全幅で 18px・太さ 700 に固定（v11）。メールアドレスも全幅で 13px */
 .app-title { font-size: 18px; font-weight: 700; color: var(--heading); white-space: nowrap; line-height: 1.5; }
 .app-title:hover { text-decoration: none; }
-.app-title { display: inline-flex; align-items: center; gap: 6px; }
+/* アイコンとアプリ名でトップへ戻る。指の形のカーソル（v16 5.5） */
+.app-title { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .app-icon { flex: 0 0 auto; display: block; width: 26px; height: 26px; }
 .account { min-width: 0; font-size: 13px; color: var(--muted); }
 .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* PC は全文、スマホは @ より前だけ（v16 5.5） */
+.email-local { display: none; }
 .account-button {
   display: flex; align-items: center; gap: 4px; max-width: 100%;
   border: 0; background: none; padding: 2px 0; color: var(--muted); font-size: 13px;
 }
 .caret { font-size: 9px; color: var(--muted); }
 
-/* 小さな「＋」アイコンだけのボタン: 24px 四方、角丸 6px、塗りなし、影なし（5.4 追加ボタン） */
+/* 小さな「＋」アイコンだけのボタン: PC 28px／スマホ 24px 四方、角丸 6px、塗りなし、影なし（5.4 追加ボタン） */
 .plus-button {
-  width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--muted);
 }
 
@@ -106,24 +121,23 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .top-page .plus-row { display: flex; justify-content: flex-end; margin-top: 7px; margin-bottom: 4px; }
 .theme-list { list-style: none; margin: 0; padding: 0; }
 .theme-row {
-  display: flex; align-items: stretch; gap: 8px; padding: 18px 0; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 8px; min-height: 76px; padding: 0; border-bottom: 1px solid var(--line);
 }
 .theme-row:last-child { border-bottom: 0; }
-.theme-row > .menu { align-self: center; }
-/* テーマ名の左の色の縦線: 太さ 4px、高さはテーマ行の高さに合わせる。両端は丸く（角丸は太さの半分。v9） */
-/* 行の高さは 80px 前後（上下 18px ＋ 中身 43px ＋ 区切り線 1px。v10 で広めに戻した。間延びは幅の上限 880px で締める） */
+/* テーマ行は高さ 76px（区切り線を含む）、テーマ色の縦線は 48px で行の中央。太さ 4px・両端は丸く（v16 5.4） */
 .theme-link {
   position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px 16px;
-  min-height: 43px; padding: 2px 0 2px 14px; color: var(--fg);
+  min-height: 48px; padding: 8px 0 8px 14px; color: var(--fg);
 }
 .theme-link::before {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--bar-color);
+  content: ''; position: absolute; left: 0; top: 50%; height: 48px; margin-top: -24px; width: 4px; border-radius: 2px; background: var(--bar-color);
 }
 .theme-link:hover { text-decoration: none; }
 .theme-link:hover .theme-name { color: var(--heading); }
-.theme-name { font-size: 24px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
-.counts { color: var(--muted); font-size: 13px; white-space: nowrap; }
-.orphan-link { display: inline-block; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.theme-name { font-size: 24px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
+/* 件数はテーマ名と同じ行の右端（2行にしない）。PC 15px／スマホ 11px */
+.counts { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.orphan-link { display: inline-block; margin-top: 16px; font-size: 15px; color: var(--muted); }
 
 .empty-state { text-align: center; padding: 48px 0; }
 .empty-title { margin: 0; font-size: 16px; font-weight: 500; color: var(--fg); }
@@ -179,12 +193,11 @@ a.source-title.as-text { cursor: pointer; }
 .source-title-line { font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
 /* メモの本文は出さず、メモがあるときだけタイトルの右に印（グレー、ボタンにしない。v13） */
 .memo-icon { display: block; color: #9b9a97; }
-/* v15: 印はボタン。見た目（形・色・大きさ・位置）は v13 のまま。押しやすいよう、押せる範囲だけ周りに広げる */
+/* 印はボタン（13×15）。押せる範囲は 44px 四方（上の共通の指定） */
 .memo-button {
-  position: relative; display: inline-block; margin-left: 6px; padding: 0; border: 0; background: none;
-  vertical-align: -1px; line-height: 0; border-radius: 3px;
+  display: inline-block; margin-left: 6px; padding: 0; border: 0; background: none;
+  vertical-align: -2px; line-height: 0; border-radius: 3px;
 }
-.memo-button::after { content: ''; position: absolute; inset: -8px; }
 .memo-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* メモのカード（画面案 D-メモポップアップ）: 幅 320px 目安、白地、枠 #E9E9E7、角丸 8px、内側 14px／16px */
 .memo-card {
@@ -198,12 +211,18 @@ a.source-title.as-text { cursor: pointer; }
 .source-destination {
   font-size: 12px; color: var(--muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* 検索結果で添える所属トピック「（トピック名）」 */
-.source-topics { margin-left: 8px; font-size: 12px; color: var(--muted); }
+/* 検索結果で添える所属トピック: 小さなチップ（地 #F7F7F5・角丸4・トピック名のみ）。PC はタイトルの横（v16 11.1） */
+.source-topics { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; vertical-align: 1px; }
+.topic-chip {
+  padding: 0 6px; border-radius: 4px; background: var(--bg-soft); font-size: 12px; font-weight: 400; line-height: 20px; color: var(--muted);
+  overflow-wrap: anywhere;
+}
 .source-side { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
 .status-button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 1px 2px; font-size: 13px; }
-.status-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
-.status-dot { font-size: 9px; }
+/* 状態: 文字も状態色。一覧は Regular、プルダウンとフォームは Medium。点は PC 7px／スマホ 6px（v16 5.4） */
+.status-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 400; }
+.menu-item .status-label, .status-field .status-label { font-size: 13px; font-weight: 500; }
+.status-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .saving { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
 /* 検索（v13 11章。画面案 D-検索画面／D-検索-トップ） */
@@ -211,20 +230,23 @@ a.source-title.as-text { cursor: pointer; }
 .header-search { display: inline-flex; align-items: center; justify-content: center; margin-left: 0; flex: 0 0 auto; }
 .header-search:hover { text-decoration: none; }
 .header-search.current { color: var(--heading); background: var(--bg-soft); }
+/* ヘッダーの検索アイコン: PC 20px／スマホ 16px */
+.header-search svg { width: 20px; height: 20px; }
+/* 検索窓・絞り込み欄: 高さ 37px、白地、幅はコンテンツ幅いっぱい（v16 5.4） */
 .search-box {
-  display: flex; align-items: center; gap: 8px; max-width: 480px; padding: 0 12px;
-  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
+  display: flex; align-items: center; gap: 8px; height: 37px; padding: 0 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
 }
 .search-box:focus-within { border-color: #c9c9c6; }
 .search-box-icon { display: inline-flex; flex: 0 0 auto; }
 .search-box input {
-  flex: 1; min-width: 0; padding: 7px 0; border: 0; outline: none; background: none; font-size: 14px; color: var(--fg);
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; font-size: 14px; color: var(--fg);
 }
 .search-box input::placeholder { color: #9b9a97; }
 .search-page .search-box { margin-top: 12px; }
-/* 一覧の絞り込み欄は小さめ（トップ・テーマ画面） */
-.filter-field { max-width: 260px; margin-top: 12px; }
-.filter-field input { padding: 4px 0; font-size: 13px; }
+/* 一覧の絞り込み欄（トップ・テーマ画面）。文字 13px */
+.filter-field { margin-top: 12px; }
+.filter-field input { font-size: 13px; }
 .theme-page > .filter-field + .theme-head { margin-top: 16px; }
 .filter-no-match { margin-top: 16px; }
 /* 検索窓と「絞り込み」の間 12px、「絞り込み」と枠の間 10px、枠の下 12px */
@@ -233,7 +255,7 @@ a.source-title.as-text { cursor: pointer; }
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0;
   color: var(--accent); font-size: 13px;
 }
-.filter-toggle .caret { color: var(--accent); }
+.filter-toggle .caret { color: var(--accent); font-size: 12px; }
 .filter-summary { min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 枠の内側は上下 18px・左右 20px、チップ同士 8px、チップの内側は上下 7px・左右 13px */
 .filter-panel { margin-top: 10px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; }
@@ -248,7 +270,7 @@ a.source-title.as-text { cursor: pointer; }
 .chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 .filter-clear { display: block; margin-top: 14px; border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; }
 .search-results { margin-top: 12px; }
-.search-count, .search-empty { margin: 0; font-size: 12px; color: var(--muted); }
+.search-count, .search-empty { margin: 0; font-size: 13px; color: var(--muted); }
 .search-empty { font-size: 14px; }
 .search-group { margin-top: 14px; }
 .search-group-title {
@@ -262,7 +284,7 @@ a.source-title.as-text { cursor: pointer; }
 /* 削除の取り消しの知らせ（v14 5.6。画面案 D-削除取り消し）。画面下部に5秒 */
 .undo-toast {
   position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
-  display: flex; align-items: center; gap: 14px; padding: 8px 14px; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 190px; height: 43px; padding: 0 14px; white-space: nowrap;
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   font-size: 13px; color: var(--fg);
 }
@@ -281,10 +303,13 @@ a.source-title.as-text { cursor: pointer; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; border: 0; padding: 0; min-width: 0; }
 .field-label { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 6px; }
 .field > .field-label { margin-bottom: 0; }
+/* 入力欄: 高さ 37px、白地、枠 #E9E9E7、角丸 8px（v16 5.4。状態欄と同じ見た目） */
 .field input, .field select, .field textarea {
-  width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-soft);
+  width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
   font-size: 16px; /* iOS で入力時に拡大されないように */
 }
+.field input, .field select { height: 37px; }
+.field textarea { padding: 8px 12px; }
 .field input::placeholder, .field textarea::placeholder { color: #9b9a97; }
 .field [aria-invalid='true'] { border-color: var(--danger); }
 .form-error { color: var(--danger); font-size: 13px; margin: 4px 0 0; overflow-wrap: anywhere; }
@@ -293,9 +318,13 @@ a.source-title.as-text { cursor: pointer; }
 .drive-pick { margin-top: -8px; align-items: flex-start; }
 .drive-pick-button { padding: 6px 12px; font-size: 13px; color: var(--accent); border-radius: 6px; }
 .field-error-after { margin: -10px 0 16px; }
-/* 状態は一覧のプルダウンと同じ見た目 */
+/* 状態欄: ほかの入力欄と同じ枠（白地・枠 #E9E9E7・角丸 8・高さ 37。v16 5.4） */
 .status-field { display: flex; }
-.status-field .status-button { padding-left: 0; }
+.status-field .menu { width: 100%; }
+.status-field .status-button {
+  width: 100%; height: 37px; justify-content: space-between; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+}
 .import-errors { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--danger); overflow-wrap: anywhere; }
 .import-counts { font-weight: 500; }
 .confirm-message p + p { margin-top: 8px; }
@@ -341,11 +370,12 @@ a.source-title.as-text { cursor: pointer; }
 /* サイドバー（v9 5.5。画面案 D-サイドバー）。PC 幅だけ */
 .sidebar {
   position: sticky; top: 0; flex: 0 0 var(--sidebar-w); width: var(--sidebar-w); height: 100vh; overflow-y: auto;
-  display: flex; flex-direction: column; padding: 14px 8px 12px max(8px, env(safe-area-inset-left));
+  display: flex; flex-direction: column; padding: 24px 8px 12px max(8px, env(safe-area-inset-left));
   background: var(--bg-soft); border-right: 1px solid var(--line);
 }
-/* アプリ名は出さない（ヘッダーと重複するため。v11）。右上に閉じるボタンだけ */
-.sidebar-head { display: flex; align-items: center; justify-content: flex-end; padding: 2px 4px; margin-bottom: 8px; }
+/* 左上にアプリのアイコン（26px、名前は出さない。v16）、右上に閉じるボタン。アイコンはヘッダーのアイコンと同じ高さ */
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; margin-bottom: 8px; }
+.sidebar-icon { display: block; width: 26px; height: 26px; mix-blend-mode: multiply; /* PNG の白い地をサイドバーの地色になじませる */ }
 .sidebar-toggle {
   flex: 0 0 auto; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none;
   color: var(--muted); font-size: 14px; line-height: 1;
@@ -368,7 +398,7 @@ a.source-title.as-text { cursor: pointer; }
 /* スマホ幅のドロワー（v11）。左から重ねて開き、後ろにスクリムを敷く */
 .sidebar.drawer {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: 260px; height: auto;
-  padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12); animation: drawer-in 0.18s ease-out;
 }
 .drawer-scrim { position: fixed; inset: 0; z-index: 8; background: rgba(15, 15, 15, 0.3); }
@@ -387,18 +417,27 @@ a.source-title.as-text { cursor: pointer; }
 
 /* スマホ幅（390px 基準。5.4 の文字の大きさ） */
 @media (max-width: 600px) {
-  :root { --pad-x: 16px; }
-  .theme-row { padding: 9px 0; }
-  .theme-link { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 44px; padding: 2px 0 2px 14px; }
-  .theme-name { line-height: 1.5; }
-  .theme-name { font-size: 15px; }
-  .counts { font-size: 11px; }
+  :root { --pad-x: 24px; }
+  .app-header { padding-top: 16px; }
+  .email-full { display: none; }
+  .email-local { display: inline; }
+  .header-search svg { width: 16px; height: 16px; }
+  .plus-button { width: 24px; height: 24px; }
+  /* テーマ行は PC と同じ高さ 76px・縦線 48px。件数はテーマ名と同じ行の右端 */
+  .theme-link { gap: 4px 10px; }
+  .theme-name { font-size: 15px; line-height: 1.5; }
+  .counts, .orphan-link { font-size: 11px; }
+  .status-dot { width: 6px; height: 6px; }
+  .search-group-title { font-size: 14px; }
+  /* 検索結果のトピックのチップは、スマホではタイトルの下の行 */
+  .source-topics { display: flex; margin: 4px 0 0; }
+  .topic-chip { font-size: 11px; line-height: 18px; }
   .back { font-size: 11px; margin-top: 20px; }
   .theme-page > .theme-head:first-child, .empty.not-found { margin-top: 20px; }
   .theme-title { font-size: 20px; padding: 10px 0 10px 14px; }
   .topic-title { font-size: 14px; }
   .topic-title::before { height: 16px; top: 1px; }
-  .count, .status-label, .status-button, .source-topics { font-size: 11px; }
+  .count, .status-label, .status-button { font-size: 11px; }
   .search-box input { font-size: 16px; /* iOS で入力時に拡大されないように */ }
   .search-box { max-width: none; }
   .filter-panel { padding: 14px 14px; }
