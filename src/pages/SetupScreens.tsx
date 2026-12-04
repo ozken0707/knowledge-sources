@@ -7,7 +7,7 @@ import { preloadGoogleAuth } from '../lib/auth'
 const formatTime = (iso: string) => new Date(iso).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
 
 /** ログイン画面（画面案 D-ログイン） */
-export function LoginScreen({ appName, onSignIn }: { appName: string; onSignIn: () => Promise<void> }) {
+export function LoginScreen({ appName, appIcon, onSignIn }: { appName: string; appIcon: string; onSignIn: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(preloadGoogleAuth, [])
@@ -23,6 +23,8 @@ export function LoginScreen({ appName, onSignIn }: { appName: string; onSignIn: 
   }
   return (
     <main className="login">
+      {/* タイトルの上に扉のアイコン（88px、中央。v15。画面案 D-ログイン） */}
+      <img className="login-icon" src={appIcon} width={88} height={88} alt="" />
       <h1>{appName}</h1>
       <p className="login-lead">知識のソースを、テーマとトピックで整理する</p>
       <button type="button" className="primary login-button" onClick={signIn} disabled={busy}>

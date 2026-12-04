@@ -64,6 +64,8 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 /* アプリ名は全画面・全幅で 18px・太さ 700 に固定（v11）。メールアドレスも全幅で 13px */
 .app-title { font-size: 18px; font-weight: 700; color: var(--heading); white-space: nowrap; line-height: 1.5; }
 .app-title:hover { text-decoration: none; }
+.app-title { display: inline-flex; align-items: center; gap: 6px; }
+.app-icon { flex: 0 0 auto; display: block; width: 26px; height: 26px; }
 .account { min-width: 0; font-size: 13px; color: var(--muted); }
 .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .account-button {
@@ -176,7 +178,22 @@ a.source-title.as-text { cursor: pointer; }
 /* タイトルの行（タイトル＋メモの印＋検索結果のトピック名）。行間はタイトルに合わせる */
 .source-title-line { font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
 /* メモの本文は出さず、メモがあるときだけタイトルの右に印（グレー、ボタンにしない。v13） */
-.memo-icon { display: inline-block; margin-left: 6px; vertical-align: -1px; color: #9b9a97; flex: 0 0 auto; }
+.memo-icon { display: block; color: #9b9a97; }
+/* v15: 印はボタン。見た目（形・色・大きさ・位置）は v13 のまま。押しやすいよう、押せる範囲だけ周りに広げる */
+.memo-button {
+  position: relative; display: inline-block; margin-left: 6px; padding: 0; border: 0; background: none;
+  vertical-align: -1px; line-height: 0; border-radius: 3px;
+}
+.memo-button::after { content: ''; position: absolute; inset: -8px; }
+.memo-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* メモのカード（画面案 D-メモポップアップ）: 幅 320px 目安、白地、枠 #E9E9E7、角丸 8px、内側 14px／16px */
+.memo-card {
+  position: fixed; z-index: 15; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); text-align: left; line-height: 1.6;
+}
+.memo-card p { margin: 0; overflow-wrap: anywhere; }
+.memo-card-title { font-size: 13px; font-weight: 500; color: var(--fg); }
+.memo-card-body { margin-top: 4px !important; font-size: 14px; color: var(--fg); white-space: pre-wrap; }
 /* 行き先が URL でないときだけ、タイトルの下に 12px・#787774 で1行。長ければ省略（v13） */
 .source-destination {
   font-size: 12px; color: var(--muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -293,6 +310,7 @@ a.source-title.as-text { cursor: pointer; }
 
 /* ログイン（画面案 D-ログイン） */
 .login { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.login-icon { display: block; width: 88px; height: 88px; margin-bottom: 8px; }
 .login h1 { margin: 0; font-size: 28px; font-weight: 700; color: var(--heading); }
 .login-lead { margin: 8px 0 24px; color: var(--muted); font-size: 14px; }
 .login-button { padding: 8px 20px; border-radius: 8px; font-size: 15px; }

@@ -10,11 +10,10 @@ export function SearchIcon({ size = 16 }: { size?: number }) {
   )
 }
 
-/** メモあり（ノートの形）。ボタンではなく印だけ（仕様書 v13 5.2） */
+/** メモあり（ノートの形）。v15 からはメモのボタン（MemoButton）の中に置く。読み上げはボタン側の名前で行う */
 export function MemoIcon() {
   return (
-    <svg className="memo-icon" width="12" height="12" viewBox="0 0 12 12" fill="none" role="img" aria-label="メモあり">
-      <title>メモあり</title>
+    <svg className="memo-icon" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
       <rect x="1.5" y="1.5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1" />
       <path d="M3.8 4.5h4.4M3.8 6.3h4.4M3.8 8.1h2.6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
     </svg>

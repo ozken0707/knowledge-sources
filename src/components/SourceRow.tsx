@@ -4,7 +4,7 @@ import { destinationAction, isMacDevice } from '../lib/destination'
 import { isUrl } from '../lib/selectors'
 import { KIND_LABELS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
-import { MemoIcon } from './Icons'
+import { MemoButton } from './MemoButton'
 import { Menu, MoreMenu } from './Menu'
 import { ConfirmDialog } from './Modal'
 import { SourceForm } from './SourceForm'
@@ -16,7 +16,7 @@ const ON_MAC = isMacDevice()
 /**
  * ソース1行（仕様書 v13 5.2）: 種類ラベル／タイトル／状態。テーマ画面・未所属一覧・検索結果で共通。
  * タイトルを押したときの動作は行き先の中身で決める（v14 5.2）: URL・アプリのリンクは開く、Mac のパスは Mac ではショートカット経由で開く、それ以外はコピー。
- * 行き先が URL でないときだけ、タイトルの下に行き先を小さく1行で出す。メモの本文は出さず、メモがあればタイトルの右に印を付ける。
+ * 行き先が URL でないときだけ、タイトルの下に行き先を小さく1行で出す。メモの本文は出さず、メモがあればタイトルの右に印を付け、押すとカードで見せる（v15）。
  * 検索結果では、所属トピックを「（トピック名）」の形で添える（11.1）
  */
 export function SourceRow({
@@ -98,7 +98,7 @@ export function SourceRow({
               {source.title}
             </a>
           )}
-          {source.memo && <MemoIcon />}
+          {source.memo && <MemoButton title={source.title} memo={source.memo} />}
           {topicNames && topicNames.length > 0 && (
             <span className="source-topics">{topicNames.map((name) => `（${name}）`).join('')}</span>
           )}

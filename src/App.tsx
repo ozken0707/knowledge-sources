@@ -84,6 +84,8 @@ function Routes() {
 }
 
 const APP_NAME = 'KnowledgeSources'
+/** アプリのアイコン（public/icon-192.png）。ヘッダーとログイン画面に縮小して出す */
+const APP_ICON = `${import.meta.env.BASE_URL}icon-192.png`
 
 function Shell({ account, sidebar = false, children }: { account: ReactNode; sidebar?: boolean; children: ReactNode }) {
   // 新しい版に差し替わったら小さく知らせる（仕様書 3.1）
@@ -149,7 +151,9 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
                   »
                 </button>
               )}
+              {/* アプリ名の左に扉のアイコン（26px。v15 5.4）。アイコンと同じ PNG を縮小して使う */}
               <a href={paths.top} className="app-title">
+                <img className="app-icon" src={APP_ICON} width={26} height={26} alt="" />
                 {APP_NAME}
               </a>
             </div>
@@ -341,7 +345,7 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
   // 画面を使っている途中（ready）でトークンが切れても、データと入力は消さずに再ログインを促す
   if (phase.kind !== 'ready' && !session) {
     // ログイン画面はヘッダーなし（画面案 D-ログイン）
-    return <LoginScreen appName={APP_NAME} onSignIn={() => signIn(switchingAccount.current)} />
+    return <LoginScreen appName={APP_NAME} appIcon={APP_ICON} onSignIn={() => signIn(switchingAccount.current)} />
   }
 
   const logout = () => {
