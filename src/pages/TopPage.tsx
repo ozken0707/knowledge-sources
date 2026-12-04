@@ -22,7 +22,7 @@ type ModalState =
  */
 export function TopPage() {
   const data = useLoadedData()
-  const { save } = useData()
+  const { remove } = useData()
   const [modal, setModal] = useState<ModalState>(null)
   // 絞り込み欄はテーマ名だけに当てる（11.3）
   const [filter, setFilter] = useState('')
@@ -91,7 +91,7 @@ export function TopPage() {
             </p>
           }
           confirmLabel="削除"
-          onConfirm={() => save((repo) => repo.deleteTheme(modal.theme.id))}
+          onConfirm={() => remove({ kind: 'theme', id: modal.theme.id })}
           onClose={() => setModal(null)}
         />
       )}

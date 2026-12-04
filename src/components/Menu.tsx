@@ -35,7 +35,12 @@ export function Menu({
     const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // モーダルの中のメニュー（フォームの状態）では、メニューだけを閉じ、モーダルは閉じない
+      e.stopPropagation()
+      setOpen(false)
+    }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {

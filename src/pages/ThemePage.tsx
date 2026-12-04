@@ -7,7 +7,6 @@ import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
 import { filterThemeTopics } from '../lib/search'
-import { sourcesOfTopic } from '../lib/selectors'
 import type { Topic } from '../lib/types'
 
 type ModalState =
@@ -23,7 +22,7 @@ type ModalState =
  */
 export function ThemePage({ themeId }: { themeId: string }) {
   const data = useLoadedData()
-  const { save } = useData()
+  const { remove } = useData()
   const [modal, setModal] = useState<ModalState>(null)
   // 絞り込み欄はトピック名とソース名に当てる（11.3）。テーマを移ったら空に戻す
   const [filter, setFilter] = useState({ themeId, text: '' })
@@ -74,8 +73,8 @@ export function ThemePage({ themeId }: { themeId: string }) {
         <p className="empty filter-no-match">見つかりませんでした</p>
       ) : (
         topics.map(({ topic, sources }) => {
-          // 件数は絞り込みに関係なく、そのトピックのソース数（行の表示内容は変えない。11.3）
-          const total = filterText ? sourcesOfTopic(data, topic.id).length : sources.length
+          // 件数は表示中のソースの数（絞り込み中は絞り込みに合わせる。空なら総数と同じ。v14 11.3、2026-12-04 本人決定）
+          const total = sources.length
           return (
             <section key={topic.id} className="topic-section">
               <div className="topic-head">
@@ -109,11 +108,13 @@ export function ThemePage({ themeId }: { themeId: string }) {
           title="トピックを削除しますか"
           message={<p>「{modal.topic.name}」を削除します。ソース自体は残り、このトピックへの所属だけが外れます。</p>}
           confirmLabel="削除"
-          onConfirm={() => save((repo) => repo.deleteTopic(modal.topic.id))}
+          onConfirm={() => remove({ kind: 'topic', id: modal.topic.id })}
           onClose={() => setModal(null)}
         />
       )}
-      {modal?.kind === 'addSource' && <SourceForm onClose={() => setModal(null)} onRequestTopic={requestTopic} />}
+      {modal?.kind === 'addSource' && (
+        <SourceForm contextThemeId={theme.id} onClose={() => setModal(null)} onRequestTopic={requestTopic} />
+      )}
     </main>
   )
 }

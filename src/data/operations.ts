@@ -2,8 +2,9 @@
 // 操作はデータとして持つので、競合時は最新ファイルに同じ操作をもう一度当てる（再適用）ことができる。
 // 削除の連鎖（4.2）もここに置き、画面側には書かない（4.4）。
 
-import type { DataFile, Source, SourceKind, SourceStatus, Theme, Topic } from '../lib/types'
+import type { DataFile, Source, SourceKind, SourceStatus, SourceTopic, Theme, Topic } from '../lib/types'
 import { isThemeColor } from '../lib/themeColors'
+import { validateDataFile } from './validate'
 import { INITIAL_THEME_COLORS, INITIAL_THEME_NAMES, SCHEMA_VERSION, SOURCE_KINDS, SOURCE_STATUSES } from '../lib/types'
 
 export interface SourceInput {
@@ -27,6 +28,57 @@ export type Operation =
   | { type: 'updateSource'; id: string; input: SourceInput }
   | { type: 'deleteSource'; id: string }
   | { type: 'setSourceStatus'; id: string; status: SourceStatus }
+  /** 削除の取り消し（仕様書 v14 5.6）。削除の直前に控えた要素を、同じ id・同じ中身で戻す */
+  | { type: 'restoreDeleted'; snapshot: DeletedSnapshot }
+  /** データの読み込み（仕様書 v14 6章 11）。ファイル全体を、検査済みの中身で丸ごと置き換える */
+  | { type: 'replaceAll'; data: DataFile }
+
+/** 削除で消える（または所属が外れる）要素の控え。取り消しで戻す */
+export interface DeletedSnapshot {
+  themes: Theme[]
+  topics: Topic[]
+  sources: Source[]
+  sourceTopics: SourceTopic[]
+}
+
+export type DeleteTarget = { kind: 'theme' | 'topic' | 'source'; id: string }
+
+/**
+ * 削除の前に、消える要素を控える（純粋関数）。
+ * テーマ: テーマ＋配下のトピック＋それらへの所属。トピック: トピック＋所属。ソース: ソース＋所属
+ */
+export function snapshotForDelete(data: DataFile, target: DeleteTarget): DeletedSnapshot {
+  if (target.kind === 'theme') {
+    const topics = data.topics.filter((t) => t.themeId === target.id)
+    const ids = new Set(topics.map((t) => t.id))
+    return {
+      themes: data.themes.filter((t) => t.id === target.id),
+      topics,
+      sources: [],
+      sourceTopics: data.sourceTopics.filter((st) => ids.has(st.topicId)),
+    }
+  }
+  if (target.kind === 'topic') {
+    return {
+      themes: [],
+      topics: data.topics.filter((t) => t.id === target.id),
+      sources: [],
+      sourceTopics: data.sourceTopics.filter((st) => st.topicId === target.id),
+    }
+  }
+  return {
+    themes: [],
+    topics: [],
+    sources: data.sources.filter((s) => s.id === target.id),
+    sourceTopics: data.sourceTopics.filter((st) => st.sourceId === target.id),
+  }
+}
+
+export function deleteOperation(target: DeleteTarget): Operation {
+  if (target.kind === 'theme') return { type: 'deleteTheme', id: target.id }
+  if (target.kind === 'topic') return { type: 'deleteTopic', id: target.id }
+  return { type: 'deleteSource', id: target.id }
+}
 
 /**
  * 保存してはいけない操作。field はフォームのどの項目かを示す。
@@ -217,6 +269,47 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       d.sources = data.sources.map((s) => (s.id === op.id ? { ...s, status: op.status, updatedAt: now } : s))
       return d
     }
+    case 'restoreDeleted': {
+      // すでにある要素はそのまま（二重に戻さない）。名前の重複と参照切れは書き込まない
+      const snap = op.snapshot
+      const themes = [...data.themes]
+      for (const t of snap.themes) {
+        if (themes.some((x) => x.id === t.id)) continue
+        if (themes.some((x) => x.name === t.name)) {
+          throw new OperationError(`「${t.name}」という名前のテーマがすでにあるため、元に戻せません`)
+        }
+        themes.push(t)
+      }
+      const topics = [...data.topics]
+      for (const t of snap.topics) {
+        if (topics.some((x) => x.id === t.id)) continue
+        if (!themes.some((x) => x.id === t.themeId)) findTheme({ ...data, themes }, t.themeId)
+        if (topics.some((x) => x.themeId === t.themeId && x.name === t.name)) {
+          throw new OperationError(`このテーマには「${t.name}」という名前のトピックがすでにあるため、元に戻せません`)
+        }
+        topics.push(t)
+      }
+      const sources = [...data.sources]
+      for (const s of snap.sources) if (!sources.some((x) => x.id === s.id)) sources.push(s)
+      const sourceTopics = [...data.sourceTopics]
+      for (const st of snap.sourceTopics) {
+        // ほかの端末で消えたソース・トピックへの所属は戻さない（参照切れを書き込まない）
+        if (!sources.some((x) => x.id === st.sourceId) || !topics.some((x) => x.id === st.topicId)) continue
+        if (sourceTopics.some((x) => x.sourceId === st.sourceId && x.topicId === st.topicId)) continue
+        sourceTopics.push(st)
+      }
+      d.themes = themes
+      d.topics = topics
+      d.sources = sources
+      d.sourceTopics = sourceTopics
+      return d
+    }
+    case 'replaceAll': {
+      // 画面で検査済みでも、保存の直前にもう一度検査する（壊れたファイルを書き込まない）
+      const result = validateDataFile(op.data)
+      if (!result.ok) throw new OperationError(`読み込むファイルに問題があります: ${result.messages.join(' / ')}`)
+      return { ...result.data, updatedAt: now }
+    }
   }
 }
 
@@ -234,6 +327,9 @@ export function touchedElements(data: DataFile, op: Operation): string {
     case 'addTheme':
     case 'addTopic':
     case 'addSource':
+    case 'restoreDeleted':
+    case 'replaceAll':
+      // 取り消しは戻す要素の有無と名前の重複を applyOperation が見る。置き換えは本人が確認済みなので丸ごと当てる
       return ''
     case 'renameTheme':
     case 'setThemeColor':

@@ -1,26 +1,21 @@
 import { useState } from 'react'
 import { useData } from '../data/DataContext'
+import { destinationAction, isMacDevice } from '../lib/destination'
 import { isUrl } from '../lib/selectors'
-import { KIND_LABELS, STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
+import { KIND_LABELS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
 import { MemoIcon } from './Icons'
 import { Menu, MoreMenu } from './Menu'
 import { ConfirmDialog } from './Modal'
 import { SourceForm } from './SourceForm'
+import { StatusLabel } from './StatusLabel'
 
-/** 状態の表示: 色の点（●）＋英語の文字（仕様書 v8 5.2） */
-export function StatusLabel({ status }: { status: SourceStatus }) {
-  return (
-    <span className="status-label" style={{ color: STATUS_COLORS[status] }}>
-      <span className="status-dot" aria-hidden="true">●</span>
-      {STATUS_LABELS[status]}
-    </span>
-  )
-}
+const ON_MAC = isMacDevice()
+
 
 /**
  * ソース1行（仕様書 v13 5.2）: 種類ラベル／タイトル／状態。テーマ画面・未所属一覧・検索結果で共通。
- * タイトル自体が行き先へのリンク（URL でなければ押すと行き先をコピーする）。
+ * タイトルを押したときの動作は行き先の中身で決める（v14 5.2）: URL・アプリのリンクは開く、Mac のパスは Mac ではショートカット経由で開く、それ以外はコピー。
  * 行き先が URL でないときだけ、タイトルの下に行き先を小さく1行で出す。メモの本文は出さず、メモがあればタイトルの右に印を付ける。
  * 検索結果では、所属トピックを「（トピック名）」の形で添える（11.1）
  */
@@ -33,7 +28,7 @@ export function SourceRow({
   onRequestTopic: () => void
   topicNames?: string[]
 }) {
-  const { save, notify } = useData()
+  const { save, notify, remove } = useData()
   const [modal, setModal] = useState<'edit' | 'delete' | null>(null)
   const [statusBusy, setStatusBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,6 +59,7 @@ export function SourceRow({
 
   const kindLabel = KIND_LABELS[source.kind]
   const url = isUrl(source.destination)
+  const action = destinationAction(source.destination, ON_MAC)
   return (
     <li className="source-row">
       <span className="kind-chip" title={kindLabel}>
@@ -71,8 +67,17 @@ export function SourceRow({
       </span>
       <div className="source-body">
         <div className="source-title-line">
-          {url ? (
-            <a className="source-title" href={source.destination} target="_blank" rel="noopener noreferrer">
+          {action.kind === 'url' ? (
+            <a className="source-title" href={action.href} target="_blank" rel="noopener noreferrer">
+              {source.title}
+            </a>
+          ) : action.kind === 'app' || action.kind === 'macPath' ? (
+            // アプリのリンクと、Mac でのパス（ショートカット「ファイルを開く」経由）は、そのまま開く（v14 5.2）
+            <a
+              className="source-title"
+              href={action.href}
+              title={action.kind === 'macPath' ? 'ショートカット「ファイルを開く」で開きます' : undefined}
+            >
               {source.title}
             </a>
           ) : (
@@ -147,7 +152,7 @@ export function SourceRow({
           title="ソースを削除しますか"
           message={<p>「{source.title}」を削除します。所属しているすべてのトピックから消えます。</p>}
           confirmLabel="削除"
-          onConfirm={() => save((repo) => repo.deleteSource(source.id))}
+          onConfirm={() => remove({ kind: 'source', id: source.id })}
           onClose={() => setModal(null)}
         />
       )}

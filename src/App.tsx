@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { SearchIcon } from './components/Icons'
+import { ImportData, type ImportDataHandle } from './components/ImportData'
 import { Menu } from './components/Menu'
 import { Modal } from './components/Modal'
 import { Sidebar } from './components/Sidebar'
@@ -10,7 +11,7 @@ import { AuthError, type Repository } from './data/repository'
 import { createGoogleAuth, type Auth } from './lib/auth'
 import { downloadJson } from './lib/exportJson'
 import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
-import { pickFolder } from './lib/googlePicker'
+import { pickDriveItem, pickFolder } from './lib/googlePicker'
 import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
@@ -178,11 +179,13 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
 
 /**
  * ヘッダーのメールアドレスから開くアカウントメニュー（仕様書 v8 5.1。画面案 D-アカウントメニュー）。
- * 「データを書き出す（JSON）」は Drive から最新を読み直してから書き出す（6章 9）
+ * 「データを書き出す（JSON）」は Drive から最新を読み直してから書き出す（6章 9）。
+ * 「データを読み込む（JSON）」は検査してから、確認のうえファイル全体を置き換える（v14 6章 11）
  */
 function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void }) {
   const { fetchLatest, notify } = useData()
   const [exporting, setExporting] = useState(false)
+  const importer = useRef<ImportDataHandle>(null)
   const exportJson = async () => {
     setExporting(true)
     try {
@@ -194,21 +197,28 @@ function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void 
     }
   }
   return (
-    <Menu
-      trigger={
-        <>
-          <span className="account-email">{exporting ? '書き出し中…' : email}</span>
-          <span className="caret" aria-hidden="true">▾</span>
-        </>
-      }
-      triggerLabel={`アカウント（${email}）のメニュー`}
-      triggerClassName="account-button"
-      disabled={exporting}
-      items={[
-        { label: 'データを書き出す（JSON）', onSelect: () => void exportJson() },
-        { label: 'ログアウト', onSelect: onLogout },
-      ]}
-    />
+    <>
+      <Menu
+        trigger={
+          <>
+            <span className="account-email">{exporting ? '書き出し中…' : email}</span>
+            <span className="caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        triggerLabel={`アカウント（${email}）のメニュー`}
+        triggerClassName="account-button"
+        disabled={exporting}
+        items={[
+          { label: 'データを書き出す（JSON）', onSelect: () => void exportJson() },
+          // 書き出しの下に置く（v14。画面案 D-アカウントメニュー）
+          { label: 'データを読み込む（JSON）', onSelect: () => importer.current?.open() },
+          { label: 'ログアウト', onSelect: onLogout },
+        ]}
+      />
+      <ImportData ref={importer} />
+    </>
   )
 }
 
@@ -248,13 +258,14 @@ type Phase =
   | { kind: 'error'; message: string }
 
 function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: string; appId: string }) {
-  const auth: Auth = useMemo(
-    () => createGoogleAuth(clientId, (token) => createDriveApi(() => token).getAccountEmail()),
-    [clientId],
-  )
+  const auth: Auth = useMemo(() => createGoogleAuth(clientId, (token) => createDriveApi(() => token).getAccountEmail()), [clientId])
   const session = useSyncExternalStore(auth.subscribe, () => auth.current())
   const repo = useMemo(
-    () => createDriveRepository(createDriveApi(() => auth.current()?.accessToken ?? null), () => auth.invalidate()),
+    () =>
+      createDriveRepository(
+        createDriveApi(() => auth.current()?.accessToken ?? null),
+        () => auth.invalidate(),
+      ),
     [auth],
   )
   const [phase, setPhase] = useState<Phase>({ kind: 'locating' })
@@ -343,8 +354,7 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
 
   let body: ReactNode
   if (phase.kind === 'locating') body = <p className="status-message">データファイルを探しています…</p>
-  else if (phase.kind === 'error')
-    body = <SetupError message={phase.message} onRetry={() => setPhase({ kind: 'locating' })} />
+  else if (phase.kind === 'error') body = <SetupError message={phase.message} onRetry={() => setPhase({ kind: 'locating' })} />
   else if (phase.kind === 'choose')
     body = (
       <ChooseFileScreen
@@ -379,7 +389,15 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
     )
   else
     return (
-      <DataProvider repository={repo as Repository} requestLogin={requestLogin}>
+      <DataProvider
+        repository={repo as Repository}
+        requestLogin={requestLogin}
+        pickDriveItem={async () => {
+          const token = auth.current()?.accessToken
+          if (!token) throw new Error('ログインの有効期限が切れました。画面を読み込み直して、もう一度ログインしてください')
+          return pickDriveItem({ accessToken: token, apiKey, appId })
+        }}
+      >
         <Shell account={<AccountMenu email={accountLabel} onLogout={logout} />} sidebar>
           <Routes />
           {relogin && <ReloginDialog email={accountLabel} onSignIn={relogIn} />}
@@ -398,8 +416,12 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
 function MemoryApp() {
   const repository = useMemo(() => createMemoryRepository(), [])
   const requestLogin = useCallback(async () => {}, [])
+  // 開発用: ?picker を付けたときだけ「GoogleDriveから選ぶ」を出し、偽のフォルダを選んだことにする（本物の Picker は Drive 版だけ）
+  const fakePicker = new URLSearchParams(location.search).has('picker')
+    ? async () => ({ name: '見本フォルダ', url: 'https://drive.google.com/drive/folders/sample', mimeType: 'application/vnd.google-apps.folder' })
+    : null
   return (
-    <DataProvider repository={repository} requestLogin={requestLogin}>
+    <DataProvider repository={repository} requestLogin={requestLogin} pickDriveItem={fakePicker}>
       {/* 開発用: メモリ上のデータ（再読み込みで消えます）。ログアウトは読み込み直しで代用 */}
       <Shell account={<AccountMenu email="dev@example.com" onLogout={() => location.reload()} />} sidebar>
         <Routes />

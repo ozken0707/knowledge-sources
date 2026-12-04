@@ -242,6 +242,16 @@ a.source-title.as-text { cursor: pointer; }
   content: ''; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--theme-color);
 }
 
+/* 削除の取り消しの知らせ（v14 5.6。画面案 D-削除取り消し）。画面下部に5秒 */
+.undo-toast {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 14px; padding: 8px 14px; white-space: nowrap;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  font-size: 13px; color: var(--fg);
+}
+.undo-button { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; }
+.undo-button:hover { text-decoration: underline; }
+
 /* モーダル・フォーム（画面案 D-テーマ追加／D-ソース追加／D-削除確認／D-競合） */
 .modal-backdrop {
   position: fixed; inset: 0; background: rgba(15, 15, 15, 0.3);
@@ -262,6 +272,16 @@ a.source-title.as-text { cursor: pointer; }
 .field [aria-invalid='true'] { border-color: var(--danger); }
 .form-error { color: var(--danger); font-size: 13px; margin: 4px 0 0; overflow-wrap: anywhere; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 「GoogleDriveから選ぶ」は行き先の欄のすぐ下（v14。画面案 D-ソース追加） */
+.drive-pick { margin-top: -8px; align-items: flex-start; }
+.drive-pick-button { padding: 6px 12px; font-size: 13px; color: var(--accent); border-radius: 6px; }
+.field-error-after { margin: -10px 0 16px; }
+/* 状態は一覧のプルダウンと同じ見た目 */
+.status-field { display: flex; }
+.status-field .status-button { padding-left: 0; }
+.import-errors { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--danger); overflow-wrap: anywhere; }
+.import-counts { font-weight: 500; }
+.confirm-message p + p { margin-top: 8px; }
 .choice { padding: 3px 12px; border-radius: 999px; font-size: 14px; background: var(--bg); color: var(--fg); }
 .choice.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 .topic-choices { display: flex; flex-direction: column; gap: 10px; max-height: 40vh; overflow-y: auto; }

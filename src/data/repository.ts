@@ -3,9 +3,9 @@
 // 各操作は保存が成功してから、保存後の最新データを返す（成功前に「保存しました」としないため。4.3）。
 
 import type { DataFile, SourceStatus } from '../lib/types'
-import type { SourceInput } from './operations'
+import type { DeletedSnapshot, SourceInput } from './operations'
 
-export type { SourceInput }
+export type { DeletedSnapshot, SourceInput }
 
 export interface Repository {
   /** 表示用の読み取り */
@@ -27,6 +27,11 @@ export interface Repository {
   updateSource(id: string, input: SourceInput): Promise<DataFile>
   deleteSource(id: string): Promise<DataFile>
   setSourceStatus(id: string, status: SourceStatus): Promise<DataFile>
+
+  /** 削除の取り消し（v14 5.6）: 控えた要素を戻す */
+  restoreDeleted(snapshot: DeletedSnapshot): Promise<DataFile>
+  /** データの読み込み（v14 6章 11）: ファイル全体を置き換える。data は検査・変換済み */
+  replaceAll(data: DataFile): Promise<DataFile>
 }
 
 /** ログインが切れた（401）。画面は入力を保持したまま再ログインを促す（仕様書 4.6） */

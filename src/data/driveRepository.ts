@@ -195,5 +195,7 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => void)
     updateSource: (id, input) => run({ type: 'updateSource', id, input }),
     deleteSource: (id) => run({ type: 'deleteSource', id }),
     setSourceStatus: (id, status: SourceStatus) => run({ type: 'setSourceStatus', id, status }),
+    restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),
+    replaceAll: (data) => run({ type: 'replaceAll', data }),
   }
 }

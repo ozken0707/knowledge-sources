@@ -35,6 +35,8 @@ export function createMemoryRepository(): Repository {
     updateSource: (sourceId, input) => run({ type: 'updateSource', id: sourceId, input }),
     deleteSource: (sourceId) => run({ type: 'deleteSource', id: sourceId }),
     setSourceStatus: (sourceId, status: SourceStatus) => run({ type: 'setSourceStatus', id: sourceId, status }),
+    restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),
+    replaceAll: (data) => run({ type: 'replaceAll', data }),
   }
 }
 
