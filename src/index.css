@@ -1,4 +1,4 @@
-/* デザインは D 案（仕様書 v9 5.4・5.5。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
+/* デザインは D 案（仕様書 v10 5.4・5.5。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
 :root {
   --bg: #ffffff;
   --bg-soft: #f7f7f5; /* 行の地（チップ・帯） */
@@ -35,6 +35,7 @@ button {
 button:hover:not(:disabled) { border-color: #d3d3d0; }
 button:disabled { opacity: 0.55; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 削除の確認ダイアログのボタン: 赤地 #B03030 ＋白文字（v10） */
 button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 button.small { padding: 2px 10px; font-size: 13px; }
 button.link-button { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
@@ -85,7 +86,9 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   padding: 6px 10px; background: none; font-size: 14px; color: var(--fg);
 }
 .menu-item:hover { background: var(--bg-soft); }
-.menu-item.danger { color: var(--danger); }
+/* ⋮ メニューの「削除」は赤文字だけ。赤地のボタン（button.danger）の地と枠を打ち消す（v10。赤地に赤文字で読めなかった） */
+.menu-item.danger { color: var(--danger); background: none; border-color: transparent; }
+.menu-item.danger:hover { background: var(--bg-soft); }
 .menu-item.current { background: var(--bg-soft); }
 .more-button {
   border: 0; background: none; padding: 0 4px; min-width: 20px; color: var(--muted); font-size: 15px; line-height: 1.4;
@@ -95,15 +98,15 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .top-page .plus-row { display: flex; justify-content: flex-end; margin-top: 7px; margin-bottom: 4px; }
 .theme-list { list-style: none; margin: 0; padding: 0; }
 .theme-row {
-  display: flex; align-items: stretch; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line);
+  display: flex; align-items: stretch; gap: 8px; padding: 18px 0; border-bottom: 1px solid var(--line);
 }
 .theme-row:last-child { border-bottom: 0; }
 .theme-row > .menu { align-self: center; }
 /* テーマ名の左の色の縦線: 太さ 4px、高さはテーマ行の高さに合わせる。両端は丸く（角丸は太さの半分。v9） */
-/* 行の高さは 64px 前後（上下 8px ＋ 中身 47px ＋ 区切り線 1px。v9 で 12px・70px から詰めた） */
+/* 行の高さは 80px 前後（上下 18px ＋ 中身 43px ＋ 区切り線 1px。v10 で広めに戻した。間延びは幅の上限 880px で締める） */
 .theme-link {
   position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px 16px;
-  min-height: 47px; padding: 2px 0 2px 14px; color: var(--fg);
+  min-height: 43px; padding: 2px 0 2px 14px; color: var(--fg);
 }
 .theme-link::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--bar-color);
