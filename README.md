@@ -1,4 +1,4 @@
-# knowledge-sources
+# KnowledgeSources（knowledge-sources）
 
 知識・勉強ソースへの「入り口」をまとめる Web アプリ（PWA）。データは Google Drive 上の JSON ファイル1つに保存します。
 

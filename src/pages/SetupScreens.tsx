@@ -6,7 +6,8 @@ import { preloadGoogleAuth } from '../lib/auth'
 
 const formatTime = (iso: string) => new Date(iso).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
 
-export function LoginScreen({ onSignIn }: { onSignIn: () => Promise<void> }) {
+/** ログイン画面（画面案 D-ログイン） */
+export function LoginScreen({ appName, onSignIn }: { appName: string; onSignIn: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(preloadGoogleAuth, [])
@@ -21,12 +22,13 @@ export function LoginScreen({ onSignIn }: { onSignIn: () => Promise<void> }) {
     }
   }
   return (
-    <main className="setup">
-      <h1>知識ソース</h1>
-      <p>知識・勉強ソースへの入り口をまとめたアプリです。データは Google Drive に保存します。</p>
-      <button type="button" className="primary" onClick={signIn} disabled={busy}>
+    <main className="login">
+      <h1>{appName}</h1>
+      <p className="login-lead">知識のソースを、テーマとトピックで整理する</p>
+      <button type="button" className="primary login-button" onClick={signIn} disabled={busy}>
         {busy ? 'ログイン中…' : 'Google でログイン'}
       </button>
+      <p className="login-note">データは自分の Google Drive に保存されます</p>
       {error && <p className="form-error">{error}</p>}
     </main>
   )

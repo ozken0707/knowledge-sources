@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { applyOperation, createInitialData, OperationError, type Operation, type SourceInput } from './operations'
 import { validateDataFile, parseDataFile } from './validate'
-import { sortSources, themeCounts, orphanSources } from '../lib/selectors'
+import { sortedThemes, sortSources, themeCounts, orphanSources, topicsOfTheme } from '../lib/selectors'
+import { defaultThemeColor } from '../lib/themeColors'
+import { THEME_COLOR_VALUES } from '../lib/types'
 import type { DataFile } from '../lib/types'
 
 let n = 0
@@ -27,9 +29,11 @@ function base() {
 }
 
 describe('operations', () => {
-  it('初期データは大テーマ6件', () => {
+  it('初期データはテーマ6件。5.4 の割り当て色つき', () => {
     const d = createInitialData(T(0), newId)
+    expect(d.schemaVersion).toBe(2)
     expect(d.themes.map((t) => t.name)).toEqual(['機械学習・深層学習', 'アルゴリズム', 'プログラミング', '数学', '語学', 'セキュリティ・CTF'])
+    expect(d.themes.map((t) => t.color)).toEqual(['#7B3FD4', '#1E8296', '#2B5CE6', '#4CA257', '#D63384', '#B03030'])
     expect(d.themes.map((t) => t.sortOrder)).toEqual([10, 20, 30, 40, 50, 60])
     expect(validateDataFile(d).ok).toBe(true)
   })
@@ -72,7 +76,7 @@ describe('operations', () => {
 
   it('テーマ名は全体で重複禁止', () => {
     const { d, algo } = base()
-    expect(() => apply(d, { type: 'addTheme', id: 'x', name: '数学' })).toThrow(OperationError)
+    expect(() => apply(d, { type: 'addTheme', id: 'x', name: '数学', color: '#C9A227' })).toThrow(OperationError)
     expect(() => apply(d, { type: 'renameTheme', id: algo.id, name: '数学' })).toThrow(OperationError)
   })
 
@@ -93,6 +97,22 @@ describe('operations', () => {
     expect(() => apply(d, { type: 'addSource', id: 'z', input: src([]) })).toThrow('所属トピック')
   })
 
+  it('テーマの色: パレット外は拒否、色の変更は1操作', () => {
+    const { d, algo } = base()
+    expect(() => apply(d, { type: 'addTheme', id: 'x', name: '物理', color: '#000000' })).toThrow('色')
+    const after = apply(d, { type: 'addTheme', id: 'x', name: '物理', color: '#C9A227' }, { type: 'setThemeColor', id: algo.id, color: '#DE6A1F' })
+    expect(after.themes.find((t) => t.id === 'x')?.color).toBe('#C9A227')
+    expect(after.themes.find((t) => t.id === algo.id)?.color).toBe('#DE6A1F')
+    expect(validateDataFile(after).ok).toBe(true)
+  })
+
+  it('色の初期値: 未使用の色のうちパレットで先頭。未使用が無ければ先頭の色（重複を許す）', () => {
+    const { d } = base()
+    expect(defaultThemeColor(d.themes.map((t) => t.color))).toBe('#C9A227') // 金（初期6件で青・紫・青緑・緑・桃・赤が使用済み）
+    expect(defaultThemeColor([...d.themes.map((t) => t.color), '#C9A227'])).toBe('#DE6A1F')
+    expect(defaultThemeColor(THEME_COLOR_VALUES)).toBe('#2B5CE6')
+  })
+
   it('元のデータは変えない', () => {
     const { d } = base()
     const snapshot = JSON.stringify(d)
@@ -102,11 +122,17 @@ describe('operations', () => {
 })
 
 describe('selectors', () => {
-  it('状態順（使用中→未使用→済み）、同じ状態は古い順', () => {
-    const mk = (id: string, status: 'unused' | 'using' | 'done', createdAt: string) =>
-      ({ id, status, createdAt, title: id, kind: 'site', destination: 'x', memo: null, updatedAt: createdAt }) as const
-    const sorted = sortSources([mk('a', 'done', T(1)), mk('b', 'unused', T(3)), mk('c', 'using', T(5)), mk('d', 'unused', T(2))])
-    expect(sorted.map((s) => s.id)).toEqual(['c', 'd', 'b', 'a'])
+  it('並びはすべて Intl.Collator(ja) の順（テーマ・トピック・ソース）。状態・作成順は使わない', () => {
+    const collator = new Intl.Collator('ja')
+    const d = createInitialData(T(0), newId)
+    expect(sortedThemes(d).map((t) => t.name)).toEqual([...d.themes.map((t) => t.name)].sort(collator.compare))
+    const mk = (id: string, title: string, status: 'unused' | 'using' | 'done', createdAt: string) =>
+      ({ id, status, createdAt, title, kind: 'site', destination: 'x', memo: null, updatedAt: createdAt }) as const
+    const sorted = sortSources([mk('a', 'ゼロから作る', 'using', T(1)), mk('b', 'Attention', 'done', T(3)), mk('c', 'あとで読む', 'unused', T(5)), mk('d', '確率分布', 'using', T(2))])
+    expect(sorted.map((s) => s.title)).toEqual(['Attention', 'あとで読む', 'ゼロから作る', '確率分布'].sort(collator.compare))
+    const ml = d.themes[0].id
+    const withTopics = apply(d, { type: 'addTopic', id: 'z1', themeId: ml, name: '線形回帰' }, { type: 'addTopic', id: 'z2', themeId: ml, name: '最適化' }, { type: 'addTopic', id: 'z3', themeId: ml, name: 'ニューラルネットワーク' })
+    expect(topicsOfTheme(withTopics, ml).map((t) => t.name)).toEqual(['線形回帰', '最適化', 'ニューラルネットワーク'].sort(collator.compare))
   })
 
   it('テーマのソース数は同じソースを1件と数える', () => {
@@ -120,10 +146,55 @@ describe('validate', () => {
   it('構文エラー・新しい版・参照切れ・重複所属を検出する', () => {
     expect(parseDataFile('{').ok).toBe(false)
     const { d } = base()
-    expect(validateDataFile({ ...d, schemaVersion: 2 })).toMatchObject({ ok: false, reason: 'newerVersion' })
+    expect(validateDataFile({ ...d, schemaVersion: 3 })).toMatchObject({ ok: false, reason: 'newerVersion' })
+    expect(validateDataFile({ ...d, themes: [{ ...d.themes[0], color: '#123456' }] })).toMatchObject({ ok: false, reason: 'schema' })
     expect(validateDataFile({ ...d, sourceTopics: [{ sourceId: 's1', topicId: 'gone' }] })).toMatchObject({ ok: false, reason: 'reference' })
     expect(validateDataFile({ ...d, sourceTopics: [...d.sourceTopics, d.sourceTopics[0]] })).toMatchObject({ ok: false, reason: 'reference' })
     expect(validateDataFile({ ...d, sources: [{ ...d.sources[0], kind: 'tape' }] })).toMatchObject({ ok: false, reason: 'schema' })
     expect(parseDataFile(JSON.stringify(d)).ok).toBe(true)
+  })
+})
+
+describe('v1 → v2 の変換', () => {
+  const v1 = () => {
+    const { d } = base()
+    return {
+      ...d,
+      schemaVersion: 1,
+      themes: [
+        ...d.themes,
+        { id: 'own1', name: '物理', sortOrder: 70, createdAt: T(1), updatedAt: T(1) },
+        { id: 'own2', name: '化学', sortOrder: 80, createdAt: T(1), updatedAt: T(1) },
+      ].map(({ color: _c, ...t }: { color?: string; id: string; name: string; sortOrder: number; createdAt: string; updatedAt: string }) => t),
+    }
+  }
+
+  it('初期テーマの名前には割り当て色、それ以外には未使用色を付けて v2 にする', () => {
+    const r = validateDataFile(v1())
+    expect(r.ok && r.migrated).toBe(true)
+    if (!r.ok) return
+    expect(r.data.schemaVersion).toBe(2)
+    const color = (name: string) => r.data.themes.find((t) => t.name === name)?.color
+    expect(color('機械学習・深層学習')).toBe('#7B3FD4')
+    expect(color('セキュリティ・CTF')).toBe('#B03030')
+    expect(color('物理')).toBe('#C9A227')
+    expect(color('化学')).toBe('#DE6A1F')
+    expect(validateDataFile(r.data)).toMatchObject({ ok: true, migrated: false })
+  })
+
+  it('未使用色が無ければ先頭の色。変換は冪等（v2 はそのまま）', () => {
+    const many = v1()
+    many.themes = [...many.themes, ...[1, 2, 3].map((i) => ({ id: `x${i}`, name: `追加${i}`, sortOrder: 100 + i, createdAt: T(1), updatedAt: T(1) }))]
+    const r = validateDataFile(many)
+    if (!r.ok) throw new Error('変換できない')
+    expect(r.data.themes.find((t) => t.name === '追加2')?.color).toBe('#2B5CE6')
+    const again = validateDataFile(JSON.parse(JSON.stringify(r.data)))
+    expect(again).toMatchObject({ ok: true, migrated: false })
+    if (again.ok) expect(again.data).toEqual(r.data)
+  })
+
+  it('v1 にも color が無いことだけを許し、v2 では color 必須', () => {
+    const r = validateDataFile({ ...v1(), schemaVersion: 2 })
+    expect(r).toMatchObject({ ok: false, reason: 'schema' })
   })
 })

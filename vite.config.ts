@@ -18,21 +18,20 @@ export default defineConfig({
     VitePWA({
       injectRegister: false, // 登録は src/lib/pwa.ts で行う（差し替えの時機を決めるため）
       registerType: 'prompt', // 新しい版は待たせ、次回起動時に差し替える
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['icon-180.png'],
       manifest: {
-        name: '知識ソース',
-        short_name: '知識ソース',
-        description: '知識・勉強ソースへの入り口をまとめる',
+        name: 'KnowledgeSources',
+        short_name: 'KnowledgeSources',
+        description: '知識のソースを、テーマとトピックで整理する',
         lang: 'ja',
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
         background_color: '#ffffff',
-        theme_color: '#0969da',
+        theme_color: '#ffffff',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

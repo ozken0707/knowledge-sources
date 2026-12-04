@@ -18,7 +18,45 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
-/** 削除などの確認ダイアログ。実行が失敗したらダイアログ内に出し、再試行できる */
+/**
+ * フォームの下のボタン。保存を押した直後に小さく「保存中…」を出す（仕様書 v8 5.3）。
+ * モーダルを閉じるのは保存に成功してから（呼び出し側）
+ */
+export function FormActions({
+  busy,
+  onCancel,
+  submitLabel = '保存',
+  submitType = 'submit',
+  onSubmit,
+  danger = false,
+  submitDisabled = false,
+}: {
+  busy: boolean
+  onCancel: () => void
+  submitLabel?: string
+  submitType?: 'submit' | 'button'
+  onSubmit?: () => void
+  danger?: boolean
+  submitDisabled?: boolean
+}) {
+  return (
+    <div className="modal-actions">
+      <button type="button" onClick={onCancel} disabled={busy}>
+        キャンセル
+      </button>
+      <button type={submitType} className={danger ? 'danger' : 'primary'} onClick={onSubmit} disabled={busy || submitDisabled}>
+        {submitLabel}
+      </button>
+      {busy && (
+        <span className="saving" role="status">
+          保存中…
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** 削除などの確認ダイアログ（画面案 D-削除確認）。失敗したらダイアログ内に出し、再試行できる */
 export function ConfirmDialog({
   title,
   message,
@@ -49,14 +87,7 @@ export function ConfirmDialog({
     <Modal title={title} onClose={busy ? () => {} : onClose}>
       <div className="confirm-message">{message}</div>
       {error && <p className="form-error">{error}</p>}
-      <div className="modal-actions">
-        <button type="button" onClick={onClose} disabled={busy}>
-          キャンセル
-        </button>
-        <button type="button" className="danger" onClick={run} disabled={busy}>
-          {busy ? '処理中…' : confirmLabel}
-        </button>
-      </div>
+      <FormActions busy={busy} onCancel={onClose} submitType="button" onSubmit={run} submitLabel={confirmLabel} danger />
     </Modal>
   )
 }

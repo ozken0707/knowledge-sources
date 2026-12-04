@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Menu } from './components/Menu'
 import { Modal } from './components/Modal'
 import { DataProvider, useData } from './data/DataContext'
 import { createDriveRepository, type LocateResult } from './data/driveRepository'
 import { createMemoryRepository } from './data/memoryRepository'
 import { AuthError, type Repository } from './data/repository'
 import { createGoogleAuth, type Auth } from './lib/auth'
+import { downloadJson } from './lib/exportJson'
 import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
 import { pickFolder } from './lib/googlePicker'
 import { consumeUpdatedNotice } from './lib/pwa'
@@ -62,8 +64,10 @@ function Routes() {
       {route.name === 'orphans' && <OrphansPage />}
       {route.name === 'notFound' && (
         <main>
+          <a className="back" href={paths.top}>
+            ← テーマへ
+          </a>
           <p className="empty">ページが見つかりません。</p>
-          <a href={paths.top}>トップへ</a>
         </main>
       )}
       <div className="notice" role="status" aria-live="polite">
@@ -73,11 +77,14 @@ function Routes() {
   )
 }
 
+const APP_NAME = 'KnowledgeSources'
+
 function Shell({ account, children }: { account: ReactNode; children: ReactNode }) {
   // 新しい版に差し替わったら小さく知らせる（仕様書 3.1）
   const [updated, setUpdated] = useState(consumeUpdatedNotice)
+  const route = useRoute()
   return (
-    <div className="app">
+    <div className={`app page-${route.name}`}>
       {updated && (
         <div className="update-banner" role="status">
           新しい版に更新しました
@@ -88,13 +95,49 @@ function Shell({ account, children }: { account: ReactNode; children: ReactNode 
       )}
       <header className="app-header">
         <a href={paths.top} className="app-title">
-          知識ソース
+          {APP_NAME}
         </a>
         {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
-        <span className="account">{account}</span>
+        <div className="account">{account}</div>
       </header>
       {children}
     </div>
+  )
+}
+
+/**
+ * ヘッダーのメールアドレスから開くアカウントメニュー（仕様書 v8 5.1。画面案 D-アカウントメニュー）。
+ * 「データを書き出す（JSON）」は Drive から最新を読み直してから書き出す（6章 9）
+ */
+function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void }) {
+  const { fetchLatest, notify } = useData()
+  const [exporting, setExporting] = useState(false)
+  const exportJson = async () => {
+    setExporting(true)
+    try {
+      downloadJson(await fetchLatest())
+    } catch (e) {
+      notify(`書き出せませんでした（${e instanceof Error ? e.message : String(e)}）`)
+    } finally {
+      setExporting(false)
+    }
+  }
+  return (
+    <Menu
+      trigger={
+        <>
+          <span className="account-email">{exporting ? '書き出し中…' : email}</span>
+          <span className="caret" aria-hidden="true">▾</span>
+        </>
+      }
+      triggerLabel={`アカウント（${email}）のメニュー`}
+      triggerClassName="account-button"
+      disabled={exporting}
+      items={[
+        { label: 'データを書き出す（JSON）', onSelect: () => void exportJson() },
+        { label: 'ログアウト', onSelect: onLogout },
+      ]}
+    />
   )
 }
 
@@ -215,11 +258,16 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
 
   // 画面を使っている途中（ready）でトークンが切れても、データと入力は消さずに再ログインを促す
   if (phase.kind !== 'ready' && !session) {
-    return (
-      <Shell account="">
-        <LoginScreen onSignIn={() => signIn(switchingAccount.current)} />
-      </Shell>
-    )
+    // ログイン画面はヘッダーなし（画面案 D-ログイン）
+    return <LoginScreen appName={APP_NAME} onSignIn={() => signIn(switchingAccount.current)} />
+  }
+
+  const logout = () => {
+    // この端末のログイン状態を捨てるだけ（Google 側の同意は取り消さない。4.6）
+    auth.signOut()
+    setEmail('')
+    setRelogin(false)
+    setPhase({ kind: 'locating' })
   }
 
   let body: ReactNode
@@ -259,14 +307,17 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
       />
     )
   else
-    body = (
+    return (
       <DataProvider repository={repo as Repository} requestLogin={requestLogin}>
-        <Routes />
+        <Shell account={<AccountMenu email={accountLabel} onLogout={logout} />}>
+          <Routes />
+          {relogin && <ReloginDialog email={accountLabel} onSignIn={relogIn} />}
+        </Shell>
       </DataProvider>
     )
 
   return (
-    <Shell account={accountLabel}>
+    <Shell account={<span className="account-email">{accountLabel}</span>}>
       {body}
       {relogin && <ReloginDialog email={accountLabel} onSignIn={relogIn} />}
     </Shell>
@@ -277,11 +328,12 @@ function MemoryApp() {
   const repository = useMemo(() => createMemoryRepository(), [])
   const requestLogin = useCallback(async () => {}, [])
   return (
-    <Shell account="開発用（メモリ上のデータ・再読み込みで消えます）">
-      <DataProvider repository={repository} requestLogin={requestLogin}>
+    <DataProvider repository={repository} requestLogin={requestLogin}>
+      {/* 開発用: メモリ上のデータ（再読み込みで消えます）。ログアウトは読み込み直しで代用 */}
+      <Shell account={<AccountMenu email="dev@example.com" onLogout={() => location.reload()} />}>
         <Routes />
-      </DataProvider>
-    </Shell>
+      </Shell>
+    </DataProvider>
   )
 }
 

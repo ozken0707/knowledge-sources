@@ -64,8 +64,11 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => void)
     return fileId
   }
 
-  /** 最新の中身と、それに対応する etag を読む。前後の etag が一致したときだけ採用する */
-  async function readLatest(): Promise<{ data: DataFile; etag: string }> {
+  /**
+   * 最新の中身と、それに対応する etag を読む。前後の etag が一致したときだけ採用する。
+   * 古い形式（v1）なら変換した中身を返し、migrated を立てる（保存して確定させるのは呼び出し側。4.1）
+   */
+  async function readLatest(): Promise<{ data: DataFile; etag: string; migrated: boolean }> {
     const id = requireFile()
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
       const before = await api.getEtag(id)
@@ -75,18 +78,37 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => void)
       if (before.etag !== after.etag) continue // 読んでいる間に別の端末が保存した。読み直す
       const result = parseDataFile(text)
       if (!result.ok) throw new DataFileError(result.messages)
-      return { data: result.data, etag: after.etag }
+      return { data: result.data, etag: after.etag, migrated: result.migrated }
     }
     throw new Error('ほかの端末の保存が続いているため読み込めませんでした。少し待って再試行してください')
   }
 
+  /**
+   * 最新を読み直して基準にする。v1 のファイルなら v2 へ変換して保存する（4.1）。
+   * 変換の保存も If-Match 付き。412 なら読み直し、最新がすでに v2 なら変換し直さずそれを使う（冪等）
+   */
   async function refresh(): Promise<DataFile> {
     base = null
     etag = null
-    const latest = await readLatest()
-    base = latest.data
-    etag = latest.etag
-    return base
+    const id = requireFile()
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const latest = await readLatest()
+      if (latest.migrated) {
+        const converted: DataFile = { ...latest.data, updatedAt: now() }
+        try {
+          etag = await api.updateContentIfMatch(id, serialize(converted), latest.etag)
+          base = converted
+          return base
+        } catch (e) {
+          if (e instanceof DriveHttpError && e.status === 412) continue
+          throw e
+        }
+      }
+      base = latest.data
+      etag = latest.etag
+      return base
+    }
+    throw new Error('ほかの端末の保存と何度も重なったため、データの形式を更新できませんでした。少し待って再試行してください')
   }
 
   /** 1操作を保存する。force は「自分の変更を残す」を選んだあと */
@@ -162,8 +184,9 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => void)
 
     loadAll: () => enqueue(async () => clone(await refresh())),
 
-    addTheme: (name) => run({ type: 'addTheme', id: newId(), name }),
+    addTheme: (name, color) => run({ type: 'addTheme', id: newId(), name, color }),
     renameTheme: (id, name) => run({ type: 'renameTheme', id, name }),
+    setThemeColor: (id, color) => run({ type: 'setThemeColor', id, color }),
     deleteTheme: (id) => run({ type: 'deleteTheme', id }),
     addTopic: (themeId, name) => run({ type: 'addTopic', id: newId(), themeId, name }),
     renameTopic: (id, themeId, name) => run({ type: 'renameTopic', id, themeId, name }),

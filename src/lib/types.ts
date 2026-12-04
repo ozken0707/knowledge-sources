@@ -1,6 +1,7 @@
 // データ形式（仕様書 4章）。各配列は将来の Supabase テーブルと1対1で対応する（9章）
 
-export const SCHEMA_VERSION = 1
+// v2: テーマに color を追加（仕様書 v8 4.1）。v1 のファイルは読み込み時に変換して保存する
+export const SCHEMA_VERSION = 2
 
 export const SOURCE_KINDS = ['book', 'site', 'pdf', 'video', 'folder', 'notion', 'obsidian', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
@@ -19,15 +20,43 @@ export const KIND_LABELS: Record<SourceKind, string> = {
   other: 'その他',
 }
 
+/** 状態の表示名は英語。データ側の値は変えない（仕様書 v8 4.2・5.2） */
 export const STATUS_LABELS: Record<SourceStatus, string> = {
-  unused: '未使用',
-  using: '使用中',
-  done: '済み',
+  unused: 'Not Started',
+  using: 'In Progress',
+  done: 'Finished',
 }
+
+/** 状態の色（仕様書 v8 5.4） */
+export const STATUS_COLORS: Record<SourceStatus, string> = {
+  unused: '#787774',
+  using: '#65A30D',
+  done: '#5E6AD2',
+}
+
+/** 状態の並び（フォーム・プルダウンでの表示順） */
+export const STATUS_CHOICES: SourceStatus[] = ['unused', 'using', 'done']
+
+/** テーマ色のパレット8色（仕様書 v8 5.4）。並びもこの順 */
+export const THEME_COLORS = [
+  { value: '#2B5CE6', label: '青' },
+  { value: '#7B3FD4', label: '紫' },
+  { value: '#1E8296', label: '青緑' },
+  { value: '#4CA257', label: '緑' },
+  { value: '#C9A227', label: '金' },
+  { value: '#DE6A1F', label: '橙' },
+  { value: '#D63384', label: '桃' },
+  { value: '#B03030', label: '赤' },
+] as const
+export type ThemeColor = (typeof THEME_COLORS)[number]['value']
+export const THEME_COLOR_VALUES: readonly string[] = THEME_COLORS.map((c) => c.value)
 
 export interface Theme {
   id: string
   name: string
+  /** パレット8色のいずれか（v2 から） */
+  color: string
+  /** 互換のため残すが、表示順には使わない（表示は辞書順。4.2） */
   sortOrder: number
   createdAt: string
   updatedAt: string
@@ -68,3 +97,13 @@ export interface DataFile {
 }
 
 export const INITIAL_THEME_NAMES = ['機械学習・深層学習', 'アルゴリズム', 'プログラミング', '数学', '語学', 'セキュリティ・CTF']
+
+/** 初期テーマ6件への色の割り当て（仕様書 v8 5.4）。v1 からの変換でも、名前が一致すればこの色を付ける */
+export const INITIAL_THEME_COLORS: Record<string, string> = {
+  '機械学習・深層学習': '#7B3FD4',
+  アルゴリズム: '#1E8296',
+  プログラミング: '#2B5CE6',
+  数学: '#4CA257',
+  語学: '#D63384',
+  'セキュリティ・CTF': '#B03030',
+}

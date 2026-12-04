@@ -3,10 +3,10 @@ import { useData, useLoadedData } from '../data/DataContext'
 import { sortedThemes } from '../lib/selectors'
 import type { Topic } from '../lib/types'
 import { errorText } from './errorText'
-import { Modal } from './Modal'
+import { FormActions, Modal } from './Modal'
 
 /**
- * トピックの追加・名前変更（仕様書 5.3）。名前と所属テーマを選ぶ。
+ * トピックの追加・名前変更（仕様書 v8 5.3）。名前と所属テーマを選ぶ。
  * テーマ画面から追加する場合は defaultThemeId をそのテーマにする
  */
 export function TopicForm({ topic, defaultThemeId, onClose }: { topic?: Topic; defaultThemeId?: string; onClose: () => void }) {
@@ -36,7 +36,7 @@ export function TopicForm({ topic, defaultThemeId, onClose }: { topic?: Topic; d
   }
 
   return (
-    <Modal title={topic ? 'トピックを編集' : 'トピックを追加'} onClose={busy ? () => {} : onClose}>
+    <Modal title={topic ? 'トピックの名前を変更' : 'トピックを追加'} onClose={busy ? () => {} : onClose}>
       {themes.length === 0 ? (
         <>
           <p>先にテーマを作ってください。</p>
@@ -49,12 +49,18 @@ export function TopicForm({ topic, defaultThemeId, onClose }: { topic?: Topic; d
       ) : (
         <form onSubmit={submit} noValidate>
           <label className="field">
-            <span>トピック名（必須）</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} autoFocus aria-invalid={!!errors.name} />
+            <span className="field-label">名前</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="トピック名"
+              autoFocus
+              aria-invalid={!!errors.name}
+            />
             {errors.name && <span className="form-error">{errors.name}</span>}
           </label>
           <label className="field">
-            <span>所属テーマ（必須）</span>
+            <span className="field-label">テーマ</span>
             <select value={themeId} onChange={(e) => setThemeId(e.target.value)} aria-invalid={!!errors.themeId}>
               {themes.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -65,14 +71,7 @@ export function TopicForm({ topic, defaultThemeId, onClose }: { topic?: Topic; d
             {errors.themeId && <span className="form-error">{errors.themeId}</span>}
           </label>
           {errors.form && <p className="form-error">{errors.form}</p>}
-          <div className="modal-actions">
-            <button type="button" onClick={onClose} disabled={busy}>
-              キャンセル
-            </button>
-            <button type="submit" className="primary" disabled={busy}>
-              {busy ? '保存中…' : '保存'}
-            </button>
-          </div>
+          <FormActions busy={busy} onCancel={onClose} />
         </form>
       )}
     </Modal>

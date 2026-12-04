@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Menu, MoreMenu, PlusIcon } from '../components/Menu'
 import { ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
@@ -15,7 +16,10 @@ type ModalState =
   | { kind: 'addSource' }
   | null
 
-/** テーマを開いた画面（仕様書 5.2、見本の①）: トピックを見出しにして、その下にソースをすべて並べる */
+/**
+ * テーマを開いた画面（仕様書 v8 5.2、見本の①。画面案 D-テーマ／D-テーマ-SP／D-テーマ-追加メニュー）。
+ * トピックを見出しにして、その下にソースをすべて並べる（どちらも辞書順）。「＋」は1つだけで、押すと追加の選択メニュー
+ */
 export function ThemePage({ themeId }: { themeId: string }) {
   const data = useLoadedData()
   const { save } = useData()
@@ -26,7 +30,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
     return (
       <main>
         <a className="back" href={paths.top}>
-          ← トップへ
+          ← テーマへ
         </a>
         <p className="empty">このテーマは見つかりません（削除された可能性があります）。</p>
       </main>
@@ -37,47 +41,46 @@ export function ThemePage({ themeId }: { themeId: string }) {
   const requestTopic = () => setModal({ kind: 'addTopic' })
 
   return (
-    <main>
+    <main className="theme-page" style={{ ['--theme-color' as string]: theme.color }}>
       <a className="back" href={paths.top}>
-        ← トップへ
+        ← テーマへ
       </a>
-      <div className="page-head">
-        <h1>{theme.name}</h1>
-        <div className="head-actions">
-          <button type="button" onClick={requestTopic}>
-            トピックを追加
-          </button>
-          {topics.length > 0 && (
-            <button type="button" className="primary" onClick={() => setModal({ kind: 'addSource' })}>
-              ソースを追加
-            </button>
-          )}
-        </div>
+      <div className="theme-head">
+        <h1 className="theme-title">{theme.name}</h1>
+        <Menu
+          trigger={<PlusIcon />}
+          triggerLabel="追加"
+          triggerClassName="plus-button"
+          items={[
+            { label: 'トピックを追加', onSelect: requestTopic },
+            { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource' }) },
+          ]}
+        />
       </div>
 
       {topics.length === 0 ? (
-        <p className="empty">このテーマにはトピックがまだありません。</p>
+        <div className="empty-state">
+          <p className="empty-title">トピックがまだありません</p>
+          <p className="empty-hint">右上の「＋」から、トピックを作れます</p>
+        </div>
       ) : (
         topics.map((topic) => {
           const sources = sourcesOfTopic(data, topic.id)
           return (
             <section key={topic.id} className="topic-section">
               <div className="topic-head">
-                <h2>
-                  {topic.name} <span className="count">{sources.length}</span>
-                </h2>
-                <div className="row-actions">
-                  <button type="button" className="small" onClick={() => setModal({ kind: 'editTopic', topic })}>
-                    編集
-                  </button>
-                  <button type="button" className="small" onClick={() => setModal({ kind: 'deleteTopic', topic })}>
-                    削除
-                  </button>
-                </div>
+                <h2 className="topic-title">{topic.name}</h2>
+                <span className="count">{sources.length}件</span>
+                <MoreMenu
+                  label={`「${topic.name}」のメニュー`}
+                  items={[
+                    { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
+                    { label: '削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
+                  ]}
+                />
               </div>
-              {sources.length === 0 ? (
-                <p className="empty small">ソースがありません</p>
-              ) : (
+              {/* ソースが無いトピックは見出しだけ（5.2） */}
+              {sources.length > 0 && (
                 <ul className="source-list">
                   {sources.map((s) => (
                     <SourceRow key={s.id} source={s} onRequestTopic={requestTopic} />
@@ -93,9 +96,9 @@ export function ThemePage({ themeId }: { themeId: string }) {
       {modal?.kind === 'editTopic' && <TopicForm topic={modal.topic} onClose={() => setModal(null)} />}
       {modal?.kind === 'deleteTopic' && (
         <ConfirmDialog
-          title="トピックを削除"
-          message={<p>トピック「{modal.topic.name}」を削除します。ソースは消えず、このトピックへの所属だけが外れます。</p>}
-          confirmLabel="削除する"
+          title="トピックを削除しますか"
+          message={<p>「{modal.topic.name}」を削除します。ソース自体は残り、このトピックへの所属だけが外れます。</p>}
+          confirmLabel="削除"
           onConfirm={() => save((repo) => repo.deleteTopic(modal.topic.id))}
           onClose={() => setModal(null)}
         />

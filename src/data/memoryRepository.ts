@@ -24,8 +24,9 @@ export function createMemoryRepository(): Repository {
 
   return {
     loadAll: async () => structuredClone(data),
-    addTheme: (name) => run({ type: 'addTheme', id: id(), name }),
+    addTheme: (name, color) => run({ type: 'addTheme', id: id(), name, color }),
     renameTheme: (themeId, name) => run({ type: 'renameTheme', id: themeId, name }),
+    setThemeColor: (themeId, color) => run({ type: 'setThemeColor', id: themeId, color }),
     deleteTheme: (themeId) => run({ type: 'deleteTheme', id: themeId }),
     addTopic: (themeId, name) => run({ type: 'addTopic', id: id(), themeId, name }),
     renameTopic: (topicId, themeId, name) => run({ type: 'renameTopic', id: topicId, themeId, name }),
@@ -50,6 +51,10 @@ function withSample(initial: DataFile): DataFile {
     { type: 'addSource', id: 's2', input: { title: 'Attention Is All You Need', kind: 'pdf', destination: 'https://arxiv.org/abs/1706.03762', memo: null, status: 'unused', topicIds: ['tp-tf'] } },
     { type: 'addSource', id: 's3', input: { title: 'とても長いタイトルのソースが折り返されるかを確かめるための見本の行です', kind: 'folder', destination: '/Users/me/Documents/勉強/機械学習/とても/長い/フォルダの/パス/が/はみ出さないか', memo: 'CNN と Transformer の両方に所属', status: 'done', topicIds: ['tp-cnn', 'tp-tf'] } },
     { type: 'addSource', id: 's4', input: { title: '講義動画', kind: 'video', destination: 'https://example.com/lecture', memo: null, status: 'unused', topicIds: ['tp-cnn'] } },
+    { type: 'addSource', id: 's5', input: { title: 'Obsidian の勉強ノート', kind: 'obsidian', destination: 'obsidian://open?vault=study', memo: null, status: 'using', topicIds: ['tp-tf'] } },
+    { type: 'addTopic', id: 'tp-tmp', themeId: ml, name: '仮' },
+    { type: 'addSource', id: 's6', input: { title: 'あとで整理する記事', kind: 'site', destination: 'https://example.com/later', memo: null, status: 'unused', topicIds: ['tp-tmp'] } },
+    { type: 'deleteTopic', id: 'tp-tmp' }, // 未所属のソースの見本
   ]
   return ops.reduce((acc, op, i) => applyOperation(acc, op, t(i)), d)
 }

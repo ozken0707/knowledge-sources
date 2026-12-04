@@ -3,7 +3,8 @@
 // 削除の連鎖（4.2）もここに置き、画面側には書かない（4.4）。
 
 import type { DataFile, Source, SourceKind, SourceStatus, Theme, Topic } from '../lib/types'
-import { INITIAL_THEME_NAMES, SCHEMA_VERSION, SOURCE_KINDS, SOURCE_STATUSES } from '../lib/types'
+import { isThemeColor } from '../lib/themeColors'
+import { INITIAL_THEME_COLORS, INITIAL_THEME_NAMES, SCHEMA_VERSION, SOURCE_KINDS, SOURCE_STATUSES } from '../lib/types'
 
 export interface SourceInput {
   title: string
@@ -15,8 +16,9 @@ export interface SourceInput {
 }
 
 export type Operation =
-  | { type: 'addTheme'; id: string; name: string }
+  | { type: 'addTheme'; id: string; name: string; color: string }
   | { type: 'renameTheme'; id: string; name: string }
+  | { type: 'setThemeColor'; id: string; color: string }
   | { type: 'deleteTheme'; id: string }
   | { type: 'addTopic'; id: string; themeId: string; name: string }
   | { type: 'renameTopic'; id: string; themeId: string; name: string }
@@ -49,6 +51,7 @@ export function createInitialData(now: string, newId: () => string): DataFile {
     themes: INITIAL_THEME_NAMES.map((name, i) => ({
       id: newId(),
       name,
+      color: INITIAL_THEME_COLORS[name],
       sortOrder: (i + 1) * 10,
       createdAt: now,
       updatedAt: now,
@@ -67,6 +70,11 @@ function requireName(raw: string, label: string): string {
   const name = raw.trim()
   if (!name) throw new OperationError(`${label}を入力してください`, 'name')
   return name
+}
+
+function requireColor(color: string): string {
+  if (!isThemeColor(color)) throw new OperationError('色を選んでください', 'color')
+  return color
 }
 
 function checkThemeName(data: DataFile, name: string, selfId: string | null) {
@@ -128,7 +136,14 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
     case 'addTheme': {
       const name = requireName(op.name, 'テーマ名')
       checkThemeName(data, name, null)
-      d.themes = [...data.themes, { id: op.id, name, sortOrder: nextSortOrder(data.themes), createdAt: now, updatedAt: now }]
+      const color = requireColor(op.color)
+      d.themes = [...data.themes, { id: op.id, name, color, sortOrder: nextSortOrder(data.themes), createdAt: now, updatedAt: now }]
+      return d
+    }
+    case 'setThemeColor': {
+      findTheme(data, op.id)
+      const color = requireColor(op.color)
+      d.themes = data.themes.map((t) => (t.id === op.id ? { ...t, color, updatedAt: now } : t))
       return d
     }
     case 'renameTheme': {
@@ -221,6 +236,7 @@ export function touchedElements(data: DataFile, op: Operation): string {
     case 'addSource':
       return ''
     case 'renameTheme':
+    case 'setThemeColor':
       return JSON.stringify(theme(op.id))
     case 'deleteTheme':
       // テーマと一緒に消えるトピック（相手が足したトピックを黙って消さない）

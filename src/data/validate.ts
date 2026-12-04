@@ -1,11 +1,14 @@
 // 読み込んだファイルの検査（仕様書 4.5）。
 // 異常があれば読み取り専用のエラー状態にするため、理由を集めて返す。保存・初回作成はしない。
 
+import { isThemeColor } from '../lib/themeColors'
 import type { DataFile } from '../lib/types'
 import { SCHEMA_VERSION, SOURCE_KINDS, SOURCE_STATUSES } from '../lib/types'
+import { migrateToLatest, needsMigration, type AnyVersionDataFile } from './migrate'
 
 export type ValidationResult =
-  | { ok: true; data: DataFile }
+  /** data は最新の形式に変換済み。migrated が true なら古い版から変換したので、保存して確定させる（4.1） */
+  | { ok: true; data: DataFile; migrated: boolean }
   | { ok: false; reason: 'syntax' | 'schema' | 'reference' | 'newerVersion'; messages: string[] }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -35,7 +38,9 @@ export function validateDataFile(raw: unknown): ValidationResult {
       messages: [`このアプリより新しい形式（schemaVersion ${version}）のファイルです。アプリを更新してください`],
     }
   }
-  // schemaVersion 1 より古い版は存在しない。版を上げたときはここで古い版を変換する（4.1）
+  if ((version as number) < 1) return { ok: false, reason: 'schema', messages: [`schemaVersion ${version} は不正です`] }
+  // v1 はテーマに color が無い。v2 は color 必須（パレット8色のいずれか）。v1 は検査のあとで変換する（4.1）
+  const hasColor = (version as number) >= 2
 
   const errors: string[] = []
   const arr = (key: string): unknown[] => {
@@ -55,7 +60,7 @@ export function validateDataFile(raw: unknown): ValidationResult {
 
   const timestamps = (x: Record<string, unknown>) => isStr(x.createdAt) && isStr(x.updatedAt)
   themes.forEach((t, i) => {
-    if (!(isObj(t) && isNonEmpty(t.id) && isNonEmpty(t.name) && isInt(t.sortOrder) && timestamps(t)))
+    if (!(isObj(t) && isNonEmpty(t.id) && isNonEmpty(t.name) && (!hasColor || isThemeColor(t.color)) && isInt(t.sortOrder) && timestamps(t)))
       errors.push(`themes[${i}] の形式が不正です`)
   })
   topics.forEach((t, i) => {
@@ -82,7 +87,7 @@ export function validateDataFile(raw: unknown): ValidationResult {
   })
   if (errors.length) return { ok: false, reason: 'schema', messages: errors }
 
-  const data = raw as unknown as DataFile
+  const data = raw as unknown as AnyVersionDataFile
   const refErrors: string[] = []
   const dupIds = (label: string, ids: string[]) => {
     const seen = new Set<string>()
@@ -108,5 +113,5 @@ export function validateDataFile(raw: unknown): ValidationResult {
   }
   if (refErrors.length) return { ok: false, reason: 'reference', messages: refErrors }
 
-  return { ok: true, data }
+  return { ok: true, data: migrateToLatest(data), migrated: needsMigration(data) }
 }

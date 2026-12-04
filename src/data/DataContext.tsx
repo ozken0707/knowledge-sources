@@ -17,11 +17,13 @@ interface DataContextValue {
   loadState: LoadState
   reload: () => Promise<void>
   /**
-   * repository の操作を1つ実行する。成功したら一覧に反映し「保存しました」を出す。
+   * repository の操作を1つ実行する。成功したら一覧に反映する（成功時の表示は出さない。仕様書 v8 5.3）。
    * ログイン切れなら再ログインを待って続け、同じ要素の競合なら本人に選ばせる。失敗は呼び出し側（フォーム）へ投げる
    */
   save: (fn: (repo: Repository) => Promise<DataFile>) => Promise<void>
   notice: string | null
+  /** 画面の下に短く知らせる（「コピーしました」など） */
+  notify: (text: string) => void
   /** Drive から最新を読み直して返す（書き出し用） */
   fetchLatest: () => Promise<DataFile>
 }
@@ -92,11 +94,11 @@ export function DataProvider({
     return d
   }, [repository, withLogin])
 
-  const showNotice = (text: string) => {
+  const showNotice = useCallback((text: string) => {
     setNotice(text)
     window.clearTimeout(noticeTimer.current)
-    noticeTimer.current = window.setTimeout(() => setNotice(null), 2500)
-  }
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2000)
+  }, [])
 
   const save = useCallback(
     async (fn: (repo: Repository) => Promise<DataFile>) => {
@@ -119,21 +121,20 @@ export function DataProvider({
             d = await withLogin(keepMine)
           } else {
             setData(await e.keepTheirs())
-            showNotice('ほかの端末の変更を残しました')
-            throw new OperationError('ほかの端末の変更を残したため、この変更は保存していません。必要なら入力し直してください')
+            showNotice('ほかの画面の変更を残しました')
+            throw new OperationError('ほかの画面の変更を残したため、この変更は保存していません。必要なら入力し直してください')
           }
         }
         setData(d)
-        showNotice('保存しました')
       } finally {
         saving.current--
       }
     },
-    [repository, withLogin],
+    [repository, withLogin, showNotice],
   )
 
   return (
-    <DataContext.Provider value={{ data, loadState, reload, save, notice, fetchLatest }}>
+    <DataContext.Provider value={{ data, loadState, reload, save, notice, notify: showNotice, fetchLatest }}>
       {children}
       {conflict && (
         <ConflictDialog

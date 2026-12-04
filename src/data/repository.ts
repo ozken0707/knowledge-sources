@@ -11,8 +11,9 @@ export interface Repository {
   /** 表示用の読み取り */
   loadAll(): Promise<DataFile>
 
-  addTheme(name: string): Promise<DataFile>
+  addTheme(name: string, color: string): Promise<DataFile>
   renameTheme(id: string, name: string): Promise<DataFile>
+  setThemeColor(id: string, color: string): Promise<DataFile>
   /** テーマのトピックも消え、ソースの所属だけ外れる（ソースは消えない） */
   deleteTheme(id: string): Promise<DataFile>
 

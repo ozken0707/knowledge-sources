@@ -142,7 +142,7 @@ describe('driveRepository', () => {
     drive.files.get(fileId)!.content = '{ broken'
     await expect(pc.loadAll()).rejects.toBeInstanceOf(DataFileError)
     const before = drive.calls.updates
-    await expect(pc.addTheme('x')).rejects.toBeInstanceOf(DataFileError)
+    await expect(pc.addTheme('x', '#C9A227')).rejects.toBeInstanceOf(DataFileError)
     expect(drive.calls.updates).toBe(before)
   })
 
@@ -169,7 +169,66 @@ describe('driveRepository', () => {
   it('入力の不備は保存せずに返す', async () => {
     const { drive, pc } = await setup()
     const before = drive.calls.updates
-    await expect(pc.addTheme('数学')).rejects.toThrow('すでにあります')
+    await expect(pc.addTheme('数学', '#C9A227')).rejects.toThrow('すでにあります')
     expect(drive.calls.updates).toBe(before)
   })
+
+  describe('v1 のファイルの変換（仕様書 v8 4.1）', () => {
+    const toV1 = (d: DataFile) => JSON.stringify({ ...d, schemaVersion: 1, themes: d.themes.map(({ color: _c, ...t }) => t) })
+
+    it('v1 を開くと v2 へ変換して保存し、テーマに色が付く', async () => {
+      const { drive, pc, fileId } = await setup()
+      const f = drive.files.get(fileId)!
+      f.content = toV1(JSON.parse(f.content))
+      const before = drive.calls.updates
+      const d = await pc.loadAll()
+      expect(d.schemaVersion).toBe(2)
+      expect(drive.calls.updates).toBe(before + 1)
+      const saved = drive.read(fileId)
+      expect(saved.schemaVersion).toBe(2)
+      expect(saved.themes.find((t) => t.name === '数学')?.color).toBe('#4CA257')
+      // もう一度開いても変換し直さない
+      await pc.loadAll()
+      expect(drive.calls.updates).toBe(before + 1)
+    })
+
+    it('変換の保存が競合したら読み直し、最新がすでに v2 なら変換し直さない', async () => {
+      const { drive, fileId } = await setup()
+      const f = drive.files.get(fileId)!
+      const v2 = JSON.parse(f.content) as DataFile
+      f.content = toV1(v2)
+      // 変換の保存の直前に、別の端末が v2（色を変えたもの）を保存した
+      const otherDevice = { ...v2, themes: v2.themes.map((t, i) => (i === 0 ? { ...t, color: '#DE6A1F' } : t)) }
+      const api = { ...drive.api }
+      let raced = false
+      api.updateContentIfMatch = async (id, content, etag) => {
+        if (!raced) {
+          raced = true
+          const file = drive.files.get(id)!
+          file.content = JSON.stringify(otherDevice)
+          file.etag += 1000
+        }
+        return drive.api.updateContentIfMatch(id, content, etag)
+      }
+      const repo = createDriveRepository(api, () => {})
+      repo.open(fileId)
+      const d = await repo.loadAll()
+      expect(d.themes[0].color).toBe('#DE6A1F')
+      expect(drive.read(fileId).themes[0].color).toBe('#DE6A1F')
+    })
+
+    it('v1 を開いたままの別端末の操作は、変換後の最新に再適用され v2 のまま保存される', async () => {
+      const { drive, pc, phone, fileId, themeId } = await setup()
+      const f = drive.files.get(fileId)!
+      f.content = toV1(JSON.parse(f.content))
+      await phone.loadAll().catch(() => undefined)
+      await pc.loadAll() // pc が変換して保存
+      await phone.addTopic(themeId, 'CNN') // phone は古い基準のまま → 412 → 最新に再適用
+      const saved = drive.read(fileId)
+      expect(saved.schemaVersion).toBe(2)
+      expect(saved.topics.map((t) => t.name)).toEqual(['CNN'])
+      expect(saved.themes.every((t) => typeof t.color === 'string')).toBe(true)
+    })
+  })
 })
+
