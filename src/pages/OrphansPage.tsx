@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useLoadedData } from '../data/DataContext'
-import { paths } from '../lib/router'
 import { orphanSources } from '../lib/selectors'
 
 /** 未所属のソースの一覧（仕様書 3.3・5.1。画面案 D-未所属）。行の表示と操作はテーマ画面と同じ */
@@ -13,9 +12,7 @@ export function OrphansPage() {
 
   return (
     <main className="theme-page">
-      <a className="back" href={paths.top}>
-        ← テーマへ
-      </a>
+      {/* 「← テーマへ」は v12 で廃止（移動はサイドバー・ドロワーとヘッダーのアプリ名から） */}
       <div className="theme-head plain">
         <h1 className="theme-title">未所属のソース</h1>
         <span className="count">{sources.length}件</span>
