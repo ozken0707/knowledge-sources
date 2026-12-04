@@ -44,7 +44,7 @@ export function TopPage() {
             const c = themeCounts(data, theme.id)
             return (
               <li key={theme.id} className="theme-row">
-                <a className="theme-link" href={paths.theme(theme.id)} style={{ borderLeftColor: theme.color }}>
+                <a className="theme-link" href={paths.theme(theme.id)} style={{ ['--bar-color' as string]: theme.color }}>
                   <span className="theme-name">{theme.name}</span>
                   <span className="counts">
                     トピック {c.topics}件 ・ ソース {c.sources}件

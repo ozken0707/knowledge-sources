@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Menu } from './components/Menu'
 import { Modal } from './components/Modal'
+import { Sidebar } from './components/Sidebar'
 import { DataProvider, useData } from './data/DataContext'
 import { createDriveRepository, type LocateResult } from './data/driveRepository'
 import { createMemoryRepository } from './data/memoryRepository'
@@ -11,6 +12,7 @@ import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
 import { pickFolder } from './lib/googlePicker'
 import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
+import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
 import { OrphansPage } from './pages/OrphansPage'
 import { ChooseFileScreen, CreateFileScreen, LoginScreen, SetupError } from './pages/SetupScreens'
 import { ThemePage } from './pages/ThemePage'
@@ -79,28 +81,53 @@ function Routes() {
 
 const APP_NAME = 'KnowledgeSources'
 
-function Shell({ account, children }: { account: ReactNode; children: ReactNode }) {
+function Shell({ account, sidebar = false, children }: { account: ReactNode; sidebar?: boolean; children: ReactNode }) {
   // 新しい版に差し替わったら小さく知らせる（仕様書 3.1）
   const [updated, setUpdated] = useState(consumeUpdatedNotice)
   const route = useRoute()
+  // サイドバーは PC 幅だけ（スマホ幅では CSS で隠し、開くボタンも出さない。仕様書 v9 5.5）
+  const [sidebarOpen, setSidebarOpen] = useState(loadSidebarOpen)
+  const toggleSidebar = (open: boolean) => {
+    setSidebarOpen(open)
+    storeSidebarOpen(open)
+  }
+  const showSidebar = sidebar && sidebarOpen
   return (
-    <div className={`app page-${route.name}`}>
-      {updated && (
-        <div className="update-banner" role="status">
-          新しい版に更新しました
-          <button type="button" className="small" onClick={() => setUpdated(false)}>
-            閉じる
-          </button>
+    <div className={`app page-${route.name}${showSidebar ? ' with-sidebar' : ''}`}>
+      {showSidebar && <Sidebar appName={APP_NAME} route={route} onClose={() => toggleSidebar(false)} />}
+      <div className="app-main">
+        <div className="app-column">
+          {updated && (
+            <div className="update-banner" role="status">
+              新しい版に更新しました
+              <button type="button" className="small" onClick={() => setUpdated(false)}>
+                閉じる
+              </button>
+            </div>
+          )}
+          <header className="app-header">
+            <div className="app-header-start">
+              {sidebar && !sidebarOpen && (
+                <button
+                  type="button"
+                  className="sidebar-toggle sidebar-open"
+                  aria-label="サイドバーを開く"
+                  title="サイドバーを開く"
+                  onClick={() => toggleSidebar(true)}
+                >
+                  »
+                </button>
+              )}
+              <a href={paths.top} className="app-title">
+                {APP_NAME}
+              </a>
+            </div>
+            {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
+            <div className="account">{account}</div>
+          </header>
+          {children}
         </div>
-      )}
-      <header className="app-header">
-        <a href={paths.top} className="app-title">
-          {APP_NAME}
-        </a>
-        {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
-        <div className="account">{account}</div>
-      </header>
-      {children}
+      </div>
     </div>
   )
 }
@@ -309,7 +336,7 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
   else
     return (
       <DataProvider repository={repo as Repository} requestLogin={requestLogin}>
-        <Shell account={<AccountMenu email={accountLabel} onLogout={logout} />}>
+        <Shell account={<AccountMenu email={accountLabel} onLogout={logout} />} sidebar>
           <Routes />
           {relogin && <ReloginDialog email={accountLabel} onSignIn={relogIn} />}
         </Shell>
@@ -330,7 +357,7 @@ function MemoryApp() {
   return (
     <DataProvider repository={repository} requestLogin={requestLogin}>
       {/* 開発用: メモリ上のデータ（再読み込みで消えます）。ログアウトは読み込み直しで代用 */}
-      <Shell account={<AccountMenu email="dev@example.com" onLogout={() => location.reload()} />}>
+      <Shell account={<AccountMenu email="dev@example.com" onLogout={() => location.reload()} />} sidebar>
         <Routes />
       </Shell>
     </DataProvider>
