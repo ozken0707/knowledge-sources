@@ -5,7 +5,6 @@ import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
-import { paths } from '../lib/router'
 import { sourcesOfTopic, topicsOfTheme } from '../lib/selectors'
 import type { Topic } from '../lib/types'
 
@@ -28,11 +27,8 @@ export function ThemePage({ themeId }: { themeId: string }) {
 
   if (!theme) {
     return (
-      <main>
-        <a className="back" href={paths.top}>
-          ← テーマへ
-        </a>
-        <p className="empty">このテーマは見つかりません（削除された可能性があります）。</p>
+      <main className="theme-page">
+        <p className="empty not-found">このテーマは見つかりません（削除された可能性があります）。</p>
       </main>
     )
   }
@@ -42,9 +38,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
 
   return (
     <main className="theme-page" style={{ ['--theme-color' as string]: theme.color }}>
-      <a className="back" href={paths.top}>
-        ← テーマへ
-      </a>
+      {/* 「← テーマへ」は v11 で廃止（移動はサイドバー・ドロワーとヘッダーのアプリ名から。仕様書 5.2） */}
       <div className="theme-head">
         <h1 className="theme-title">{theme.name}</h1>
         <Menu

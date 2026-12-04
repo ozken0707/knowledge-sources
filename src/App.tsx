@@ -85,16 +85,30 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
   // 新しい版に差し替わったら小さく知らせる（仕様書 3.1）
   const [updated, setUpdated] = useState(consumeUpdatedNotice)
   const route = useRoute()
-  // サイドバーは PC 幅だけ（スマホ幅では CSS で隠し、開くボタンも出さない。仕様書 v9 5.5）
+  // PC 幅のサイドバー。開閉の状態は端末に覚える（仕様書 v11 5.5）
   const [sidebarOpen, setSidebarOpen] = useState(loadSidebarOpen)
   const toggleSidebar = (open: boolean) => {
     setSidebarOpen(open)
     storeSidebarOpen(open)
   }
+  // スマホ幅のドロワー。開閉は覚えない（毎回閉じた状態から始める）
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  useEffect(() => {
+    if (!drawerOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawerOpen])
   const showSidebar = sidebar && sidebarOpen
   return (
     <div className={`app page-${route.name}${showSidebar ? ' with-sidebar' : ''}`}>
-      {showSidebar && <Sidebar appName={APP_NAME} route={route} onClose={() => toggleSidebar(false)} />}
+      {showSidebar && <Sidebar variant="sidebar" route={route} onClose={() => toggleSidebar(false)} />}
+      {sidebar && drawerOpen && (
+        <>
+          <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <Sidebar variant="drawer" route={route} onClose={() => setDrawerOpen(false)} />
+        </>
+      )}
       <div className="app-main">
         <div className="app-column">
           {updated && (
@@ -105,12 +119,25 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
               </button>
             </div>
           )}
+          {/* ヘッダーは全画面・全幅で共通（アプリ名 18px・太さ 700。仕様書 v11 5.4） */}
           <header className="app-header">
             <div className="app-header-start">
+              {sidebar && (
+                <button
+                  type="button"
+                  className="header-icon-button drawer-open"
+                  aria-label="メニューを開く"
+                  aria-expanded={drawerOpen}
+                  aria-controls="drawer"
+                  onClick={() => setDrawerOpen(true)}
+                >
+                  ☰
+                </button>
+              )}
               {sidebar && !sidebarOpen && (
                 <button
                   type="button"
-                  className="sidebar-toggle sidebar-open"
+                  className="header-icon-button sidebar-open"
                   aria-label="サイドバーを開く"
                   title="サイドバーを開く"
                   onClick={() => toggleSidebar(true)}

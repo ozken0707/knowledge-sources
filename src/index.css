@@ -1,4 +1,4 @@
-/* デザインは D 案（仕様書 v10 5.4・5.5。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
+/* デザインは D 案（仕様書 v11 5.4・5.5。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
 :root {
   --bg: #ffffff;
   --bg-soft: #f7f7f5; /* 行の地（チップ・帯） */
@@ -54,10 +54,16 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   display: flex; align-items: center; justify-content: space-between; gap: 4px 16px;
   padding-top: 16px; min-width: 0;
 }
-.app-header-start { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.app-title { font-size: 18px; font-weight: 700; color: var(--heading); white-space: nowrap; }
+.app-header-start { display: flex; align-items: center; gap: 8px; min-width: 0; flex-shrink: 0; }
+/* ヘッダー左の「☰」（スマホ幅）と「»」（PC 幅でサイドバーを閉じているとき） */
+.header-icon-button {
+  flex: 0 0 auto; width: 26px; height: 26px; padding: 0; margin-left: -4px; border: 0; border-radius: 6px; background: none;
+  color: var(--muted); font-size: 16px; line-height: 1;
+}
+.header-icon-button:hover:not(:disabled) { background: var(--bg-soft); }
+/* アプリ名は全画面・全幅で 18px・太さ 700 に固定（v11）。メールアドレスも全幅で 13px */
+.app-title { font-size: 18px; font-weight: 700; color: var(--heading); white-space: nowrap; line-height: 1.5; }
 .app-title:hover { text-decoration: none; }
-.page-top .app-title { font-size: 20px; }
 .account { min-width: 0; font-size: 13px; color: var(--muted); }
 .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .account-button {
@@ -125,6 +131,9 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 
 /* テーマ画面 */
 .back { display: inline-block; margin-top: 24px; font-size: 13px; }
+/* 「← テーマへ」を無くしたので、題名の上の余白を見出し側で取る（v11） */
+.theme-page > .theme-head:first-child { margin-top: 28px; }
+.empty.not-found { margin-top: 28px; }
 .theme-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; }
 .theme-title {
   margin: 0; min-width: 0; font-size: 28px; font-weight: 700; color: var(--heading); line-height: 1.35;
@@ -236,8 +245,8 @@ button.source-title.as-text:hover { text-decoration: underline; }
   display: flex; flex-direction: column; padding: 14px 8px 12px max(8px, env(safe-area-inset-left));
   background: var(--bg-soft); border-right: 1px solid var(--line);
 }
-.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 2px 8px; margin-bottom: 8px; }
-.sidebar-title { font-size: 14px; font-weight: 600; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* アプリ名は出さない（ヘッダーと重複するため。v11）。右上に閉じるボタンだけ */
+.sidebar-head { display: flex; align-items: center; justify-content: flex-end; padding: 2px 4px; margin-bottom: 8px; }
 .sidebar-toggle {
   flex: 0 0 auto; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none;
   color: var(--muted); font-size: 14px; line-height: 1;
@@ -257,23 +266,36 @@ button.source-title.as-text:hover { text-decoration: underline; }
 }
 .sidebar-add:hover:not(:disabled) { background: #efefed; }
 
-/* スマホ幅（目安 768px 未満）ではサイドバーも開くボタンも出さない（v9） */
+/* スマホ幅のドロワー（v11）。左から重ねて開き、後ろにスクリムを敷く */
+.sidebar.drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: 260px; height: auto;
+  padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12); animation: drawer-in 0.18s ease-out;
+}
+.drawer-scrim { position: fixed; inset: 0; z-index: 8; background: rgba(15, 15, 15, 0.3); }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .sidebar.drawer { animation: none; } }
+
+/* PC 幅（768px 以上）: ドロワーと「☰」は出さない */
+@media (min-width: 768px) {
+  .sidebar.drawer, .drawer-scrim, .drawer-open { display: none; }
+}
+/* スマホ幅（768px 未満）: PC のサイドバーと「»」は出さず、「☰」とドロワーを使う */
 @media (max-width: 767px) {
-  .sidebar, .sidebar-open { display: none; }
+  .sidebar:not(.drawer), .sidebar-open { display: none; }
   .app.with-sidebar .app-main { padding-left: max(var(--pad-x), env(safe-area-inset-left)); }
 }
 
 /* スマホ幅（390px 基準。5.4 の文字の大きさ） */
 @media (max-width: 600px) {
   :root { --pad-x: 16px; }
-  .app-title, .page-top .app-title { font-size: 14px; }
-  .account, .account-button { font-size: 11px; }
   .theme-row { padding: 9px 0; }
   .theme-link { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 44px; padding: 2px 0 2px 14px; }
   .theme-name { line-height: 1.5; }
   .theme-name { font-size: 15px; }
   .counts { font-size: 11px; }
   .back { font-size: 11px; margin-top: 20px; }
+  .theme-page > .theme-head:first-child, .empty.not-found { margin-top: 20px; }
   .theme-title { font-size: 20px; padding: 10px 0 10px 14px; }
   .topic-title { font-size: 14px; }
   .topic-title::before { height: 16px; top: 1px; }
