@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { SearchIcon } from './components/Icons'
 import { Menu } from './components/Menu'
 import { Modal } from './components/Modal'
 import { Sidebar } from './components/Sidebar'
@@ -14,6 +15,7 @@ import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
 import { OrphansPage } from './pages/OrphansPage'
+import { SearchPage } from './pages/SearchPage'
 import { ChooseFileScreen, CreateFileScreen, LoginScreen, SetupError } from './pages/SetupScreens'
 import { ThemePage } from './pages/ThemePage'
 import { TopPage } from './pages/TopPage'
@@ -64,6 +66,7 @@ function Routes() {
       {route.name === 'top' && <TopPage />}
       {route.name === 'theme' && <ThemePage themeId={route.themeId} />}
       {route.name === 'orphans' && <OrphansPage />}
+      {route.name === 'search' && <SearchPage />}
       {route.name === 'notFound' && (
         <main>
           <a className="back" href={paths.top}>
@@ -149,8 +152,22 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
                 {APP_NAME}
               </a>
             </div>
-            {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
-            <div className="account">{account}</div>
+            <div className="app-header-end">
+              {/* 検索画面への入口。PC・スマホとも同じ位置（アカウントの左。仕様書 v13 11.1） */}
+              {sidebar && (
+                <a
+                  href={paths.search}
+                  className={`header-icon-button header-search${route.name === 'search' ? ' current' : ''}`}
+                  aria-label="検索"
+                  title="検索"
+                  aria-current={route.name === 'search' ? 'page' : undefined}
+                >
+                  <SearchIcon />
+                </a>
+              )}
+              {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
+              <div className="account">{account}</div>
+            </div>
           </header>
           {children}
         </div>

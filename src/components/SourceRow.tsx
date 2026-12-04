@@ -3,6 +3,7 @@ import { useData } from '../data/DataContext'
 import { isUrl } from '../lib/selectors'
 import { KIND_LABELS, STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
+import { MemoIcon } from './Icons'
 import { Menu, MoreMenu } from './Menu'
 import { ConfirmDialog } from './Modal'
 import { SourceForm } from './SourceForm'
@@ -18,10 +19,20 @@ export function StatusLabel({ status }: { status: SourceStatus }) {
 }
 
 /**
- * ソース1行（仕様書 v8 5.2）: 種類ラベル／タイトル／状態／一言メモ。テーマ画面と未所属一覧で共通。
- * タイトル自体が行き先へのリンク（URL でなければ押すと行き先をコピーする）。行き先の文字列は行に出さない
+ * ソース1行（仕様書 v13 5.2）: 種類ラベル／タイトル／状態。テーマ画面・未所属一覧・検索結果で共通。
+ * タイトル自体が行き先へのリンク（URL でなければ押すと行き先をコピーする）。
+ * 行き先が URL でないときだけ、タイトルの下に行き先を小さく1行で出す。メモの本文は出さず、メモがあればタイトルの右に印を付ける。
+ * 検索結果では、所属トピックを「（トピック名）」の形で添える（11.1）
  */
-export function SourceRow({ source, onRequestTopic }: { source: Source; onRequestTopic: () => void }) {
+export function SourceRow({
+  source,
+  onRequestTopic,
+  topicNames,
+}: {
+  source: Source
+  onRequestTopic: () => void
+  topicNames?: string[]
+}) {
   const { save, notify } = useData()
   const [modal, setModal] = useState<'edit' | 'delete' | null>(null)
   const [statusBusy, setStatusBusy] = useState(false)
@@ -52,22 +63,46 @@ export function SourceRow({ source, onRequestTopic }: { source: Source; onReques
   }
 
   const kindLabel = KIND_LABELS[source.kind]
+  const url = isUrl(source.destination)
   return (
     <li className="source-row">
       <span className="kind-chip" title={kindLabel}>
         {kindLabel}
       </span>
       <div className="source-body">
-        {isUrl(source.destination) ? (
-          <a className="source-title" href={source.destination} target="_blank" rel="noopener noreferrer">
-            {source.title}
-          </a>
-        ) : (
-          <button type="button" className="source-title as-text" onClick={copy} title="押すと行き先をコピーします">
-            {source.title}
-          </button>
+        <div className="source-title-line">
+          {url ? (
+            <a className="source-title" href={source.destination} target="_blank" rel="noopener noreferrer">
+              {source.title}
+            </a>
+          ) : (
+            // 文中の要素として折り返す（ボタン要素だと、折り返したときにメモの印が次の行へ押し出されるため）
+            <a
+              className="source-title as-text"
+              role="button"
+              tabIndex={0}
+              onClick={() => void copy()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  void copy()
+                }
+              }}
+              title="押すと行き先をコピーします"
+            >
+              {source.title}
+            </a>
+          )}
+          {source.memo && <MemoIcon />}
+          {topicNames && topicNames.length > 0 && (
+            <span className="source-topics">{topicNames.map((name) => `（${name}）`).join('')}</span>
+          )}
+        </div>
+        {!url && (
+          <div className="source-destination" title={source.destination}>
+            {source.destination}
+          </div>
         )}
-        {source.memo && <div className="source-memo">{source.memo}</div>}
         {error && <p className="form-error">{error}</p>}
       </div>
       <div className="source-side">

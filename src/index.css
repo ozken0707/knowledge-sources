@@ -172,14 +172,75 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   font-size: 16px; font-weight: 500; color: var(--fg); overflow-wrap: anywhere; line-height: 1.5;
 }
 a.source-title:hover { text-decoration: underline; }
-button.source-title.as-text { border: 0; background: none; padding: 0; text-align: left; border-radius: 0; }
-button.source-title.as-text:hover { text-decoration: underline; }
-.source-memo { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+a.source-title.as-text { cursor: pointer; }
+/* タイトルの行（タイトル＋メモの印＋検索結果のトピック名）。行間はタイトルに合わせる */
+.source-title-line { font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+/* メモの本文は出さず、メモがあるときだけタイトルの右に印（グレー、ボタンにしない。v13） */
+.memo-icon { display: inline-block; margin-left: 6px; vertical-align: -1px; color: #9b9a97; flex: 0 0 auto; }
+/* 行き先が URL でないときだけ、タイトルの下に 12px・#787774 で1行。長ければ省略（v13） */
+.source-destination {
+  font-size: 12px; color: var(--muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 検索結果で添える所属トピック「（トピック名）」 */
+.source-topics { margin-left: 8px; font-size: 12px; color: var(--muted); }
 .source-side { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
 .status-button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 1px 2px; font-size: 13px; }
 .status-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
 .status-dot { font-size: 9px; }
 .saving { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* 検索（v13 11章。画面案 D-検索画面／D-検索-トップ） */
+.app-header-end { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-search { display: inline-flex; align-items: center; justify-content: center; margin-left: 0; flex: 0 0 auto; }
+.header-search:hover { text-decoration: none; }
+.header-search.current { color: var(--heading); background: var(--bg-soft); }
+.search-box {
+  display: flex; align-items: center; gap: 8px; max-width: 480px; padding: 0 12px;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
+}
+.search-box:focus-within { border-color: #c9c9c6; }
+.search-box-icon { display: inline-flex; flex: 0 0 auto; }
+.search-box input {
+  flex: 1; min-width: 0; padding: 7px 0; border: 0; outline: none; background: none; font-size: 14px; color: var(--fg);
+}
+.search-box input::placeholder { color: #9b9a97; }
+.search-page .search-box { margin-top: 12px; }
+/* 一覧の絞り込み欄は小さめ（トップ・テーマ画面） */
+.filter-field { max-width: 260px; margin-top: 12px; }
+.filter-field input { padding: 4px 0; font-size: 13px; }
+.theme-page > .filter-field + .theme-head { margin-top: 16px; }
+.filter-no-match { margin-top: 16px; }
+/* 検索窓と「絞り込み」の間 12px、「絞り込み」と枠の間 10px、枠の下 12px */
+.filter-toggle-row { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; min-width: 0; }
+.filter-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0;
+  color: var(--accent); font-size: 13px;
+}
+.filter-toggle .caret { color: var(--accent); }
+.filter-summary { min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 枠の内側は上下 18px・左右 20px、チップ同士 8px、チップの内側は上下 7px・左右 13px */
+.filter-panel { margin-top: 10px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; }
+.filter-label { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.chips + .filter-label, .filter-empty + .filter-label { margin-top: 14px; }
+.filter-empty { margin: 0; font-size: 12px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+  font-size: 12px; line-height: 1.3; color: var(--fg); overflow-wrap: anywhere; text-align: left;
+}
+.chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.filter-clear { display: block; margin-top: 14px; border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; }
+.search-results { margin-top: 12px; }
+.search-count, .search-empty { margin: 0; font-size: 12px; color: var(--muted); }
+.search-empty { font-size: 14px; }
+.search-group { margin-top: 14px; }
+.search-group-title {
+  position: relative; margin: 0 0 2px; padding-left: 10px; font-size: 18px; font-weight: 700; color: var(--heading);
+  line-height: 1.4; overflow-wrap: anywhere;
+}
+.search-group-title::before {
+  content: ''; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--theme-color);
+}
 
 /* モーダル・フォーム（画面案 D-テーマ追加／D-ソース追加／D-削除確認／D-競合） */
 .modal-backdrop {
@@ -299,8 +360,11 @@ button.source-title.as-text:hover { text-decoration: underline; }
   .theme-title { font-size: 20px; padding: 10px 0 10px 14px; }
   .topic-title { font-size: 14px; }
   .topic-title::before { height: 16px; top: 1px; }
-  .count, .source-memo, .status-label, .status-button { font-size: 11px; }
+  .count, .status-label, .status-button, .source-topics { font-size: 11px; }
+  .search-box input { font-size: 16px; /* iOS で入力時に拡大されないように */ }
+  .search-box { max-width: none; }
+  .filter-panel { padding: 14px 14px; }
   .kind-chip { flex-basis: 46px; width: 46px; font-size: 10px; line-height: 18px; }
-  .source-title { font-size: 13px; }
+  .source-title, .source-title-line { font-size: 13px; }
   .modal { padding: 20px; }
 }

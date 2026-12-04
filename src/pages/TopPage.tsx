@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { FilterField } from '../components/FilterField'
 import { MoreMenu, PlusIcon } from '../components/Menu'
 import { ConfirmDialog } from '../components/Modal'
 import { ThemeForm } from '../components/ThemeForm'
 import { useData, useLoadedData } from '../data/DataContext'
 import { paths } from '../lib/router'
+import { filterThemes } from '../lib/search'
 import { orphanSources, sortedThemes, themeCounts } from '../lib/selectors'
 import type { Theme } from '../lib/types'
 
@@ -22,22 +24,28 @@ export function TopPage() {
   const data = useLoadedData()
   const { save } = useData()
   const [modal, setModal] = useState<ModalState>(null)
-  const themes = sortedThemes(data)
+  // 絞り込み欄はテーマ名だけに当てる（11.3）
+  const [filter, setFilter] = useState('')
+  const allThemes = sortedThemes(data)
+  const themes = filterThemes(allThemes, filter)
   const orphans = orphanSources(data)
 
   return (
     <main className="top-page">
+      {allThemes.length > 0 && <FilterField value={filter} onChange={setFilter} label="テーマを絞り込む" />}
       <div className="plus-row">
         <button type="button" className="plus-button" aria-label="テーマを追加" onClick={() => setModal({ kind: 'add' })}>
           <PlusIcon />
         </button>
       </div>
 
-      {themes.length === 0 ? (
+      {allThemes.length === 0 ? (
         <div className="empty-state">
           <p className="empty-title">テーマがまだありません</p>
           <p className="empty-hint">右上の「＋」から、最初のテーマを作れます</p>
         </div>
+      ) : themes.length === 0 ? (
+        <p className="empty filter-no-match">見つかりませんでした</p>
       ) : (
         <ul className="theme-list">
           {themes.map((theme) => {

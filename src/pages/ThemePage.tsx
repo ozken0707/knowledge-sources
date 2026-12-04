@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Menu, MoreMenu, PlusIcon } from '../components/Menu'
+import { FilterField } from '../components/FilterField'
 import { ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
-import { sourcesOfTopic, topicsOfTheme } from '../lib/selectors'
+import { filterThemeTopics } from '../lib/search'
+import { sourcesOfTopic } from '../lib/selectors'
 import type { Topic } from '../lib/types'
 
 type ModalState =
@@ -23,6 +25,9 @@ export function ThemePage({ themeId }: { themeId: string }) {
   const data = useLoadedData()
   const { save } = useData()
   const [modal, setModal] = useState<ModalState>(null)
+  // 絞り込み欄はトピック名とソース名に当てる（11.3）。テーマを移ったら空に戻す
+  const [filter, setFilter] = useState({ themeId, text: '' })
+  const filterText = filter.themeId === themeId ? filter.text : ''
   const theme = data.themes.find((t) => t.id === themeId)
 
   if (!theme) {
@@ -33,12 +38,20 @@ export function ThemePage({ themeId }: { themeId: string }) {
     )
   }
 
-  const topics = topicsOfTheme(data, theme.id)
+  const allTopics = filterThemeTopics(data, theme.id, '')
+  const topics = filterThemeTopics(data, theme.id, filterText)
   const requestTopic = () => setModal({ kind: 'addTopic' })
 
   return (
     <main className="theme-page" style={{ ['--theme-color' as string]: theme.color }}>
       {/* 「← テーマへ」は v11 で廃止（移動はサイドバー・ドロワーとヘッダーのアプリ名から。仕様書 5.2） */}
+      {allTopics.length > 0 && (
+        <FilterField
+          value={filterText}
+          onChange={(text) => setFilter({ themeId, text })}
+          label="トピックとソースを絞り込む"
+        />
+      )}
       <div className="theme-head">
         <h1 className="theme-title">{theme.name}</h1>
         <Menu
@@ -52,19 +65,22 @@ export function ThemePage({ themeId }: { themeId: string }) {
         />
       </div>
 
-      {topics.length === 0 ? (
+      {allTopics.length === 0 ? (
         <div className="empty-state">
           <p className="empty-title">トピックがまだありません</p>
           <p className="empty-hint">右上の「＋」から、トピックを作れます</p>
         </div>
+      ) : topics.length === 0 ? (
+        <p className="empty filter-no-match">見つかりませんでした</p>
       ) : (
-        topics.map((topic) => {
-          const sources = sourcesOfTopic(data, topic.id)
+        topics.map(({ topic, sources }) => {
+          // 件数は絞り込みに関係なく、そのトピックのソース数（行の表示内容は変えない。11.3）
+          const total = filterText ? sourcesOfTopic(data, topic.id).length : sources.length
           return (
             <section key={topic.id} className="topic-section">
               <div className="topic-head">
                 <h2 className="topic-title">{topic.name}</h2>
-                <span className="count">{sources.length}件</span>
+                <span className="count">{total}件</span>
                 <MoreMenu
                   label={`「${topic.name}」のメニュー`}
                   items={[

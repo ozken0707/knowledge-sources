@@ -41,7 +41,11 @@ export function createMemoryRepository(): Repository {
 /** 画面確認用の見本データ（開発時に ?sample を付けたときだけ） */
 function withSample(initial: DataFile): DataFile {
   const ml = 'sample-theme'
-  const d = { ...initial, themes: initial.themes.map((t, i) => (i === 0 ? { ...t, id: ml } : t)) }
+  const math = 'sample-math'
+  const d = {
+    ...initial,
+    themes: initial.themes.map((t) => (t.name === '機械学習・深層学習' ? { ...t, id: ml } : t.name === '数学' ? { ...t, id: math } : t)),
+  }
   const t = (i: number) => new Date(Date.UTC(2026, 11, 1, 0, i)).toISOString()
   const ops: Operation[] = [
     { type: 'addTopic', id: 'tp-cnn', themeId: ml, name: '画像認識（CNN）' },
@@ -55,6 +59,11 @@ function withSample(initial: DataFile): DataFile {
     { type: 'addTopic', id: 'tp-tmp', themeId: ml, name: '仮' },
     { type: 'addSource', id: 's6', input: { title: 'あとで整理する記事', kind: 'site', destination: 'https://example.com/later', memo: null, status: 'unused', topicIds: ['tp-tmp'] } },
     { type: 'deleteTopic', id: 'tp-tmp' }, // 未所属のソースの見本
+    // 2つのテーマにまたがるソースの見本（検索結果では両方のテーマに1回ずつ出る）
+    { type: 'addTopic', id: 'tp-la', themeId: math, name: '線形代数' },
+    { type: 'addTopic', id: 'tp-stat', themeId: math, name: '確率・統計' },
+    { type: 'addSource', id: 's7', input: { title: '統計のための線形代数メモ', kind: 'pdf', destination: 'Google ドライブ／数学／線形代数.pdf', memo: '固有値の章だけ', status: 'done', topicIds: ['tp-la', 'tp-stat'] } },
+    { type: 'addSource', id: 's8', input: { title: 'パターン認識と機械学習', kind: 'book', destination: '本棚・右の段', memo: null, status: 'using', topicIds: ['tp-cnn', 'tp-stat'] } },
   ]
   return ops.reduce((acc, op, i) => applyOperation(acc, op, t(i)), d)
 }
