@@ -133,7 +133,10 @@ export function SearchPage() {
       {hasQuery && (
         <div className="search-results" aria-live="polite">
           {result.count === 0 ? (
-            <p className="search-empty">見つかりませんでした</p>
+            // 入力が止まって 200ms 後にフェードで出す（v22）。打つたびに作り直して、待ち時間をはじめから数え直す
+            <p key={query} className="search-empty after-typing">
+              見つかりませんでした
+            </p>
           ) : (
             <>
               <p className="search-count">{result.count}件</p>

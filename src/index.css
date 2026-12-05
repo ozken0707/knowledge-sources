@@ -41,6 +41,20 @@
   --menu-pad: 6px; /* 小さな選択メニューの枠の内側 */
   --menu-item-pad: 8px; /* 小さな選択メニューの項目の内側 */
   --after-header-search: 14px; /* 検索: ヘッダー → 検索窓（v21 で 16 → 14px） */
+  /* アニメーション（v22 5.8）。動き方はすべて --ease-out、動かすのは不透明度・transform・色だけ */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms; /* ポップアップ・待ちの表示・「見つかりません」・保存中の薄い表示 */
+  --dur-base: 180ms; /* 画面下の通知が出る・ドロワー */
+  --dur-hover: 100ms; /* 行のホバー、選択チップ・色見本の切り替え */
+  --dur-color: 150ms; /* 状態の点と文字の色 */
+  --dur-modal: 150ms; /* フォーム・確認（幕のフェード＋枠 0.98→1） */
+  --dur-page: 150ms; /* 画面遷移（中身のフェード） */
+  --dur-toast-out: 150ms; /* 画面下の通知が消える */
+  --dur-flash: 800ms; /* 変わった行の地の藍 8% が消える */
+  --wait-delay: 300ms; /* 「読み込み中…」「保存中…」・保存中の薄い表示は、これを超えたときだけ */
+  --typing-delay: 200ms; /* 検索の「見つかりません」は、入力が止まってから */
+  --flash-bg: rgb(94 106 210 / 0.08); /* 変わった行の地（藍 8%） */
+  --scroll-behavior: smooth; /* 変わった行までのスクロール（「動きを減らす」設定では auto） */
   --orphan-title-top: 36px; /* 未所属: ヘッダー → 題名（スマホ 20px。スマホの画面案は無いので v16 の値のまま） */
   --search-row-pad-y: 7px; /* 検索結果の行の上下（スマホ 10px） */
   /*
@@ -382,16 +396,24 @@ a.source-title.as-text { cursor: pointer; }
 /* 検索結果の行: 左右はテーマ画面のソース行と同じ 4px（左は v20、右は v21。それまでは右 0 で ⋮ が 4px 右に寄っていた）、上下 7px（スマホ 10px） */
 .search-group .source-row { padding: var(--search-row-pad-y) var(--row-pad-x); }
 
-/* 削除の取り消しの知らせ（v14 5.6。画面案 D-削除取り消し）。画面下部に5秒 */
-.undo-toast {
-  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
-  /* 文字 14px、内側の左右 16px、文と「元に戻す」の間 16px（v17。画面案 D-削除取り消し） */
-  display: flex; align-items: center; justify-content: center; gap: 16px; min-width: 190px; height: 43px; padding: 0 16px; white-space: nowrap;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+/*
+ * 画面下の通知（v22 5.8。取り消し 5秒／失敗 5秒／コピー 1.5秒／そのほか 2秒）。見た目は画面案 D-削除取り消しにそろえた（v14 5.6）。
+ * 1つだけ出し、新しい通知で置き換える。中央寄せは translate プロパティ（動きの transform と重ならないように）
+ */
+.toast {
+  position: fixed; left: 50%; translate: -50% 0; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 20;
+  /* 文字 14px、内側の左右 16px、文とボタンの間 16px（v17。画面案 D-削除取り消し） */
+  display: flex; align-items: center; justify-content: center; gap: 16px; min-width: 190px; max-width: calc(100vw - 24px); height: 43px; padding: 0 16px;
+  white-space: nowrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   font-size: 14px; color: var(--fg);
+  animation: rise-in var(--dur-base) var(--ease-out);
 }
-.undo-button { border: 0; background: none; padding: 0; color: var(--accent); font-size: 14px; font-weight: 500; }
-.undo-button:hover { text-decoration: underline; }
+.toast.leaving { animation: fade-out var(--dur-toast-out) var(--ease-out) forwards; pointer-events: none; }
+.toast-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* コピーの通知の行き先: 長ければ省略記号で切る */
+.toast-clip { display: inline-block; max-width: min(16em, calc(100vw - 200px)); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.toast-button { flex: 0 0 auto; border: 0; background: none; padding: 0; color: var(--accent); font-size: 14px; font-weight: 500; }
+.toast-button:hover { text-decoration: underline; }
 
 /* モーダル・フォーム（画面案 D-テーマ追加／D-ソース追加／D-削除確認／D-競合） */
 .modal-backdrop {
@@ -447,7 +469,7 @@ a.source-title.as-text { cursor: pointer; }
 .mini-bar { display: inline-block; width: 3px; height: 12px; border-radius: 1.5px; }
 /* 色の丸は 26px、間 10px（v17。画面案 D-テーマ追加） */
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
-.swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; }
+.swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; box-shadow: 0 0 0 2px transparent, 0 0 0 4px transparent; }
 .swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--heading); }
 
 /* ログイン（画面案 D-ログイン） */
@@ -463,11 +485,6 @@ a.source-title.as-text { cursor: pointer; }
 .status-message.error { color: var(--danger); }
 .status-message .detail { font-size: 13px; overflow-wrap: anywhere; }
 .status-message ul.detail { display: inline-block; text-align: left; }
-.notice {
-  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20;
-  background: var(--heading); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 13px;
-}
-.notice:empty { display: none; }
 
 /* 初回設定 */
 .setup { max-width: 640px; margin: 32px auto; }
@@ -516,11 +533,10 @@ a.source-title.as-text { cursor: pointer; }
 .sidebar.drawer {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: 260px; height: auto;
   padding-top: max(calc(var(--header-top) + var(--header-pad-y)), env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12); animation: drawer-in 0.18s ease-out;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
 }
 .drawer-scrim { position: fixed; inset: 0; z-index: 8; background: rgba(15, 15, 15, 0.3); }
 @keyframes drawer-in { from { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .sidebar.drawer { animation: none; } }
 
 /* PC 幅（768px 以上）: ドロワーと「☰」は出さない */
 @media (min-width: 768px) {
@@ -576,4 +592,65 @@ a.source-title.as-text { cursor: pointer; }
   .filter-panel { padding: 14px 14px; }
   .source-title, .source-title-line { font-size: 15px; } /* v18 で 13 → 15px（本人の決定。テーマ・検索結果・未所属のすべて） */
   .modal { padding: 20px; }
+}
+
+/* ===== アニメーション（v22 5.8）。時間と動き方は :root の変数。動かすのは不透明度・transform・色だけ ===== */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes zoom-in { from { transform: scale(0.98); } }
+@keyframes row-flash { from { background-color: var(--flash-bg); } }
+
+/* 行のホバー、選択チップ・色見本の切り替え: 地・枠・文字の色（100ms） */
+button, .chip, .choice, .menu-item, .sidebar-theme, .theme-name, a.source-title, .filter-toggle {
+  transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+.swatch { transition: box-shadow var(--dur-hover) var(--ease-out); } /* 選んだ印の輪の色だけが変わる */
+/* 状態の点と文字の色（150ms）。点は文字の色（currentColor）なので一緒に変わる */
+.status-label, .status-button .caret { transition: color var(--dur-color) var(--ease-out); }
+
+/* ポップアップ（⋮・状態・アカウント・「＋」のメニュー、メモのカード）: フェードで出る（120ms）。閉じるときは即時 */
+.menu-list, .memo-card { animation: fade-in var(--dur-fast) var(--ease-out); }
+/* 「読み込み中…」「保存中…」: 300ms たっても終わらないときだけフェードで出る */
+.wait { animation: fade-in var(--dur-fast) var(--ease-out) var(--wait-delay) both; }
+/* 検索の「見つかりません」: 入力が止まって 200ms 後にフェードで出る（打つたびに要素を作り直す） */
+.after-typing { animation: fade-in var(--dur-fast) var(--ease-out) var(--typing-delay) both; }
+
+/* フォーム・確認: 幕のフェード＋枠 0.98→1（150ms）。閉じるときは即時。入力欄へのフォーカスは待たずにすぐ移る */
+.modal-backdrop { animation: fade-in var(--dur-modal) var(--ease-out); }
+.modal { animation: zoom-in var(--dur-modal) var(--ease-out) backwards; }
+/* スマホのドロワー: 左からスライド＋幕のフェード（180ms）。閉じるときは即時 */
+.sidebar.drawer { animation: drawer-in var(--dur-base) var(--ease-out); }
+.drawer-scrim { animation: fade-in var(--dur-base) var(--ease-out); }
+
+/* 一覧で変えたもの（状態の変更・削除）: 保存が 300ms を超えたら不透明度 60%、保存できたら 120ms で戻す */
+.source-row, .theme-row, .topic-section { transition: opacity var(--dur-fast) var(--ease-out); }
+.is-pending { opacity: 0.6; transition-delay: var(--wait-delay); }
+/* 変わった行: 地の藍 8% が 800ms で消える（画面外なら、その行まで滑らかにスクロールしてから。DataContext） */
+.row-flash { animation: row-flash var(--dur-flash) var(--ease-out); }
+
+/*
+ * 画面遷移（トップ ↔ テーマ ↔ 検索）: 中身だけ 150ms でフェード（View Transitions API。src/lib/router.ts）。
+ * ヘッダーと最初の枠（絞り込み欄・検索窓）は動かさない。横に滑る動きはない。遷移の間も操作を止めない
+ */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-page); animation-timing-function: var(--ease-out); }
+html.page-transition .app-header { view-transition-name: app-header; }
+html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field, .search-page .search-box) { view-transition-name: first-box; }
+::view-transition-group(app-header), ::view-transition-group(first-box),
+::view-transition-new(app-header), ::view-transition-new(first-box) { animation: none; }
+::view-transition-old(app-header), ::view-transition-old(first-box) { animation: none; opacity: 0; }
+/* 行き先の画面に最初の枠が無い（または前の画面に無かった）ときは、枠も中身と一緒にフェード */
+::view-transition-old(first-box):only-child { animation: fade-out var(--dur-page) var(--ease-out) forwards; opacity: 1; }
+::view-transition-new(first-box):only-child { animation: fade-in var(--dur-page) var(--ease-out); }
+
+/*
+ * 「動きを減らす」設定: 位置の動きだけ消し、フェードと色の変化は残す（対応はここ1か所）。
+ * 通知の 8px・モーダルの拡大・ドロワーのスライドを消す。変わった行までのスクロールは滑らかにしない
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root { --scroll-behavior: auto; }
+  .toast { animation-name: fade-in; }
+  .modal { animation: none; }
+  .sidebar.drawer { animation-name: fade-in; }
 }

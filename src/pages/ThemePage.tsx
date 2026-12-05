@@ -22,7 +22,7 @@ type ModalState =
  */
 export function ThemePage({ themeId }: { themeId: string }) {
   const data = useLoadedData()
-  const { remove } = useData()
+  const { remove, isPending, rowRef } = useData()
   const [modal, setModal] = useState<ModalState>(null)
   // 絞り込み欄はトピック名とソース名に当てる（11.3）。テーマを移ったら空に戻す
   const [filter, setFilter] = useState({ themeId, text: '' })
@@ -76,8 +76,8 @@ export function ThemePage({ themeId }: { themeId: string }) {
           // 件数は表示中のソースの数（絞り込み中は絞り込みに合わせる。空なら総数と同じ。v14 11.3、2026-12-04 本人決定）
           const total = sources.length
           return (
-            <section key={topic.id} className="topic-section">
-              <div className="topic-head">
+            <section key={topic.id} className={`topic-section${isPending(topic.id) ? ' is-pending' : ''}`}>
+              <div className="topic-head" ref={rowRef(topic.id)}>
                 <h2 className="topic-title">{topic.name}</h2>
                 <span className="count">{total}件</span>
                 <MoreMenu
@@ -108,7 +108,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
           title="トピックを削除しますか"
           message={<p>「{modal.topic.name}」を削除します。ソース自体は残り、このトピックへの所属だけが外れます。</p>}
           confirmLabel="削除"
-          onConfirm={() => remove({ kind: 'topic', id: modal.topic.id })}
+          onConfirm={async () => void remove({ kind: 'topic', id: modal.topic.id })}
           onClose={() => setModal(null)}
         />
       )}

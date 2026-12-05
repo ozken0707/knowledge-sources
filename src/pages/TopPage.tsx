@@ -22,7 +22,7 @@ type ModalState =
  */
 export function TopPage() {
   const data = useLoadedData()
-  const { remove } = useData()
+  const { remove, isPending, rowRef } = useData()
   const [modal, setModal] = useState<ModalState>(null)
   // 絞り込み欄はテーマ名だけに当てる（11.3）
   const [filter, setFilter] = useState('')
@@ -51,7 +51,7 @@ export function TopPage() {
           {themes.map((theme) => {
             const c = themeCounts(data, theme.id)
             return (
-              <li key={theme.id} className="theme-row">
+              <li key={theme.id} className={`theme-row${isPending(theme.id) ? ' is-pending' : ''}`} ref={rowRef(theme.id)}>
                 <a className="theme-link" href={paths.theme(theme.id)} style={{ ['--bar-color' as string]: theme.color }}>
                   <span className="theme-name">{theme.name}</span>
                   {/* PC は1行、スマホは2行（区切りの「・」はスマホでは出さない。v21） */}
@@ -94,7 +94,7 @@ export function TopPage() {
             </p>
           }
           confirmLabel="削除"
-          onConfirm={() => remove({ kind: 'theme', id: modal.theme.id })}
+          onConfirm={async () => void remove({ kind: 'theme', id: modal.theme.id })}
           onClose={() => setModal(null)}
         />
       )}

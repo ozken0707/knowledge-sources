@@ -2,7 +2,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConflictDialog } from '../components/ConflictDialog'
 import type { PickedDriveItem } from '../lib/googlePicker'
+import { shouldShowToast, TOAST_MS, type ToastKind } from '../lib/toast'
 import type { DataFile } from '../lib/types'
+import { changedIds } from './changes'
 import { deleteOperation, OperationError, snapshotForDelete, type DeletedSnapshot, type DeleteTarget } from './operations'
 import { AuthError, ConflictError, DataFileError, type Repository } from './repository'
 
@@ -21,15 +23,25 @@ interface DataContextValue {
    * repository の操作を1つ実行する。成功したら一覧に反映する（成功時の表示は出さない。仕様書 v8 5.3）。
    * ログイン切れなら再ログインを待って続け、同じ要素の競合なら本人に選ばせる。失敗は呼び出し側（フォーム）へ投げる
    */
-  save: (fn: (repo: Repository) => Promise<DataFile>) => Promise<void>
-  notice: string | null
-  /** 画面の下に短く知らせる（「コピーしました」など） */
+  save: (fn: (repo: Repository) => Promise<DataFile>, options?: { flash?: boolean }) => Promise<void>
+  /** 画面の下に短く知らせる（2秒。v22 で画面下の通知にまとめた） */
   notify: (text: string) => void
+  /** 行き先をコピーしたことを画面下に知らせる（1.5 秒。取り消しの通知が出ている間は出さない。v22） */
+  notifyCopy: (destination: string) => void
+  /**
+   * 一覧で変えるもの（状態の変更）を保存する（v22 5.8）。保存が 300ms を超えたら行を薄くし（isPending）、
+   * 失敗したら画面下の通知で知らせて「再試行」を出す。値は保存できたときだけ変わる（失敗すれば元のまま）
+   */
+  saveListChange: (id: string, fn: (repo: Repository) => Promise<DataFile>) => Promise<void>
+  /** 一覧で変えたもの（状態の変更・削除）を保存している最中か */
+  isPending: (id: string) => boolean
+  /** 変わった行を光らせるための登録（ref に渡す）。同じ id の行が複数あってもよい */
+  rowRef: (id: string) => (el: HTMLElement | null) => (() => void) | void
   /** Drive から最新を読み直して返す（書き出し用） */
   fetchLatest: () => Promise<DataFile>
   /**
    * テーマ・トピック・ソースを削除し、画面下部に「削除しました／元に戻す」を5秒出す（v14 5.6）。
-   * 確認ダイアログは呼び出し側で出しておく
+   * 確認ダイアログは呼び出し側で出しておき、押したらすぐ閉じてよい（v22: 保存中は行を薄くし、失敗は画面下の通知で知らせる。投げない）
    */
   remove: (target: DeleteTarget) => Promise<void>
   /** データの読み込み（v14 6章 11）。検査・変換済みの中身でファイル全体を置き換え、画面を読み直す */
@@ -41,6 +53,40 @@ interface DataContextValue {
 const DataContext = createContext<DataContextValue | null>(null)
 
 type PendingConflict = { error: ConflictError; resolve: (choice: 'mine' | 'theirs') => void }
+
+/** 画面下の通知（v22。1つだけ出し、新しい通知で置き換える） */
+interface Toast {
+  id: number
+  kind: ToastKind
+  text: ReactNode
+  action?: { label: string; run: () => void }
+}
+
+/** 保存の失敗の理由を短く（通信の失敗などは「通信を確認」） */
+function failureReason(e: unknown): string {
+  return e instanceof OperationError ? e.message : '通信を確認'
+}
+
+/** 保存の失敗を、画面下の通知の文にする（例: 保存できませんでした（通信を確認）） */
+const failureText = (e: unknown) => `保存できませんでした（${failureReason(e)}）`
+
+const isFullyVisible = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect()
+  return r.top >= 0 && r.bottom <= window.innerHeight
+}
+
+/** 行を光らせる（地の藍 8% が 800ms で消える。CSS の .row-flash） */
+function flashElement(el: HTMLElement) {
+  el.classList.remove('row-flash')
+  void el.offsetWidth // 続けて光らせるときも、はじめから動かす
+  el.classList.add('row-flash')
+  const done = (e: AnimationEvent) => {
+    if (e.target !== el) return
+    el.classList.remove('row-flash')
+    el.removeEventListener('animationend', done)
+  }
+  el.addEventListener('animationend', done)
+}
 
 export function DataProvider({
   repository,
@@ -56,13 +102,22 @@ export function DataProvider({
 }) {
   const [data, setData] = useState<DataFile | null>(null)
   const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' })
-  const [notice, setNotice] = useState<string | null>(null)
+  const dataRef = useRef<DataFile | null>(null)
+  dataRef.current = data
   const [conflict, setConflict] = useState<PendingConflict | null>(null)
   const saving = useRef(0)
-  const noticeTimer = useRef<number | undefined>(undefined)
-  /** 削除の取り消しの知らせ。消えたら取り消せない（ゴミ箱は作らない） */
-  const [undo, setUndo] = useState<{ snapshot: DeletedSnapshot; busy: boolean } | null>(null)
-  const undoTimer = useRef<number | undefined>(undefined)
+  // 画面下の通知。消えるときは leaving に移してフェードで消す（150ms）
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [leaving, setLeaving] = useState<Toast | null>(null)
+  const toastRef = useRef<Toast | null>(null)
+  const toastSeq = useRef(0)
+  const toastTimer = useRef<number | undefined>(undefined)
+  const leavingTimer = useRef<number | undefined>(undefined)
+  // 一覧で変えたもの（状態の変更・削除）の保存中の id
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
+  // 変わった行（光らせる）。行の要素は rowRef で登録される
+  const rows = useRef(new Map<string, Set<HTMLElement>>())
+  const [flash, setFlash] = useState<{ ids: string[]; n: number } | null>(null)
 
   /** ログイン切れなら再ログインを待ってやり直す */
   const withLogin = useCallback(
@@ -109,14 +164,96 @@ export function DataProvider({
     return d
   }, [repository, withLogin])
 
-  const showNotice = useCallback((text: string) => {
-    setNotice(text)
-    window.clearTimeout(noticeTimer.current)
-    noticeTimer.current = window.setTimeout(() => setNotice(null), 2000)
+  /** 通知を出す（いま出ている通知は置き換える）。ms が null なら自動では消さない */
+  const showToast = useCallback((t: Omit<Toast, 'id'>, ms: number | null = TOAST_MS[t.kind]) => {
+    if (!shouldShowToast(toastRef.current?.kind ?? null, t.kind)) return
+    window.clearTimeout(toastTimer.current)
+    window.clearTimeout(leavingTimer.current)
+    setLeaving(null)
+    const next = { ...t, id: ++toastSeq.current }
+    toastRef.current = next
+    setToast(next)
+    if (ms !== null) toastTimer.current = window.setTimeout(() => hideToast(next.id), ms)
+    // hideToast は下で定義（同じ描画の中で使うだけ）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** 通知を消す（フェードで消える。別の通知に置き換わっていたら何もしない） */
+  const hideToast = (id: number) => {
+    const cur = toastRef.current
+    if (!cur || cur.id !== id) return
+    toastRef.current = null
+    setToast(null)
+    setLeaving(cur)
+    window.clearTimeout(leavingTimer.current)
+    leavingTimer.current = window.setTimeout(() => setLeaving(null), 200)
+  }
+
+  const showNotice = useCallback((text: string) => showToast({ kind: 'info', text }), [showToast])
+
+  const notifyCopy = useCallback(
+    (destination: string) =>
+      showToast({
+        kind: 'copy',
+        // 行き先が長ければ省略記号で切る（CSS の .toast-clip）
+        text: (
+          <>
+            『<span className="toast-clip">{destination}</span>』をコピーしました
+          </>
+        ),
+      }),
+    [showToast],
+  )
+
+  // 変わった行を光らせる。画面外なら、その行まで滑らかにスクロールしてから（v22 5.8）
+  useEffect(() => {
+    if (!flash) return
+    const els = flash.ids
+      .flatMap((id) => [...(rows.current.get(id) ?? [])])
+      .filter((el) => el.isConnected)
+      .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    if (els.length === 0) return
+    if (els.some(isFullyVisible)) {
+      els.forEach(flashElement)
+      return
+    }
+    // スクロールの動きは CSS の --scroll-behavior（「動きを減らす」設定では auto）
+    const behavior = getComputedStyle(document.documentElement).getPropertyValue('--scroll-behavior').trim() === 'smooth' ? 'smooth' : 'auto'
+    const target = els[0]
+    target.scrollIntoView({ block: 'nearest', behavior })
+    let done = false
+    const go = () => {
+      if (done) return
+      done = true
+      observer.disconnect()
+      window.clearTimeout(fallback)
+      els.forEach(flashElement)
+    }
+    const observer = new IntersectionObserver((entries) => entries.some((e) => e.intersectionRatio > 0.99) && go(), { threshold: 1 })
+    observer.observe(target)
+    const fallback = window.setTimeout(go, 1200)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(fallback)
+    }
+  }, [flash])
+
+  const rowRef = useCallback(
+    (id: string) => (el: HTMLElement | null) => {
+      if (!el) return
+      const set = rows.current.get(id) ?? new Set<HTMLElement>()
+      set.add(el)
+      rows.current.set(id, set)
+      return () => {
+        set.delete(el)
+        if (set.size === 0) rows.current.delete(id)
+      }
+    },
+    [],
+  )
+
   const save = useCallback(
-    async (fn: (repo: Repository) => Promise<DataFile>) => {
+    async (fn: (repo: Repository) => Promise<DataFile>, options?: { flash?: boolean }) => {
       saving.current++
       try {
         let d: DataFile
@@ -140,7 +277,10 @@ export function DataProvider({
             throw new OperationError('ほかの画面の変更を残したため、この変更は保存していません。必要なら入力し直してください')
           }
         }
+        // 保存できたら、変わった行を光らせる（追加・編集・状態の変更・取り消しで戻った行。v22）
+        const ids = options?.flash === false ? [] : changedIds(dataRef.current, d)
         setData(d)
+        if (ids.length > 0) setFlash((f) => ({ ids, n: (f?.n ?? 0) + 1 }))
       } finally {
         saving.current--
       }
@@ -148,40 +288,74 @@ export function DataProvider({
     [repository, withLogin, showNotice],
   )
 
-  const UNDO_MS = 5000
+  const markPending = (id: string, on: boolean) =>
+    setPending((cur) => {
+      const next = new Set(cur)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+
+  const saveListChange = useCallback(
+    async (id: string, fn: (repo: Repository) => Promise<DataFile>) => {
+      markPending(id, true)
+      try {
+        await save(fn)
+      } catch (e) {
+        showToast({ kind: 'error', text: failureText(e), action: { label: '再試行', run: () => void saveListChange(id, fn) } })
+      } finally {
+        markPending(id, false)
+      }
+    },
+    [save, showToast],
+  )
+
+  /** 削除の取り消し。押したら「元に戻しています…」にして、戻せたら通知を消す（戻った行は光る） */
+  const runUndo = useCallback(
+    async (snapshot: DeletedSnapshot) => {
+      const t = showToastAndGet({ kind: 'undo', text: '元に戻しています…' }, null)
+      try {
+        await save((repo) => repo.restoreDeleted(snapshot))
+        if (t) hideToast(t)
+      } catch (e) {
+        showToast({ kind: 'error', text: `元に戻せませんでした（${failureReason(e)}）`, action: { label: '再試行', run: () => void runUndo(snapshot) } })
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [save, showToast],
+  )
+
+  /** showToast と同じだが、出した通知の id を返す（取り消しの処理中の通知を、あとで消すため） */
+  const showToastAndGet = (t: Omit<Toast, 'id'>, ms: number | null) => {
+    showToast(t, ms)
+    return toastRef.current?.id ?? null
+  }
+
   const remove = useCallback(
     async (target: DeleteTarget) => {
       // 消える要素は、削除の直前の表示中のデータから控える
-      const snapshot = data ? snapshotForDelete(data, target) : null
+      const snapshot = dataRef.current ? snapshotForDelete(dataRef.current, target) : null
       const op = deleteOperation(target)
-      await save((repo) =>
-        op.type === 'deleteTheme' ? repo.deleteTheme(op.id) : op.type === 'deleteTopic' ? repo.deleteTopic(op.id) : repo.deleteSource(target.id),
-      )
+      markPending(target.id, true)
+      try {
+        await save((repo) =>
+          op.type === 'deleteTheme' ? repo.deleteTheme(op.id) : op.type === 'deleteTopic' ? repo.deleteTopic(op.id) : repo.deleteSource(target.id),
+        )
+      } catch (e) {
+        showToast({ kind: 'error', text: failureText(e), action: { label: '再試行', run: () => void remove(target) } })
+        return
+      } finally {
+        markPending(target.id, false)
+      }
       if (!snapshot) return
-      window.clearTimeout(undoTimer.current)
-      setNotice(null)
-      setUndo({ snapshot, busy: false })
-      undoTimer.current = window.setTimeout(() => setUndo(null), UNDO_MS)
+      showToast({ kind: 'undo', text: '削除しました', action: { label: '元に戻す', run: () => void runUndo(snapshot) } })
     },
-    [data, save],
+    [save, showToast, runUndo],
   )
-
-  const runUndo = async () => {
-    if (!undo || undo.busy) return
-    window.clearTimeout(undoTimer.current)
-    setUndo({ ...undo, busy: true })
-    try {
-      await save((repo) => repo.restoreDeleted(undo.snapshot))
-      setUndo(null)
-    } catch (e) {
-      setUndo(null)
-      showNotice(`元に戻せませんでした（${e instanceof Error ? e.message : String(e)}）`)
-    }
-  }
 
   const importData = useCallback(
     async (next: DataFile) => {
-      await save((repo) => repo.replaceAll(next))
+      await save((repo) => repo.replaceAll(next), { flash: false })
       await reload()
     },
     [save, reload],
@@ -189,18 +363,27 @@ export function DataProvider({
 
   return (
     <DataContext.Provider
-      value={{ data, loadState, reload, save, notice, notify: showNotice, fetchLatest, remove, importData, pickDriveItem }}
+      value={{
+        data,
+        loadState,
+        reload,
+        save,
+        notify: showNotice,
+        notifyCopy,
+        saveListChange,
+        isPending: (id) => pending.has(id),
+        rowRef,
+        fetchLatest,
+        remove,
+        importData,
+        pickDriveItem,
+      }}
     >
       {children}
-      {undo && (
-        <div className="undo-toast" role="status">
-          <span>{undo.busy ? '元に戻しています…' : '削除しました'}</span>
-          {!undo.busy && (
-            <button type="button" className="undo-button" onClick={() => void runUndo()}>
-              元に戻す
-            </button>
-          )}
-        </div>
+      {/* 画面下の通知（v22）: 下から 8px＋フェードで出て（180ms）、フェードで消える（150ms）。読み上げは status、失敗は alert */}
+      {/* 置き換わったら作り直して、新しい通知の出る動きをはじめから */}
+      {(toast ?? leaving) && (
+        <ToastView key={(toast ?? leaving)!.id} toast={(toast ?? leaving)!} leaving={!toast} onAction={() => toast && hideToast(toast.id)} />
       )}
       {conflict && (
         <ConflictDialog
@@ -210,6 +393,30 @@ export function DataProvider({
         />
       )}
     </DataContext.Provider>
+  )
+}
+
+function ToastView({ toast, leaving, onAction }: { toast: Toast; leaving: boolean; onAction: () => void }) {
+  return (
+    <div
+      className={`toast toast-${toast.kind}${leaving ? ' leaving' : ''}`}
+      role={toast.kind === 'error' ? 'alert' : 'status'}
+      aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
+    >
+      <span className="toast-text">{toast.text}</span>
+      {toast.action && !leaving && (
+        <button
+          type="button"
+          className="toast-button"
+          onClick={() => {
+            onAction()
+            toast.action!.run()
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+    </div>
   )
 }
 

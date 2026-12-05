@@ -3,7 +3,6 @@ import { useData } from '../data/DataContext'
 import { destinationAction, isMacDevice } from '../lib/destination'
 import { isUrl } from '../lib/selectors'
 import { STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
-import { errorText } from './errorText'
 import { KindIcon } from './KindIcon'
 import { MemoButton } from './MemoButton'
 import { Menu, MoreMenu } from './Menu'
@@ -29,29 +28,23 @@ export function SourceRow({
   onRequestTopic: () => void
   topicNames?: string[]
 }) {
-  const { save, notify, remove } = useData()
+  const { saveListChange, notifyCopy, remove, isPending, rowRef } = useData()
   const [modal, setModal] = useState<'edit' | 'delete' | null>(null)
-  const [statusBusy, setStatusBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 状態の変更・削除の保存中（300ms を超えたら行を薄くする。失敗は画面下の通知。v22）
+  const pending = isPending(source.id)
 
-  const changeStatus = async (status: SourceStatus) => {
+  const changeStatus = (status: SourceStatus) => {
     if (status === source.status) return
-    setStatusBusy(true)
-    setError(null)
-    try {
-      await save((repo) => repo.setSourceStatus(source.id, status))
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setStatusBusy(false)
-    }
+    void saveListChange(source.id, (repo) => repo.setSourceStatus(source.id, status))
   }
 
   const copy = async () => {
     setError(null)
     try {
       await navigator.clipboard.writeText(source.destination)
-      notify('コピーしました')
+      // 画面下中央の通知で「『（行き先）』をコピーしました」（1.5 秒。v22）
+      notifyCopy(source.destination)
     } catch {
       // コピーできないときだけ、手で選べるよう行き先を出す
       setError(`コピーできませんでした。行き先: ${source.destination}`)
@@ -61,7 +54,7 @@ export function SourceRow({
   const url = isUrl(source.destination)
   const action = destinationAction(source.destination, ON_MAC)
   return (
-    <li className="source-row">
+    <li className={`source-row${pending ? ' is-pending' : ''}`} ref={rowRef(source.id)}>
       <KindIcon kind={source.kind} />
       <div className="source-body">
         <div className="source-title-line">
@@ -115,7 +108,8 @@ export function SourceRow({
         {error && <p className="form-error">{error}</p>}
       </div>
       <div className="source-side">
-        {statusBusy && <span className="saving">保存中…</span>}
+        {/* 「保存中…」は 300ms たっても終わらないときだけフェードで出る（CSS の .wait） */}
+        {pending && <span className="saving wait">保存中…</span>}
         <Menu
           trigger={
             <>
@@ -128,7 +122,7 @@ export function SourceRow({
           }
           triggerLabel={`「${source.title}」の状態: ${STATUS_LABELS[source.status]}`}
           triggerClassName="status-button"
-          disabled={statusBusy}
+          disabled={pending}
           items={STATUS_CHOICES.map((s) => ({
             label: <StatusLabel status={s} />,
             current: s === source.status,
@@ -159,7 +153,8 @@ export function SourceRow({
           title="ソースを削除しますか"
           message={<p>「{source.title}」を削除します。所属しているすべてのトピックから消えます。</p>}
           confirmLabel="削除"
-          onConfirm={() => remove({ kind: 'source', id: source.id })}
+          // 押したらすぐ閉じる。保存中は行が薄くなり、失敗は画面下の通知で知らせる（v22）
+          onConfirm={async () => void remove({ kind: 'source', id: source.id })}
           onClose={() => setModal(null)}
         />
       )}

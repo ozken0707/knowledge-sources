@@ -30,9 +30,10 @@ const config = {
 
 function Routes() {
   const route = useRoute()
-  const { loadState, reload, notice } = useData()
+  const { loadState, reload } = useData()
 
-  if (loadState.kind === 'loading') return <p className="status-message">読み込み中…</p>
+  // 「読み込み中…」は 300ms たっても終わらないときだけフェードで出す（v22。CSS の .wait）
+  if (loadState.kind === 'loading') return <p className="status-message wait">読み込み中…</p>
   if (loadState.kind === 'error') {
     // 失敗を空表示にしない。理由を出して再試行できるようにする（仕様書 3.1）
     return (
@@ -77,9 +78,6 @@ function Routes() {
           <p className="empty">ページが見つかりません。</p>
         </main>
       )}
-      <div className="notice" role="status" aria-live="polite">
-        {notice}
-      </div>
     </>
   )
 }

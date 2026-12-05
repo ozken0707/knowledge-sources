@@ -10,10 +10,15 @@ export function createMemoryRepository(): Repository {
   if (new URLSearchParams(location.search).has('sample')) data = withSample(data)
   // 保存は1つずつ直列に処理する（4.3）
   let queue: Promise<unknown> = Promise.resolve()
+  // 画面確認用: ?delay=ミリ秒 で保存の待ちを変え、?fail で保存を失敗させる（保存中の薄い表示・失敗の通知を見るため。v22）
+  const params = new URLSearchParams(location.search)
+  const delay = Number(params.get('delay')) || 150
+  const fail = params.has('fail')
 
   const run = (op: Operation): Promise<DataFile> => {
     const next = queue.then(async () => {
-      await new Promise((r) => setTimeout(r, 150)) // 通信の待ちを模す
+      await new Promise((r) => setTimeout(r, delay)) // 通信の待ちを模す
+      if (fail) throw new TypeError('Failed to fetch')
       data = applyOperation(data, op, new Date().toISOString())
       return structuredClone(data)
     })
