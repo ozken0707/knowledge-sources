@@ -29,7 +29,11 @@ const serialize = (data: DataFile) => JSON.stringify(data, null, 2) + '\n'
 const clone = (data: DataFile) => structuredClone(data)
 const now = () => new Date().toISOString()
 
-export function createDriveRepository(api: DriveApi, onUnauthorized: () => void): DriveRepository {
+/**
+ * onUnauthorized: API が 401 を返したときに呼ぶ。サイレント更新で取り直せたら true（元の操作を1回だけやり直す）。
+ * false ならログイン切れとして AuthError を投げる（画面は入力を保持したまま再ログインを促す。4.6）
+ */
+export function createDriveRepository(api: DriveApi, onUnauthorized: () => Promise<boolean> | boolean): DriveRepository {
   let fileId: string | null = null
   /** 最後に読んだ（または保存した）内容と、その etag。再適用の基準 */
   let base: DataFile | null = null
@@ -43,13 +47,14 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => void)
     return next
   }
 
-  /** 401 はログイン切れとして画面に伝える（4.6） */
-  async function guard<T>(task: () => Promise<T>): Promise<T> {
+  /** 401 はまずサイレント更新を1回試し、取り直せたら元の操作をやり直す。駄目ならログイン切れとして画面に伝える（4.6） */
+  async function guard<T>(task: () => Promise<T>, retried = false): Promise<T> {
     try {
       return await task()
     } catch (e) {
       if (e instanceof DriveHttpError && e.status === 401) {
-        onUnauthorized()
+        // 1つの操作でやり直すのは1回だけ（取り直した直後にまた 401 なら、それ以上は試さない）
+        if (!retried && (await onUnauthorized())) return guard(task, true)
         throw new AuthError()
       }
       if (e instanceof DriveHttpError && e.status === 404) {

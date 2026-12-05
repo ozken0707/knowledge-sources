@@ -275,19 +275,53 @@ type Phase =
   | { kind: 'ready' }
   | { kind: 'error'; message: string }
 
+/**
+ * 認証はアプリ全体で1つ。期限前の更新の予約（タイマー）を持つため、描画のたびに作り直さない
+ * （開発時の StrictMode で useMemo が2回呼ばれても、予約が2つにならないように）
+ */
+const authByClient = new Map<string, Auth>()
+function getAuth(clientId: string): Auth {
+  let auth = authByClient.get(clientId)
+  if (!auth) {
+    auth = createGoogleAuth(clientId, (token) => createDriveApi(() => token).getAccountEmail())
+    authByClient.set(clientId, auth)
+  }
+  return auth
+}
+
 function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: string; appId: string }) {
-  const auth: Auth = useMemo(() => createGoogleAuth(clientId, (token) => createDriveApi(() => token).getAccountEmail()), [clientId])
+  const auth = getAuth(clientId)
   const session = useSyncExternalStore(auth.subscribe, () => auth.current())
   const repo = useMemo(
     () =>
       createDriveRepository(
         createDriveApi(() => auth.current()?.accessToken ?? null),
-        () => auth.invalidate(),
+        // 401: まずサイレント更新を1回試す。取り直せたら元の操作をやり直し、駄目なら従来どおり再ログインを促す（4.6）
+        async () => {
+          if (await auth.refreshSilently('unauthorized')) return true
+          auth.invalidate()
+          return false
+        },
       ),
     [auth],
   )
   const [phase, setPhase] = useState<Phase>({ kind: 'locating' })
   const [email, setEmail] = useState(session?.email ?? '')
+  // 起動時: 端末のセッションの記録が期限切れなら、ログイン画面を出す前にサイレント更新を1回試す（4.6）
+  const [starting, setStarting] = useState(() => auth.hasExpiredRecord())
+  useEffect(() => {
+    if (!starting) return
+    let cancelled = false
+    void auth.refreshSilently('startup').then((s) => {
+      if (cancelled) return
+      if (s) setEmail(s.email)
+      else auth.invalidate() // 取り直せなければ記録を捨て、今までどおりログイン画面へ（エラー表示にはしない）
+      setStarting(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [auth, starting])
   const [relogin, setRelogin] = useState(false)
   const switchingAccount = useRef(false)
   const reloginWaiters = useRef<(() => void)[]>([])
@@ -355,6 +389,9 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
   }
 
   const accountLabel = email || session?.email || ''
+
+  // サイレント更新の結果を待つ間（300ms たっても終わらないときだけフェードで出す）
+  if (starting) return <p className="status-message wait">ログインを確かめています…</p>
 
   // 画面を使っている途中（ready）でトークンが切れても、データと入力は消さずに再ログインを促す
   if (phase.kind !== 'ready' && !session) {

@@ -53,11 +53,11 @@ function fakeDrive() {
 
 async function setup() {
   const drive = fakeDrive()
-  const pc = createDriveRepository(drive.api, () => {})
+  const pc = createDriveRepository(drive.api, () => false)
   expect(await pc.locate()).toEqual({ kind: 'none' })
   expect(await pc.createAndOpen('folder')).toBeNull()
   const fileId = [...drive.files.keys()][0]
-  const phone = createDriveRepository(drive.api, () => {})
+  const phone = createDriveRepository(drive.api, () => false)
   const found = await phone.locate()
   expect(found.kind).toBe('one')
   phone.open(fileId)
@@ -155,7 +155,7 @@ describe('driveRepository', () => {
 
   it('401 は AuthError にしてログイン切れを伝える。再ログイン後は続けられる', async () => {
     const drive = fakeDrive()
-    const onUnauthorized = vi.fn()
+    const onUnauthorized = vi.fn(() => false)
     const repo = createDriveRepository(drive.api, onUnauthorized)
     await repo.createAndOpen('folder')
     const d = await repo.loadAll()
@@ -164,6 +164,32 @@ describe('driveRepository', () => {
     expect(onUnauthorized).toHaveBeenCalled()
     drive.setUnauthorized(false)
     expect((await repo.renameTheme(d.themes[0].id, 'X')).themes[0].name).toBe('X')
+  })
+
+  it('401 でサイレント更新できたら、元の操作を1回やり直して保存する', async () => {
+    const drive = fakeDrive()
+    const onUnauthorized = vi.fn(async () => {
+      drive.setUnauthorized(false) // 取り直せた
+      return true
+    })
+    const repo = createDriveRepository(drive.api, onUnauthorized)
+    await repo.createAndOpen('folder')
+    const d = await repo.loadAll()
+    drive.setUnauthorized(true)
+    expect((await repo.renameTheme(d.themes[0].id, 'X')).themes[0].name).toBe('X')
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(drive.files.get([...drive.files.keys()][0])!.content).themes[0].name).toBe('X')
+  })
+
+  it('取り直した直後にまた 401 なら、それ以上は試さずに AuthError', async () => {
+    const drive = fakeDrive()
+    const onUnauthorized = vi.fn(async () => true) // 取り直せたと言うが 401 が続く
+    const repo = createDriveRepository(drive.api, onUnauthorized)
+    await repo.createAndOpen('folder')
+    const d = await repo.loadAll()
+    drive.setUnauthorized(true)
+    await expect(repo.renameTheme(d.themes[0].id, 'X')).rejects.toBeInstanceOf(AuthError)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
   it('入力の不備は保存せずに返す', async () => {
@@ -210,7 +236,7 @@ describe('driveRepository', () => {
         }
         return drive.api.updateContentIfMatch(id, content, etag)
       }
-      const repo = createDriveRepository(api, () => {})
+      const repo = createDriveRepository(api, () => false)
       repo.open(fileId)
       const d = await repo.loadAll()
       expect(d.themes[0].color).toBe('#DE6A1F')
