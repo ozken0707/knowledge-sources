@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useData } from '../data/DataContext'
 import { destinationAction, isMacDevice } from '../lib/destination'
 import { isUrl } from '../lib/selectors'
-import { KIND_LABELS, STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
+import { STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
+import { KindIcon } from './KindIcon'
 import { MemoButton } from './MemoButton'
 import { Menu, MoreMenu } from './Menu'
 import { ConfirmDialog } from './Modal'
@@ -14,7 +15,7 @@ const ON_MAC = isMacDevice()
 
 
 /**
- * ソース1行（仕様書 v13 5.2）: 種類ラベル／タイトル／状態。テーマ画面・未所属一覧・検索結果で共通。
+ * ソース1行（仕様書 v13 5.2）: 種類アイコン（v18。それまでは種類ラベル）／タイトル／状態。テーマ画面・未所属一覧・検索結果で共通。
  * タイトルを押したときの動作は行き先の中身で決める（v14 5.2）: URL・アプリのリンクは開く、Mac のパスは Mac ではショートカット経由で開く、それ以外はコピー。
  * 行き先が URL でないときだけ、タイトルの下に行き先を小さく1行で出す。メモの本文は出さず、メモがあればタイトルの右に印を付け、押すとカードで見せる（v15）。
  * 検索結果では、所属トピックを小さなチップで添える（PC はタイトルの横、スマホはタイトルの下の行。v16 11.1）。⋮ メニュー（編集・削除）はどの画面の行にも置く
@@ -57,14 +58,11 @@ export function SourceRow({
     }
   }
 
-  const kindLabel = KIND_LABELS[source.kind]
   const url = isUrl(source.destination)
   const action = destinationAction(source.destination, ON_MAC)
   return (
     <li className="source-row">
-      <span className="kind-chip" title={kindLabel}>
-        {kindLabel}
-      </span>
+      <KindIcon kind={source.kind} />
       <div className="source-body">
         <div className="source-title-line">
           {action.kind === 'url' ? (

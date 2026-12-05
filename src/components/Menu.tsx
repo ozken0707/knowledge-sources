@@ -87,9 +87,26 @@ export function Menu({
   )
 }
 
-/** 行の右端の「⋮」メニュー（縦の3点） */
+/**
+ * 行の右端の「⋮」メニュー（縦の3点）。
+ * 点は文字ではなく図形で描く（v18）。文字の「⋮」は端末のフォントで縦の位置が変わり、行の中央からずれたため。
+ * 大きさは 16px の「⋮」の字形に合わせた（点の直径 1.8px・間隔 4.4px）
+ */
 export function MoreMenu({ label, items }: { label: string; items: MenuItem[] }) {
-  return <Menu trigger={<span aria-hidden="true">⋮</span>} triggerLabel={label} triggerClassName="more-button" items={items} />
+  return (
+    <Menu
+      trigger={
+        <svg className="more-dots" width="6" height="16" viewBox="0 0 6 16" aria-hidden="true" focusable="false">
+          <circle cx="3" cy="3.6" r="0.9" fill="currentColor" />
+          <circle cx="3" cy="8" r="0.9" fill="currentColor" />
+          <circle cx="3" cy="12.4" r="0.9" fill="currentColor" />
+        </svg>
+      }
+      triggerLabel={label}
+      triggerClassName="more-button"
+      items={items}
+    />
+  )
 }
 
 /** 小さな「＋」アイコンだけのボタン（仕様書 v8 5.4 追加ボタン） */

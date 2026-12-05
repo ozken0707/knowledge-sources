@@ -8,7 +8,8 @@ import { ThemeForm } from './ThemeForm'
 /**
  * 左のサイドバー（仕様書 v11 5.5。画面案 D-サイドバー）。
  * - variant 'sidebar': PC 幅（768px 以上）。右上の「«」で閉じる
- * - variant 'drawer': スマホ幅（768px 未満）。☰ から開くドロワー。一番上に「トップ」の行。行を押したら閉じる
+ * - variant 'drawer': スマホ幅（768px 未満）。☰ から開くドロワー。行を押したら閉じる。
+ *   「トップ」の行は置かない（ヘッダーのアイコンとアプリ名でトップへ戻れるため。v18 で削除）
  * 左上にアプリのアイコンだけを出す（名前は出さない。v16 5.5）。データを読み込めていない間は、一覧と追加ボタンを出さない
  */
 export function Sidebar({
@@ -44,18 +45,6 @@ export function Sidebar({
       </div>
       <nav aria-label="テーマ">
         <ul className="sidebar-themes">
-          {drawer && (
-            <li>
-              <a
-                className={`sidebar-theme sidebar-top${route.name === 'top' ? ' current' : ''}`}
-                href={paths.top}
-                aria-current={route.name === 'top' ? 'page' : undefined}
-                onClick={onNavigate}
-              >
-                <span className="sidebar-theme-name">トップ</span>
-              </a>
-            </li>
-          )}
           {ready &&
             sortedThemes(data).map((theme) => {
               const current = theme.id === currentThemeId

@@ -40,7 +40,7 @@ export function SearchPage() {
     setTopicIds([])
   }
 
-  // 選んでいるものの要約（「絞り込み」の横に小さく出す）
+  // 選んでいるものの要約（「絞り込み」の横に小さく出す）。区切りは「/」（v18。それまでは「・」）
   // 並びはチップと同じ（選んだ順ではない）
   const selectedThemeNames = themes.filter((t) => liveThemeIds.includes(t.id)).map((t) => t.name)
   const selectedTopicNames = topicChips.filter((c) => liveTopicIds.includes(c.topic.id)).map((c) => c.topic.name)
@@ -49,7 +49,7 @@ export function SearchPage() {
     selectedTopicNames.length > 0 && `トピック: ${selectedTopicNames.join('、')}`,
   ]
     .filter(Boolean)
-    .join(' ・ ')
+    .join(' / ')
 
   const hasQuery = query.trim() !== ''
 

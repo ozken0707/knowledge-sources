@@ -154,15 +154,17 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
                   ☰
                 </button>
               )}
-              {sidebar && !sidebarOpen && (
+              {/* PC 幅のサイドバーの開閉（v18）。スマホの ☰ と同じ見た目で、開いているときも閉じているときも出す */}
+              {sidebar && (
                 <button
                   type="button"
                   className="header-icon-button sidebar-open"
-                  aria-label="サイドバーを開く"
-                  title="サイドバーを開く"
-                  onClick={() => toggleSidebar(true)}
+                  aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+                  title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+                  aria-expanded={sidebarOpen}
+                  onClick={() => toggleSidebar(!sidebarOpen)}
                 >
-                  »
+                  ☰
                 </button>
               )}
               {/* アプリ名の左に扉のアイコン（26px）。アイコンとアプリ名を押すとトップへ戻る（押せる範囲は 44px 四方以上。v16 5.5） */}

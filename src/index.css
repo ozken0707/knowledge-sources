@@ -103,7 +103,7 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   padding: calc(var(--header-top) + var(--header-pad-y)) 0 var(--header-pad-y); min-width: 0;
 }
 .app-header-start { display: flex; align-items: center; gap: var(--header-gap); min-width: 0; flex-shrink: 0; }
-/* ヘッダー左の「☰」（スマホ幅）と「»」（PC 幅でサイドバーを閉じているとき）。15px・本文の色（v17） */
+/* ヘッダー左の「☰」。スマホ幅はドロワーを開き、PC 幅はサイドバーを開け閉めする（v18。開いていても閉じていても出す）。15px・本文の色（v17） */
 .header-icon-button {
   flex: 0 0 auto; width: 15px; height: 26px; padding: 0; border: 0; border-radius: 4px; background: none;
   color: var(--fg); font-size: 15px; line-height: 1;
@@ -162,10 +162,12 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .menu-item.danger { color: var(--danger); background: none; border-color: transparent; }
 .menu-item.danger:hover { background: var(--bg-soft); }
 .menu-item.current { background: var(--bg-soft); }
-/* ⋮ は 16px。文字の幅だけで、押せる範囲は上の共通の指定で 44px 四方（v17） */
+/* ⋮ は 16px の字形と同じ大きさの図形（v18。文字だと端末のフォントで縦の中央からずれた）。押せる範囲は上の共通の指定で 44px 四方（v17） */
 .more-button {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
   border: 0; background: none; padding: 0; min-width: 0; color: var(--muted); font-size: var(--more-size); line-height: 1.4;
 }
+.more-dots { display: block; }
 
 /* トップ画面: ヘッダー → 絞り込み欄 7px、絞り込み欄 →「＋」15px、「＋」→ 行 4px（v17。スマホは 10／12／4px） */
 .top-page > .filter-field { margin-top: var(--after-header-top); }
@@ -250,12 +252,15 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   border-bottom: 1px solid var(--line);
 }
 .source-row:last-child { border-bottom: 0; }
-/* 種類ラベル: 幅固定・中央寄せ、入りきらなければ省略記号（5.4） */
-.kind-chip {
-  flex: 0 0 58px; width: 58px; padding: 0 2px; text-align: center; font-size: 12px; line-height: 20px;
-  color: var(--muted); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 5px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/*
+ * 種類アイコン（v18。それまでは文字の種類ラベル）: 24px の枠・#787774。Notion・Obsidian の公式マークは 20px を枠の中央に。
+ * 枠の幅を全種類で固定して、タイトルの開始位置を全行でそろえる。アイコン → タイトル 16px（Figma D-種類アイコン-改善案（Claude）の一覧）
+ */
+.kind-icon {
+  flex: 0 0 24px; width: 24px; height: 24px; margin-right: calc(16px - var(--row-gap));
+  display: inline-flex; align-items: center; justify-content: center; color: var(--muted);
 }
+.kind-icon svg { display: block; }
 .source-body { flex: 1; min-width: 0; }
 .source-title {
   font-size: 16px; font-weight: 500; color: var(--fg); overflow-wrap: anywhere; line-height: 1.5;
@@ -514,7 +519,7 @@ a.source-title.as-text { cursor: pointer; }
 @media (min-width: 768px) {
   .sidebar.drawer, .drawer-scrim, .drawer-open { display: none; }
 }
-/* スマホ幅（768px 未満）: PC のサイドバーと「»」は出さず、「☰」とドロワーを使う */
+/* スマホ幅（768px 未満）: PC のサイドバーとその開閉の「☰」は出さず、ドロワーの「☰」とドロワーを使う */
 @media (max-width: 767px) {
   .sidebar:not(.drawer), .sidebar-open { display: none; }
   .app.with-sidebar .app-main { padding-left: max(var(--pad-x), env(safe-area-inset-left)); }
@@ -544,7 +549,7 @@ a.source-title.as-text { cursor: pointer; }
   .plus-button { width: 24px; height: 24px; }
   /* テーマ行は PC と同じ高さ 76px・縦線 48px。件数はテーマ名と同じ行の右端 */
   .theme-link { gap: 4px 10px; }
-  .theme-name { font-size: 15px; line-height: 1.5; }
+  .theme-name { font-size: 17px; line-height: 1.5; } /* v18 で 15 → 17px（本人の決定） */
   .counts, .orphan-link { font-size: 11px; }
   .status-dot { width: 6px; height: 6px; }
   .search-group-title { font-size: 14px; }
@@ -553,13 +558,12 @@ a.source-title.as-text { cursor: pointer; }
   .topic-chip { font-size: 11px; }
   .back { font-size: 11px; margin-top: 20px; }
   .empty.not-found { margin-top: 20px; }
-  .theme-title { font-size: 20px; }
+  .theme-title { font-size: 22px; } /* v18 で 20 → 22px（本人の決定）。未所属の題名も同じ 22px（2026-12-05 本人決定） */
   .topic-title { font-size: 14px; }
   .count, .theme-head.plain .count, .status-label, .status-button { font-size: 11px; }
   .search-box input { font-size: 16px; /* iOS で入力時に拡大されないように */ }
   .search-box { max-width: none; }
   .filter-panel { padding: 14px 14px; }
-  .kind-chip { flex-basis: 46px; width: 46px; font-size: 10px; line-height: 18px; }
-  .source-title, .source-title-line { font-size: 13px; }
+  .source-title, .source-title-line { font-size: 15px; } /* v18 で 13 → 15px（本人の決定。テーマ・検索結果・未所属のすべて） */
   .modal { padding: 20px; }
 }
