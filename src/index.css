@@ -331,8 +331,8 @@ a.source-title.as-text { cursor: pointer; }
 }
 /* 案内文は補足の色 #787774（v17。Figma の絞り込み欄・検索窓と同じ） */
 .search-box input::placeholder { color: var(--muted); }
-/* 検索画面の検索窓: ヘッダー → 検索窓 16px、左右の内側は絞り込み欄と同じ 10px（v20。それまでは 12px）、⌕ と文字の間 8px（v17。一覧の絞り込み欄は 6px） */
-.search-page .search-box { margin-top: var(--after-header-search); gap: 8px; }
+/* 検索画面の検索窓: ヘッダー → 検索窓 16px。左右の内側 10px・⌕ と文字の間 6px は絞り込み欄と同じ（v20。それまでは 12px・8px） */
+.search-page .search-box { margin-top: var(--after-header-search); }
 /* 一覧の絞り込み欄（トップ・テーマ画面）。文字 13px */
 .filter-field { margin-top: 12px; }
 .theme-page > .filter-field { margin-top: var(--after-header-theme); }
