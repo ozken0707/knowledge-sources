@@ -15,8 +15,9 @@
   --header-top: 24px; /* 画面の上端からヘッダーの行まで（PC 24px／スマホ 16px） */
   --header-pad-y: 12px; /* ヘッダーの行の上下の内側（アイコン 26px ＋上下 12px で行の高さ 50px） */
   --header-gap: 10px; /* ヘッダーの部品同士（☰／アイコン／アプリ名、検索アイコン／メールアドレス） */
-  --after-header-top: 7px; /* トップ: ヘッダー → 絞り込み欄（スマホ 10px） */
-  --after-header-theme: 14px; /* テーマ: ヘッダー → 絞り込み欄（スマホ 12px） */
+  /* ヘッダー → 最初の枠（絞り込み欄・検索窓）は全画面で PC 14px／スマホ 12px（v21。それまではトップ 7／10px、検索 16px） */
+  --after-header-top: 14px; /* トップ: ヘッダー → 絞り込み欄 */
+  --after-header-theme: 14px; /* テーマ: ヘッダー → 絞り込み欄 */
   --top-plus-gap: 15px; /* トップ: 絞り込み欄 → 「＋」の行（スマホ 12px） */
   --top-orphan-gap: 10px; /* トップ: 最後のテーマ行 → 未所属の行（スマホ 14px） */
   --row-pad-x: 4px; /* テーマ行・ソース行の左右の内側 */
@@ -28,7 +29,7 @@
   --title-bar-h: 82px; /* テーマ: 題名の縦線（スマホ 72px） */
   --title-gap-bottom: 20px; /* テーマ: 題名の帯 → 最初のトピック */
   --topic-bar-h: 22px; /* トピック見出しの縦線（スマホ 17px） */
-  --topic-gap: 8px; /* トピック見出しの縦線・名前・件数・⋮ の間 */
+  --topic-gap: 10px; /* トピック見出しの縦線・名前・件数・⋮ の間（v21 で 8 → 10px。文字の始まりが 14px で全画面そろう） */
   --topic-after: 6px; /* トピック見出し → 最初のソース行（スマホ 4px） */
   --source-pad-y: 9px; /* ソース行の上下（スマホ 8px） */
   --input-pad-x: 10px; /* 絞り込み欄・検索窓の左右の内側 */
@@ -39,7 +40,7 @@
   --modal-pad: 24px 40px 32px; /* フォーム・確認の枠の内側（上・左右・下） */
   --menu-pad: 6px; /* 小さな選択メニューの枠の内側 */
   --menu-item-pad: 8px; /* 小さな選択メニューの項目の内側 */
-  --after-header-search: 16px; /* 検索: ヘッダー → 検索窓 */
+  --after-header-search: 14px; /* 検索: ヘッダー → 検索窓（v21 で 16 → 14px） */
   --orphan-title-top: 36px; /* 未所属: ヘッダー → 題名（スマホ 20px。スマホの画面案は無いので v16 の値のまま） */
   --search-row-pad-y: 7px; /* 検索結果の行の上下（スマホ 10px） */
   /*
@@ -55,6 +56,8 @@
 }
 
 * { box-sizing: border-box; }
+/* スクロールバーの有無で中央寄せの列が左右に動かないよう、スクロールバーの場所を常に取っておく（v21。対応していないブラウザでは効かない） */
+html { scrollbar-gutter: stable; }
 body { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -176,10 +179,13 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 /* テーマが1つも無いとき（絞り込み欄なし）は「＋」の行をヘッダーのすぐ下に置く（v17。画面案 D-トップ-空） */
 .top-page > .plus-row:first-child { margin-top: 0; }
 .theme-list { list-style: none; margin: 0; padding: 0; }
-/* テーマ行は高さ 76px ＋区切り線 1px、左右の内側 4px、部品同士 10px（v17。最後の行は区切り線なしで 76px） */
+/*
+ * テーマ行は高さ 76px ＋区切り線 1px、部品同士 10px（v17。最後の行は区切り線なしで 76px）。
+ * 左の内側は 0（v21。縦線をコンテンツ左端 0px、テーマ名を 14px にして、テーマ画面・検索画面の見出しとそろえる）、右の内側 4px
+ */
 .theme-row {
   display: flex; align-items: center; gap: var(--row-gap); min-height: calc(var(--theme-row-h) + 1px);
-  padding: 0 var(--row-pad-x); border-bottom: 1px solid var(--line);
+  padding: 0 var(--row-pad-x) 0 0; border-bottom: 1px solid var(--line);
 }
 .theme-row:last-child { border-bottom: 0; min-height: var(--theme-row-h); }
 /* テーマ色の縦線は 48px で行の中央。太さ 4px・両端は丸く（v16 5.4）。縦線 → テーマ名 10px */
@@ -194,7 +200,7 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .theme-link:hover { text-decoration: none; }
 .theme-link:hover .theme-name { color: var(--heading); }
 .theme-name { font-size: 24px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
-/* 件数はテーマ名と同じ行の右端（2行にしない）。PC 15px／スマホ 11px */
+/* 件数はテーマ名と同じ行の右端。PC 15px で「トピック n件 ・ ソース n件」の1行、スマホ 11px は2行（v21。下のスマホの指定） */
 .counts { color: var(--muted); font-size: 15px; white-space: nowrap; }
 .orphan-link { display: inline-block; margin-top: var(--top-orphan-gap); font-size: 15px; color: var(--muted); }
 
@@ -233,7 +239,7 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .theme-head.plain .theme-title { padding: 0; min-height: 0; display: block; }
 .theme-head.plain .theme-title::before { content: none; }
 .topic-section { margin-top: 24px; }
-/* トピック見出し: 縦線・名前・件数・⋮ の間 8px、見出し → 最初の行 6px（スマホ 4px。v17） */
+/* トピック見出し: 縦線・名前・件数・⋮ の間 10px（v21。それまでは 8px）、見出し → 最初の行 6px（スマホ 4px。v17） */
 .topic-head { display: flex; align-items: center; gap: var(--topic-gap); padding-bottom: var(--topic-after); }
 .topic-title {
   position: relative; margin: 0; min-width: 0; font-size: 18px; font-weight: 700; color: var(--heading); line-height: 1.35;
@@ -373,8 +379,8 @@ a.source-title.as-text { cursor: pointer; }
 .search-group-title::before {
   content: ''; position: absolute; left: 0; top: calc((1.4em - 22px) / 2); height: 22px; width: 4px; border-radius: 2px; background: var(--theme-color);
 }
-/* 検索結果の行: 左はテーマ画面のソース行と同じ 4px（v20。PC・スマホとも。それまでは PC 14px／スマホ 0）、上下 7px（スマホ 10px）、右の内側なし */
-.search-group .source-row { padding: var(--search-row-pad-y) 0 var(--search-row-pad-y) var(--row-pad-x); }
+/* 検索結果の行: 左右はテーマ画面のソース行と同じ 4px（左は v20、右は v21。それまでは右 0 で ⋮ が 4px 右に寄っていた）、上下 7px（スマホ 10px） */
+.search-group .source-row { padding: var(--search-row-pad-y) var(--row-pad-x); }
 
 /* 削除の取り消しの知らせ（v14 5.6。画面案 D-削除取り消し）。画面下部に5秒 */
 .undo-toast {
@@ -531,8 +537,9 @@ a.source-title.as-text { cursor: pointer; }
   :root {
     --pad-x: 24px;
     --header-top: 16px;
-    --after-header-top: 10px;
+    --after-header-top: 12px;
     --after-header-theme: 12px;
+    --after-header-search: 12px;
     --top-plus-gap: 12px;
     --top-orphan-gap: 14px;
     --title-gap-top: 6px;
@@ -551,6 +558,9 @@ a.source-title.as-text { cursor: pointer; }
   .theme-link { gap: 4px 10px; }
   .theme-name { font-size: 17px; line-height: 1.5; } /* v18 で 15 → 17px（本人の決定） */
   .counts, .orphan-link { font-size: 11px; }
+  /* 件数は「トピック n件」「ソース n件」の2行・右寄せ、区切りの「・」なし（v21。2026-12-05 本人決定。画面案 D-トップ-SP） */
+  .counts { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.45; }
+  .counts-sep { display: none; }
   .status-dot { width: 6px; height: 6px; }
   .search-group-title { font-size: 14px; }
   /* 検索結果のトピックのチップは、スマホではタイトルの下の行 */

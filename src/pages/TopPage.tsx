@@ -54,8 +54,11 @@ export function TopPage() {
               <li key={theme.id} className="theme-row">
                 <a className="theme-link" href={paths.theme(theme.id)} style={{ ['--bar-color' as string]: theme.color }}>
                   <span className="theme-name">{theme.name}</span>
+                  {/* PC は1行、スマホは2行（区切りの「・」はスマホでは出さない。v21） */}
                   <span className="counts">
-                    トピック {c.topics}件 ・ ソース {c.sources}件
+                    <span>トピック {c.topics}件</span>
+                    <span className="counts-sep"> ・ </span>
+                    <span>ソース {c.sources}件</span>
                   </span>
                 </a>
                 <MoreMenu
