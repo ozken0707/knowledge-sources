@@ -134,14 +134,16 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 
 /* メニュー（⋮・＋・アカウント・状態） */
 .menu { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+/*
+ * 置き場所は画面の座標で JS が決める（v19 5.7。src/lib/popupPosition.ts）。画面の中に収め、横は端から 12px 以上、
+ * 下に入らなければボタンの上に出す。画面より大きいときは縮めて中をスクロール
+ */
 .menu-list {
   /* 枠の内側 6px、角丸 8px、影 0 4px 12px 10%（v17。画面案 D-テーマ-追加メニュー） */
-  position: absolute; top: calc(100% + 4px); z-index: 5; list-style: none; margin: 0; padding: var(--menu-pad);
+  position: fixed; z-index: 15; overflow: auto; list-style: none; margin: 0; padding: var(--menu-pad);
   min-width: 140px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
-.menu-list.align-right { right: 0; }
-.menu-list.align-left { left: 0; }
 .menu-item {
   /* 項目の内側 8px・角丸 6px・文字 13px（v17） */
   display: block; width: 100%; text-align: left; white-space: nowrap; border: 0; border-radius: 6px;
@@ -279,7 +281,7 @@ a.source-title.as-text { cursor: pointer; }
 .memo-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* メモのカード（画面案 D-メモポップアップ）: 幅 320px 目安、白地、枠 #E9E9E7、角丸 8px、内側 14px／16px */
 .memo-card {
-  position: fixed; z-index: 15; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  position: fixed; z-index: 15; overflow: auto; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); text-align: left; line-height: 1.6;
 }
 .memo-card p { margin: 0; overflow-wrap: anywhere; }
@@ -559,7 +561,7 @@ a.source-title.as-text { cursor: pointer; }
   .back { font-size: 11px; margin-top: 20px; }
   .empty.not-found { margin-top: 20px; }
   .theme-title { font-size: 22px; } /* v18 で 20 → 22px（本人の決定）。未所属の題名も同じ 22px（2026-12-05 本人決定） */
-  .topic-title { font-size: 14px; }
+  .topic-title { font-size: 16px; } /* v19 で 14 → 16px（2026-12-05 本人決定。PC は 18px のまま） */
   .count, .theme-head.plain .count, .status-label, .status-button { font-size: 11px; }
   .search-box input { font-size: 16px; /* iOS で入力時に拡大されないように */ }
   .search-box { max-width: none; }

@@ -1,6 +1,9 @@
 // 小さな選択メニュー（⋮メニュー、「＋」の追加メニュー、アカウントメニュー、状態のプルダウン）。
-// ボタンを押すと下に開き、外側を押すか Escape で閉じる
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+// ボタンを押すと下に開き、外側を押すか Escape で閉じる。
+// 置き場所は画面（表示領域）の座標で決める（v19 5.7）: 画面の中に必ず収め、横は端から 12px 以上、下に入らなければ上に出す。
+// 画面がスクロールして押したボタンが動いたとき・リサイズしたときは閉じる（位置がずれるため。メモのカードと同じ）
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { anchorMoved, placePopup } from '../lib/popupPosition'
 
 export interface MenuItem {
   label: ReactNode
@@ -27,8 +30,29 @@ export function Menu({
   disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [style, setStyle] = useState<CSSProperties | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const menuId = useId()
+  const anchorAt = useRef<{ left: number; top: number } | null>(null)
+
+  // 開いたら、まず見えない状態で大きさを測ってから置く
+  useLayoutEffect(() => {
+    if (!open || !button.current || !list.current) return
+    const anchor = button.current.getBoundingClientRect()
+    anchorAt.current = { left: anchor.left, top: anchor.top }
+    const p = placePopup({
+      anchor,
+      width: list.current.offsetWidth,
+      height: list.current.offsetHeight,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: window.innerHeight,
+      align,
+      gap: 4,
+    })
+    setStyle({ left: p.left, top: p.top, maxWidth: p.maxWidth, maxHeight: p.maxHeight })
+  }, [open, align])
 
   useEffect(() => {
     if (!open) return
@@ -41,17 +65,29 @@ export function Menu({
       e.stopPropagation()
       setOpen(false)
     }
+    // メニューの中のスクロール（画面より高くて縮めたとき）では閉じない
+    const onScroll = (e: Event) => {
+      if (list.current && e.target instanceof Node && list.current.contains(e.target)) return
+      if (button.current && anchorAt.current && !anchorMoved(anchorAt.current, button.current.getBoundingClientRect())) return
+      setOpen(false)
+    }
+    const onResize = () => setOpen(false)
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
     return () => {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
     }
   }, [open])
 
   return (
     <div className="menu" ref={ref}>
       <button
+        ref={button}
         type="button"
         className={triggerClassName}
         aria-label={triggerLabel}
@@ -59,12 +95,21 @@ export function Menu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setStyle(null)
+          setOpen((v) => !v)
+        }}
       >
         {trigger}
       </button>
       {open && (
-        <ul className={`menu-list align-${align}`} role="menu" id={menuId}>
+        <ul
+          ref={list}
+          className="menu-list"
+          role="menu"
+          id={menuId}
+          style={style ?? { visibility: 'hidden', left: 0, top: 0 }}
+        >
           {items.map((item, i) => (
             <li key={i} role="none">
               <button
