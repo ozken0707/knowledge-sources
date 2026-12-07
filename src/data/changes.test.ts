@@ -3,13 +3,17 @@ import type { DataFile } from '../lib/types'
 import { changedIds } from './changes'
 
 const base: DataFile = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   updatedAt: '2026-12-05T00:00:00Z',
   themes: [{ id: 'th1', name: 'A', color: '#2B5CE6', sortOrder: 0, createdAt: 't0', updatedAt: 't0' }],
   topics: [{ id: 'tp1', themeId: 'th1', name: 'T', sortOrder: 0, createdAt: 't0', updatedAt: 't0' }],
   sources: [
-    { id: 's1', title: 'S1', kind: 'book', destination: 'x', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },
-    { id: 's2', title: 'S2', kind: 'book', destination: 'y', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },
+    { id: 's1', title: 'S1', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },
+    { id: 's2', title: 'S2', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },
+  ],
+  sourceEntrances: [
+    { id: 'e1', sourceId: 's1', name: 'x', destination: 'x', kind: 'book', createdAt: 't0', updatedAt: 't0' },
+    { id: 'e2', sourceId: 's2', name: 'y', destination: 'y', kind: 'book', createdAt: 't0', updatedAt: 't0' },
   ],
   sourceTopics: [{ sourceId: 's1', topicId: 'tp1' }],
 }

@@ -20,6 +20,8 @@ export function Menu({
   items,
   align = 'right',
   disabled = false,
+  listClassName,
+  offsetX = 0,
 }: {
   trigger: ReactNode
   /** 読み上げ用の名前 */
@@ -28,6 +30,10 @@ export function Menu({
   items: MenuItem[]
   align?: 'left' | 'right'
   disabled?: boolean
+  /** 開いたメニューの枠に足すクラス（窓口のポップアップ。v25） */
+  listClassName?: string
+  /** 左そろえのとき、ボタンの左端からずらす量（窓口のポップアップは -12px。Figma で枠の左端がタイトルの 12px 左） */
+  offsetX?: number
 }) {
   const [open, setOpen] = useState(false)
   const [style, setStyle] = useState<CSSProperties | null>(null)
@@ -40,8 +46,9 @@ export function Menu({
   // 開いたら、まず見えない状態で大きさを測ってから置く
   useLayoutEffect(() => {
     if (!open || !button.current || !list.current) return
-    const anchor = button.current.getBoundingClientRect()
-    anchorAt.current = { left: anchor.left, top: anchor.top }
+    const rect = button.current.getBoundingClientRect()
+    anchorAt.current = { left: rect.left, top: rect.top }
+    const anchor = { left: rect.left + offsetX, top: rect.top, right: rect.right, bottom: rect.bottom }
     const p = placePopup({
       anchor,
       width: list.current.offsetWidth,
@@ -52,7 +59,7 @@ export function Menu({
       gap: 4,
     })
     setStyle({ left: p.left, top: p.top, maxWidth: p.maxWidth, maxHeight: p.maxHeight })
-  }, [open, align])
+  }, [open, align, offsetX])
 
   useEffect(() => {
     if (!open) return
@@ -105,7 +112,7 @@ export function Menu({
       {open && (
         <ul
           ref={list}
-          className="menu-list"
+          className={listClassName ? `menu-list ${listClassName}` : 'menu-list'}
           role="menu"
           id={menuId}
           style={style ?? { visibility: 'hidden', left: 0, top: 0 }}

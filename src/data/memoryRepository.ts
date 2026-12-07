@@ -2,7 +2,7 @@
 // OAuth の承認済み生成元が GitHub Pages だけのため、ローカル開発で画面を確かめるときに使う。本番では使わない。
 
 import type { DataFile, SourceStatus } from '../lib/types'
-import { applyOperation, createInitialData, type Operation, type SourceInput } from './operations'
+import { applyOperation, createInitialData, withEntranceIds, type Operation, type SourceInput } from './operations'
 import type { Repository } from './repository'
 
 export function createMemoryRepository(): Repository {
@@ -36,8 +36,8 @@ export function createMemoryRepository(): Repository {
     addTopic: (themeId, name) => run({ type: 'addTopic', id: id(), themeId, name }),
     renameTopic: (topicId, themeId, name) => run({ type: 'renameTopic', id: topicId, themeId, name }),
     deleteTopic: (topicId) => run({ type: 'deleteTopic', id: topicId }),
-    addSource: (input: SourceInput) => run({ type: 'addSource', id: id(), input }),
-    updateSource: (sourceId, input) => run({ type: 'updateSource', id: sourceId, input }),
+    addSource: (input: SourceInput) => run({ type: 'addSource', id: id(), input: withEntranceIds(input, id) }),
+    updateSource: (sourceId, input) => run({ type: 'updateSource', id: sourceId, input: withEntranceIds(input, id) }),
     deleteSource: (sourceId) => run({ type: 'deleteSource', id: sourceId }),
     setSourceStatus: (sourceId, status: SourceStatus) => run({ type: 'setSourceStatus', id: sourceId, status }),
     restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),
@@ -58,19 +58,36 @@ function withSample(initial: DataFile): DataFile {
     { type: 'addTopic', id: 'tp-cnn', themeId: ml, name: '画像認識（CNN）' },
     { type: 'addTopic', id: 'tp-tf', themeId: ml, name: 'Transformer' },
     { type: 'addTopic', id: 'tp-empty', themeId: ml, name: '強化学習' },
-    { type: 'addSource', id: 's1', input: { title: 'ゼロから作る Deep Learning', kind: 'book', destination: '本棚の上段・左から3冊目', memo: '7章が CNN', status: 'using', topicIds: ['tp-cnn'] } },
-    { type: 'addSource', id: 's2', input: { title: 'Attention Is All You Need', kind: 'pdf', destination: 'https://arxiv.org/abs/1706.03762', memo: null, status: 'unused', topicIds: ['tp-tf'] } },
-    { type: 'addSource', id: 's3', input: { title: 'とても長いタイトルのソースが折り返されるかを確かめるための見本の行です', kind: 'folder', destination: '/Users/me/Documents/勉強/機械学習/とても/長い/フォルダの/パス/が/はみ出さないか', memo: 'CNN と Transformer の両方に所属', status: 'done', topicIds: ['tp-cnn', 'tp-tf'] } },
-    { type: 'addSource', id: 's4', input: { title: '講義動画', kind: 'video', destination: 'https://example.com/lecture', memo: null, status: 'unused', topicIds: ['tp-cnn'] } },
-    { type: 'addSource', id: 's5', input: { title: 'Obsidian の勉強ノート', kind: 'obsidian', destination: 'obsidian://open?vault=study', memo: null, status: 'using', topicIds: ['tp-tf'] } },
+    { type: 'addSource', id: 's1', input: { title: 'ゼロから作る Deep Learning', entrances: [{ name: '', kind: 'book', destination: '本棚の上段・左から3冊目' }], memo: '7章が CNN', status: 'using', topicIds: ['tp-cnn'] } },
+    { type: 'addSource', id: 's2', input: { title: 'Attention Is All You Need', entrances: [{ name: '', kind: 'pdf', destination: 'https://arxiv.org/abs/1706.03762' }], memo: null, status: 'unused', topicIds: ['tp-tf'] } },
+    { type: 'addSource', id: 's3', input: { title: 'とても長いタイトルのソースが折り返されるかを確かめるための見本の行です', entrances: [{ name: '', kind: 'folder', destination: '/Users/me/Documents/勉強/機械学習/とても/長い/フォルダの/パス/が/はみ出さないか' }], memo: 'CNN と Transformer の両方に所属', status: 'done', topicIds: ['tp-cnn', 'tp-tf'] } },
+    { type: 'addSource', id: 's4', input: { title: '講義動画', entrances: [{ name: '', kind: 'video', destination: 'https://example.com/lecture' }], memo: null, status: 'unused', topicIds: ['tp-cnn'] } },
+    { type: 'addSource', id: 's5', input: { title: 'Obsidian の勉強ノート', entrances: [{ name: '', kind: 'obsidian', destination: 'obsidian://open?vault=study' }], memo: null, status: 'using', topicIds: ['tp-tf'] } },
     { type: 'addTopic', id: 'tp-tmp', themeId: ml, name: '仮' },
-    { type: 'addSource', id: 's6', input: { title: 'あとで整理する記事', kind: 'site', destination: 'https://example.com/later', memo: null, status: 'unused', topicIds: ['tp-tmp'] } },
+    { type: 'addSource', id: 's6', input: { title: 'あとで整理する記事', entrances: [{ name: '', kind: 'site', destination: 'https://example.com/later' }], memo: null, status: 'unused', topicIds: ['tp-tmp'] } },
+    { type: 'addTopic', id: 'tp-tmp2', themeId: ml, name: '仮2' },
     { type: 'deleteTopic', id: 'tp-tmp' }, // 未所属のソースの見本
     // 2つのテーマにまたがるソースの見本（検索結果では両方のテーマに1回ずつ出る）
     { type: 'addTopic', id: 'tp-la', themeId: math, name: '線形代数' },
     { type: 'addTopic', id: 'tp-stat', themeId: math, name: '確率・統計' },
-    { type: 'addSource', id: 's7', input: { title: '統計のための線形代数メモ', kind: 'pdf', destination: 'Google ドライブ／数学／線形代数.pdf', memo: '固有値の章だけ', status: 'done', topicIds: ['tp-la', 'tp-stat'] } },
-    { type: 'addSource', id: 's8', input: { title: 'パターン認識と機械学習', kind: 'book', destination: '本棚・右の段', memo: null, status: 'using', topicIds: ['tp-cnn', 'tp-stat'] } },
+    { type: 'addSource', id: 's7', input: { title: '統計のための線形代数メモ', entrances: [{ name: '', kind: 'pdf', destination: 'Google ドライブ／数学／線形代数.pdf' }], memo: '固有値の章だけ', status: 'done', topicIds: ['tp-la', 'tp-stat'] } },
+    // 窓口が2つ以上のソースの見本（v25。Figma「複数窓口-テーマ画面-ポップアップ-PC」）
+    { type: 'addSource', id: 's9', input: { title: 'CNN の講義まわり', memo: '第3回まで', status: 'using', topicIds: ['tp-cnn'], entrances: [
+      { name: 'LMS', kind: 'site', destination: 'https://lms.example.ac.jp/course/123' },
+      { name: 'シラバス', kind: 'site', destination: 'https://syllabus.example.ac.jp/cnn' },
+      { name: '資料フォルダ', kind: 'folder', destination: 'https://drive.google.com/drive/folders/sample' },
+      { name: '講義ノート', kind: 'obsidian', destination: 'obsidian://open?vault=study&file=cnn' },
+      { name: '教科書の置き場所', kind: 'book', destination: '本棚の上段' },
+    ] } },
+    { type: 'addSource', id: 's10', input: { title: 'あとで整理する講義の窓口', memo: null, status: 'unused', topicIds: ['tp-tmp2'], entrances: [
+      { name: 'LMS', kind: 'site', destination: 'https://lms.example.ac.jp/course/999' },
+      { name: 'PDF', kind: 'pdf', destination: 'https://example.com/slides.pdf' },
+    ] } },
+    { type: 'addSource', id: 's8', input: { title: 'パターン認識と機械学習', entrances: [{ name: '', kind: 'book', destination: '本棚・右の段' }], memo: null, status: 'using', topicIds: ['tp-cnn', 'tp-stat'] } },
+    { type: 'deleteTopic', id: 'tp-tmp2' }, // 未所属の、窓口が2つ以上のソースの見本
   ]
-  return ops.reduce((acc, op, i) => applyOperation(acc, op, t(i)), d)
+  let n = 0
+  const withIds = (op: Operation): Operation =>
+    op.type === 'addSource' ? { ...op, input: withEntranceIds(op.input, () => `${op.id}-e${++n}`) } : op
+  return ops.map(withIds).reduce((acc, op, i) => applyOperation(acc, op, t(i)), d)
 }

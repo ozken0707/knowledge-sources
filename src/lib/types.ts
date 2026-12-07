@@ -1,7 +1,8 @@
 // データ形式（仕様書 4章）。各配列は将来の Supabase テーブルと1対1で対応する（9章）
 
 // v2: テーマに color を追加（仕様書 v8 4.1）。v1 のファイルは読み込み時に変換して保存する
-export const SCHEMA_VERSION = 2
+// v3: 複数窓口（仕様書 v25 4.1・13章）。sources から destination・kind を外し、sourceEntrances に移した
+export const SCHEMA_VERSION = 3
 
 export const SOURCE_KINDS = ['book', 'site', 'pdf', 'video', 'folder', 'notion', 'obsidian', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
@@ -74,10 +75,23 @@ export interface Topic {
 export interface Source {
   id: string
   title: string
-  kind: SourceKind
-  destination: string
   memo: string | null
   status: SourceStatus
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * ソースの窓口（v3。仕様書 v25 13.1）。1つのソースに1つ以上。行き先と種類は窓口ごとに持つ。
+ * 並び順の項目は持たない（フォームでは作った順＝配列の順、ポップアップでは名前の辞書順）。
+ * 名前は同じソースの中で重複しない
+ */
+export interface SourceEntrance {
+  id: string
+  sourceId: string
+  name: string
+  destination: string
+  kind: SourceKind
   createdAt: string
   updatedAt: string
 }
@@ -93,6 +107,7 @@ export interface DataFile {
   themes: Theme[]
   topics: Topic[]
   sources: Source[]
+  sourceEntrances: SourceEntrance[]
   sourceTopics: SourceTopic[]
 }
 

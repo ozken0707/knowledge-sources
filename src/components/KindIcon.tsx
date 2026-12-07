@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { KIND_LABELS, type SourceKind } from '../lib/types'
 
 /**
@@ -8,14 +8,37 @@ import { KIND_LABELS, type SourceKind } from '../lib/types'
  * - その他: 点線の枠 18px（角丸 4px・線 1.5px）。Figma「D-種類アイコン-公式マーク版」（node 2163:2）
  * 色は文字色（.kind-icon で #787774）。種類名はツールチップ（title）と読み上げ用の名前（aria-label）で出す
  */
-export function KindIcon({ kind }: { kind: SourceKind }) {
+export function KindIcon({ kind, size = 24, decorative = false }: { kind: SourceKind; size?: number; decorative?: boolean }) {
   const label = KIND_LABELS[kind]
+  const a11y = decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label, title: label }
   return (
-    <span className="kind-icon" role="img" aria-label={label} title={label}>
-      {ICONS[kind]}
+    <span className="kind-icon" style={size === 24 ? undefined : { width: size, height: size, flexBasis: size }} {...a11y}>
+      <IconSize.Provider value={size}>{ICONS[kind]}</IconSize.Provider>
     </span>
   )
 }
+
+/**
+ * 窓口が2つ以上のソースの頭に置く複数窓口アイコン（v25 13.3。同梱の icon-multi-entrance.svg＝案D1 のまま）。
+ * 色は currentColor で、種類アイコンと同じく #787774（.kind-icon）
+ */
+export function MultiEntranceIcon() {
+  return (
+    <span className="kind-icon" role="img" aria-label="窓口が複数" title="窓口が複数">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19.5 20.5V8A5 5 0 0 0 10.85 4.59" />
+          <path d="M3.5 20.5V11.5a5 5 0 0 1 10 0V20.5" />
+          <path d="M2 20.5h20" />
+        </g>
+        <circle cx="10.8" cy="15.5" r="0.9" fill="currentColor" />
+      </svg>
+    </span>
+  )
+}
+
+/** 表示する大きさ（一覧は 24px、窓口のポップアップは PC 18px／スマホ 20px。v25）。線の図形は枠ごと、公式マークは 20/24 の比で縮める */
+const IconSize = createContext(24)
 
 // Figma の各グループ（24px の枠の中の位置）をそのまま translate で置いた。座標は Figma の書き出しのまま
 const line = {
@@ -27,8 +50,9 @@ const line = {
 } as const
 
 function Line({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  const size = useContext(IconSize)
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <g transform={`translate(${x} ${y})`} {...line}>
         {children}
       </g>
@@ -37,8 +61,9 @@ function Line({ x, y, children }: { x: number; y: number; children: ReactNode })
 }
 
 function Mark({ d }: { d: string }) {
+  const mark = (useContext(IconSize) * 20) / 24
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg width={mark} height={mark} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={d} fill="currentColor" />
     </svg>
   )
@@ -89,9 +114,14 @@ const ICONS: Record<SourceKind, ReactNode> = {
   notion: <Mark d={NOTION_D} />,
   obsidian: <Mark d={OBSIDIAN_D} />,
   // その他: 点線の枠（外形 18px・角丸 4px・線 1.5px）。線の中心で描くので 0.75px 内側
-  other: (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  other: <OtherIcon />,
+}
+
+function OtherIcon() {
+  const size = useContext(IconSize)
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="3.25" {...line} strokeLinecap="butt" strokeDasharray="2.5 2.5" />
     </svg>
-  ),
+  )
 }

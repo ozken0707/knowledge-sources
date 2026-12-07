@@ -316,6 +316,31 @@ a.source-title.as-text { cursor: pointer; }
   padding: 2px 8px; border-radius: 4px; background: var(--bg-soft); font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--muted);
   overflow-wrap: anywhere;
 }
+/*
+ * 窓口が2つ以上のソース（v25 13.3。Figma「複数窓口-テーマ画面-PC／SP」）: タイトル＋「▾」がボタン。
+ * タイトル → ▾ 4px（12px・#787774）、▾ → メモの印 6px（印の margin-left）。見た目はほかの行のタイトルと同じ
+ */
+.source-title-line .menu { display: inline; }
+.entrance-button {
+  display: inline; position: relative; padding: 0; border: 0; background: none; text-align: left;
+  font: inherit; line-height: inherit; color: inherit; cursor: pointer;
+}
+.entrance-button:hover .source-title { text-decoration: underline; }
+.entrance-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.entrance-caret { margin-left: 4px; font-size: 12px; font-weight: 400; display: inline-block; text-decoration: none; }
+.nowrap { white-space: nowrap; }
+/*
+ * 窓口のポップアップ（v25 13.4。Figma「複数窓口-テーマ画面-ポップアップ-PC／SP」）: 幅 200px 以上・角丸 8px・影 0 4px 16px 8%。
+ * 項目は 種類アイコン（PC 18px／スマホ 20px）→ 10px → 窓口名（PC 14px／スマホ 15px）、高さ PC 34px／スマホ 44px。
+ * 窓口が多いときは最大の高さ（PC 8件分）で止め、中でスクロール
+ */
+.menu-list.entrance-list {
+  min-width: 200px; max-height: 282px; padding: 5px 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.entrance-list .menu-item { padding: 8px; font-size: 14px; line-height: 18px; }
+.entrance-item { display: flex; align-items: center; gap: 10px; }
+.entrance-item .kind-icon { margin-right: 0; }
+.entrance-name { overflow: hidden; text-overflow: ellipsis; }
 /* 状態 → ⋮ は 10px（v17） */
 .source-side { flex: 0 0 auto; display: flex; align-items: center; gap: var(--row-gap); }
 .status-button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font-size: 13px; }
@@ -447,9 +472,33 @@ a.source-title.as-text { cursor: pointer; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; } /* 選択肢同士 8px（v17） */
 /* 「GoogleDriveから選ぶ」は行き先の欄のすぐ下（v14。画面案 D-ソース追加） */
 /* 行き先の欄 → ボタン 6px。ボタンは内側 8px 12px・角丸 8px・文字 12px Medium（v17） */
-.drive-pick { margin-top: -10px; align-items: flex-start; }
 .drive-pick-button { padding: 8px 12px; font-size: 12px; font-weight: 500; color: var(--accent); border-radius: 8px; }
 .field-error-after { margin: -10px 0 16px; }
+/*
+ * 窓口（v25 13.5。Figma「複数窓口-フォーム-窓口1つ／2つ以上」）。
+ * 行き先の欄 → 「GoogleDriveから選ぶ」 8px。「＋ 窓口を追加」は文字だけ（13px・Medium・藍）。
+ * 2つ以上: 見出し「窓口」→ 枠 10px、枠同士 10px、枠は 枠線 #E9E9E7・角丸 8px・内側 12px、枠の中の欄同士 10px。
+ * 名前の欄の右に「×」（20px）を縦の中央に、欄との間 8px
+ */
+.field:has(> .drive-pick-button) { gap: 8px; }
+.field > .field { margin: 0; }
+.drive-pick-button { align-self: flex-start; }
+.add-entrance {
+  align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 500;
+}
+.add-entrance:hover { text-decoration: underline; }
+.field.entrances { gap: 10px; }
+.entrance-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.entrance-box .field { margin: 0; }
+.entrance-name-row { display: flex; align-items: center; gap: 8px; }
+.entrance-name-row > .field { flex: 1; }
+.entrance-remove {
+  position: relative; flex: 0 0 20px; width: 20px; height: 20px; padding: 0; border: 0; background: none;
+  color: var(--muted); display: inline-flex; align-items: center; justify-content: center; border-radius: 4px;
+}
+.entrance-remove::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.entrance-remove:hover { background: var(--bg-soft); }
+.entrance-remove svg { display: block; }
 /* 状態欄: ほかの入力欄と同じ枠（白地・枠 #E9E9E7・角丸 8・高さ 37。v16 5.4） */
 .status-field { display: flex; }
 .status-field .menu { width: 100%; }
@@ -592,6 +641,7 @@ a.source-title.as-text { cursor: pointer; }
   .filter-panel { padding: 14px 14px; }
   .source-title, .source-title-line { font-size: 15px; } /* v18 で 13 → 15px（本人の決定。テーマ・検索結果・未所属のすべて） */
   .modal { padding: 20px; }
+  .entrance-list .menu-item { padding: 12px 8px; font-size: 15px; }
 }
 
 /* ===== アニメーション（v22 5.8）。時間と動き方は :root の変数。動かすのは不透明度・transform・色だけ ===== */

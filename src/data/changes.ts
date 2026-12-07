@@ -3,7 +3,7 @@ import type { DataFile } from '../lib/types'
 
 /**
  * 追加された・更新日時が変わったテーマ・トピック・ソースの id。
- * 所属（sourceTopics）が増えたソースも含める（取り消しでトピックごと戻ったときなど、行が新しく出るため）。
+ * 窓口が追加・変更・削除されたソース（v25）と、所属（sourceTopics）が増えたソースも含める（取り消しでトピックごと戻ったときなど、行が新しく出るため）。
  * 削除されたものは含めない（行が無いので光らせない）
  */
 export function changedIds(prev: DataFile | null, next: DataFile): string[] {
@@ -16,6 +16,13 @@ export function changedIds(prev: DataFile | null, next: DataFile): string[] {
   diff(prev.themes, next.themes)
   diff(prev.topics, next.topics)
   diff(prev.sources, next.sources)
+  // 窓口の追加・変更・削除は、そのソースの行を光らせる（v25 13.5）
+  const entrances = (d: DataFile) => new Map(d.sourceEntrances.map((e) => [e.id, `${e.sourceId}\n${e.updatedAt}`]))
+  const before = entrances(prev)
+  const after = entrances(next)
+  for (const e of next.sourceEntrances) if (before.get(e.id) !== after.get(e.id)) ids.add(e.sourceId)
+  const alive = new Set(next.sources.map((s) => s.id))
+  for (const e of prev.sourceEntrances) if (!after.has(e.id) && alive.has(e.sourceId)) ids.add(e.sourceId)
   const links = new Set(prev.sourceTopics.map((l) => `${l.sourceId}\n${l.topicId}`))
   for (const l of next.sourceTopics) if (!links.has(`${l.sourceId}\n${l.topicId}`)) ids.add(l.sourceId)
   return [...ids]

@@ -7,9 +7,11 @@ import { sortedThemes } from './selectors'
 let n = 0
 const newId = () => `id-${++n}`
 const T = (i: number) => new Date(Date.UTC(2026, 11, 4, 0, 0, i)).toISOString()
-const src = (title: string, topicIds: string[], extra: Partial<SourceInput> = {}): SourceInput => ({
-  title, kind: 'book', destination: 'https://example.com/', memo: null, status: 'unused', topicIds, ...extra,
-})
+let e = 0
+const src = (title: string, topicIds: string[], extra: Partial<SourceInput> & { destination?: string } = {}): SourceInput => {
+  const { destination = 'https://example.com/', ...rest } = extra
+  return { title, memo: null, status: 'unused', topicIds, entrances: [{ id: `e${++e}`, name: '', kind: 'book', destination }], ...rest }
+}
 
 function fixture() {
   const init = createInitialData(T(0), newId)
@@ -34,13 +36,19 @@ const none = { themeIds: [], topicIds: [] }
 const ids = (r: ReturnType<typeof searchSources>) => r.groups.map((g) => [g.theme.name, g.hits.map((h) => h.source.id)])
 
 describe('検索画面（11.1・11.2）', () => {
-  it('タイトル・メモ・行き先・テーマ名・トピック名のそれぞれに当たる', () => {
+  it('タイトル・メモ・テーマ名・トピック名のそれぞれに当たる', () => {
     const { d } = fixture()
     expect(ids(searchSources(d, '基礎', none))).toEqual([['機械学習・深層学習', ['a']]])
     expect(ids(searchSources(d, 'アニメーション', none))).toEqual([['機械学習・深層学習', ['b']]])
-    expect(ids(searchSources(d, '右の段', none))).toEqual([['機械学習・深層学習', ['c']], ['数学', ['c']]])
     expect(ids(searchSources(d, '数学', none))).toEqual([['数学', ['d', 'c']]])
     expect(ids(searchSources(d, '最適化', none))).toEqual([['機械学習・深層学習', ['b', 'c']]])
+  })
+
+  it('行き先には当たらない（v25 13.6。窓口の名前にも当てない）', () => {
+    const { d } = fixture()
+    expect(searchSources(d, '右の段', none).count).toBe(0) // 「行列の本」の行き先「本棚・右の段」
+    expect(searchSources(d, 'example.com', none).count).toBe(0) // ほかのソースの行き先
+    expect(ids(searchSources(d, '行列', none))).toEqual([['機械学習・深層学習', ['c']], ['数学', ['c']]]) // タイトルには当たる
   })
 
   it('テーマごとにまとめ、1つのテーマの中では同じソースは1回だけ。トピックは複数並ぶ。件数は重複を数えない', () => {

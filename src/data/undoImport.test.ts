@@ -3,12 +3,16 @@ import { decideAfterConflict } from './conflict'
 import { applyOperation, createInitialData, OperationError, snapshotForDelete, type Operation } from './operations'
 import { parseDataFile, validateDataFile } from './validate'
 import type { DataFile } from '../lib/types'
+import { toV1 } from './legacyFiles.testutil'
 
 let n = 0
 const newId = () => `id-${++n}`
 const T = (i: number) => new Date(Date.UTC(2026, 11, 4, 1, 0, i)).toISOString()
 const apply = (d: DataFile, ...ops: Operation[]) => ops.reduce((acc, op, i) => applyOperation(acc, op, T(i + 1)), d)
-const src = (title: string, topicIds: string[]) => ({ title, kind: 'book' as const, destination: '本棚', memo: 'm', status: 'using' as const, topicIds })
+const src = (title: string, topicIds: string[]) => ({
+  title, memo: 'm', status: 'using' as const, topicIds,
+  entrances: [{ id: `e-${title}`, name: '', kind: 'book' as const, destination: '本棚' }],
+})
 
 function base() {
   const init = createInitialData(T(0), newId)
@@ -44,6 +48,7 @@ describe('削除の取り消し（v14 5.6）', () => {
         themes: [...x.themes].sort((a, b) => a.id.localeCompare(b.id)),
         topics: [...x.topics].sort((a, b) => a.id.localeCompare(b.id)),
         sources: [...x.sources].sort((a, b) => a.id.localeCompare(b.id)),
+        sourceEntrances: [...x.sourceEntrances].sort((a, b) => a.id.localeCompare(b.id)),
         sourceTopics: [...x.sourceTopics].sort((a, b) => (a.sourceId + a.topicId).localeCompare(b.sourceId + b.topicId)),
       })
       expect(sort(restored)).toEqual(sort(d))
@@ -81,18 +86,18 @@ describe('削除の取り消し（v14 5.6）', () => {
 })
 
 describe('データの読み込み（v14 6章 11）', () => {
-  it('丸ごと置き換える。v1 のファイルは v2 に変換したものを取り込む', () => {
+  it('丸ごと置き換える。v1 のファイルは最新（v3）に変換したものを取り込む', () => {
     const { d } = base()
     const other = createInitialData(T(50), newId)
     const replaced = applyOperation(d, { type: 'replaceAll', data: other }, T(51))
     expect(body(replaced)).toEqual(body(other))
     expect(replaced.updatedAt).toBe(T(51))
 
-    const v1 = { ...other, schemaVersion: 1, themes: other.themes.map(({ color: _c, ...t }) => t) }
+    const v1 = toV1(other)
     const parsed = parseDataFile(JSON.stringify(v1))
     expect(parsed.ok && parsed.migrated).toBe(true)
     if (!parsed.ok) return
-    expect(parsed.data.schemaVersion).toBe(2)
+    expect(parsed.data.schemaVersion).toBe(3)
     expect(parsed.data.themes.every((t) => t.color)).toBe(true)
   })
 

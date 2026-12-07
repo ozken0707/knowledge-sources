@@ -82,3 +82,32 @@ export function kindOfDriveItem(mimeType: string, url: string): SourceKind {
   if (mimeType.startsWith('video/')) return 'video'
   return inferKind(url) ?? 'site'
 }
+
+/** 窓口名の初期値で、行き先の文字列をそのまま使うときの上限（これより長ければ省略記号「…」で切る） */
+export const ENTRANCE_NAME_MAX = 30
+
+/**
+ * 窓口名の初期値を行き先から作る（仕様書 v25 13.2）。
+ * drive.google.com → Drive／notion.so・notion:// → Notion／youtube.com → YouTube／obsidian:// → Obsidian／
+ * その他の URL → ドメイン名（先頭の www. は外す）／Mac のパス → 最後のフォルダ名・ファイル名／
+ * それ以外の文字列 → その文字列そのもの（長ければ省略記号）
+ */
+export function defaultEntranceName(destination: string): string {
+  const d = destination.trim()
+  if (!d) return ''
+  if (/^obsidian:\/\//i.test(d)) return 'Obsidian'
+  if (/^notion:\/\//i.test(d)) return 'Notion'
+  if (HTTP.test(d) || APP_SCHEME.test(d)) {
+    const host = hostOf(d)
+    if (hostIs(host, 'drive.google.com')) return 'Drive'
+    if (hostIs(host, 'notion.so')) return 'Notion'
+    if (hostIs(host, 'youtube.com')) return 'YouTube'
+    if (host) return host.replace(/^www\./, '')
+  }
+  if (d.startsWith('/')) {
+    const last = d.replace(/\/+$/, '').split('/').pop()
+    if (last) return last
+  }
+  const chars = [...d]
+  return chars.length > ENTRANCE_NAME_MAX ? `${chars.slice(0, ENTRANCE_NAME_MAX - 1).join('')}…` : d
+}

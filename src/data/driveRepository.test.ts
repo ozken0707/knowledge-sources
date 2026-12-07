@@ -1,3 +1,4 @@
+import { toV1 as legacyV1, toV2 as legacyV2 } from './legacyFiles.testutil'
 import { describe, expect, it, vi } from 'vitest'
 import { DriveHttpError, type DriveApi, type DriveFileInfo } from '../lib/googleDrive'
 import type { DataFile } from '../lib/types'
@@ -115,7 +116,7 @@ describe('driveRepository', () => {
     await phone.loadAll()
     await pc.deleteTopic(topicId)
     const err = await phone
-      .addSource({ title: 'x', kind: 'site', destination: 'https://x', memo: null, status: 'unused', topicIds: [topicId] })
+      .addSource({ title: 'x', memo: null, status: 'unused', topicIds: [topicId], entrances: [{ name: '', kind: 'site', destination: 'https://x' }] })
       .catch((e) => e)
     expect(err).toBeInstanceOf(ConflictError)
     expect((err as ConflictError).keepMine).toBeNull()
@@ -200,22 +201,43 @@ describe('driveRepository', () => {
   })
 
   describe('v1 のファイルの変換（仕様書 v8 4.1）', () => {
-    const toV1 = (d: DataFile) => JSON.stringify({ ...d, schemaVersion: 1, themes: d.themes.map(({ color: _c, ...t }) => t) })
+    const toV1 = (d: DataFile) => JSON.stringify(legacyV1(d))
 
-    it('v1 を開くと v2 へ変換して保存し、テーマに色が付く', async () => {
+    it('v1 を開くと最新（v3）へ変換して保存し、テーマに色が付く', async () => {
       const { drive, pc, fileId } = await setup()
       const f = drive.files.get(fileId)!
       f.content = toV1(JSON.parse(f.content))
       const before = drive.calls.updates
       const d = await pc.loadAll()
-      expect(d.schemaVersion).toBe(2)
+      expect(d.schemaVersion).toBe(3)
       expect(drive.calls.updates).toBe(before + 1)
       const saved = drive.read(fileId)
-      expect(saved.schemaVersion).toBe(2)
+      expect(saved.schemaVersion).toBe(3)
       expect(saved.themes.find((t) => t.name === '数学')?.color).toBe('#4CA257')
       // もう一度開いても変換し直さない
       await pc.loadAll()
       expect(drive.calls.updates).toBe(before + 1)
+    })
+
+    it('v2（今の実データの形）を開くと v3 へ変換して保存し、各ソースは窓口1つになる', async () => {
+      const { drive, pc, phone, fileId, themeId } = await setup()
+      const topicId = (await pc.addTopic(themeId, 'CNN')).topics[0].id
+      await pc.addSource({ title: '本', memo: null, status: 'unused', topicIds: [topicId], entrances: [{ name: '', kind: 'book', destination: '本棚・右の段' }] })
+      await pc.addSource({ title: '動画', memo: 'm', status: 'using', topicIds: [topicId], entrances: [{ name: '', kind: 'video', destination: 'https://www.youtube.com/watch?v=1' }] })
+      const f = drive.files.get(fileId)!
+      f.content = JSON.stringify(legacyV2(JSON.parse(f.content)))
+      expect(JSON.parse(f.content).schemaVersion).toBe(2)
+      const before = drive.calls.updates
+      const d = await phone.loadAll()
+      expect(d.schemaVersion).toBe(3)
+      expect(drive.calls.updates).toBe(before + 1)
+      const saved = drive.read(fileId)
+      expect(saved.schemaVersion).toBe(3)
+      expect(saved.sources.map((s) => Object.keys(s).sort())).toEqual(saved.sources.map(() => ['createdAt', 'id', 'memo', 'status', 'title', 'updatedAt']))
+      expect(saved.sourceEntrances.map((e) => [e.name, e.kind, e.destination])).toEqual([
+        ['本棚・右の段', 'book', '本棚・右の段'],
+        ['YouTube', 'video', 'https://www.youtube.com/watch?v=1'],
+      ])
     })
 
     it('変換の保存が競合したら読み直し、最新がすでに v2 なら変換し直さない', async () => {
@@ -243,7 +265,7 @@ describe('driveRepository', () => {
       expect(drive.read(fileId).themes[0].color).toBe('#DE6A1F')
     })
 
-    it('v1 を開いたままの別端末の操作は、変換後の最新に再適用され v2 のまま保存される', async () => {
+    it('v1 を開いたままの別端末の操作は、変換後の最新に再適用され v3 のまま保存される', async () => {
       const { drive, pc, phone, fileId, themeId } = await setup()
       const f = drive.files.get(fileId)!
       f.content = toV1(JSON.parse(f.content))
@@ -251,7 +273,7 @@ describe('driveRepository', () => {
       await pc.loadAll() // pc が変換して保存
       await phone.addTopic(themeId, 'CNN') // phone は古い基準のまま → 412 → 最新に再適用
       const saved = drive.read(fileId)
-      expect(saved.schemaVersion).toBe(2)
+      expect(saved.schemaVersion).toBe(3)
       expect(saved.topics.map((t) => t.name)).toEqual(['CNN'])
       expect(saved.themes.every((t) => typeof t.color === 'string')).toBe(true)
     })

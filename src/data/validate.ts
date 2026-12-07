@@ -41,6 +41,8 @@ export function validateDataFile(raw: unknown): ValidationResult {
   if ((version as number) < 1) return { ok: false, reason: 'schema', messages: [`schemaVersion ${version} は不正です`] }
   // v1 はテーマに color が無い。v2 は color 必須（パレット8色のいずれか）。v1 は検査のあとで変換する（4.1）
   const hasColor = (version as number) >= 2
+  // v2 まではソースが destination と kind を持つ。v3 は sourceEntrances に持つ（v25 13.1）。v2 は検査のあとで変換する
+  const hasEntrances = (version as number) >= 3
 
   const errors: string[] = []
   const arr = (key: string): unknown[] => {
@@ -57,6 +59,7 @@ export function validateDataFile(raw: unknown): ValidationResult {
   const topics = arr('topics')
   const sources = arr('sources')
   const sourceTopics = arr('sourceTopics')
+  const sourceEntrances = hasEntrances ? arr('sourceEntrances') : []
 
   const timestamps = (x: Record<string, unknown>) => isStr(x.createdAt) && isStr(x.updatedAt)
   themes.forEach((t, i) => {
@@ -73,14 +76,27 @@ export function validateDataFile(raw: unknown): ValidationResult {
         isObj(s) &&
         isNonEmpty(s.id) &&
         isNonEmpty(s.title) &&
-        SOURCE_KINDS.includes(s.kind as never) &&
-        isNonEmpty(s.destination) &&
+        (hasEntrances || (SOURCE_KINDS.includes(s.kind as never) && isNonEmpty(s.destination))) &&
         (s.memo === null || isStr(s.memo)) &&
         SOURCE_STATUSES.includes(s.status as never) &&
         timestamps(s)
       )
     )
       errors.push(`sources[${i}] の形式が不正です`)
+  })
+  sourceEntrances.forEach((e, i) => {
+    if (
+      !(
+        isObj(e) &&
+        isNonEmpty(e.id) &&
+        isNonEmpty(e.sourceId) &&
+        isNonEmpty(e.name) &&
+        isNonEmpty(e.destination) &&
+        SOURCE_KINDS.includes(e.kind as never) &&
+        timestamps(e)
+      )
+    )
+      errors.push(`sourceEntrances[${i}] の形式が不正です`)
   })
   sourceTopics.forEach((st, i) => {
     if (!(isObj(st) && isNonEmpty(st.sourceId) && isNonEmpty(st.topicId))) errors.push(`sourceTopics[${i}] の形式が不正です`)
@@ -102,6 +118,23 @@ export function validateDataFile(raw: unknown): ValidationResult {
   const sourceIds = dupIds('sources', data.sources.map((s) => s.id))
   for (const t of data.topics) {
     if (!themeIds.has(t.themeId)) refErrors.push(`トピック「${t.name}」の所属テーマが存在しません`)
+  }
+  if (hasEntrances) {
+    // 窓口: 存在するソースに属し、どのソースにも1つ以上あり、同じソースの中で名前が重複しない（v25 13.1・13.5）
+    const entrances = data.sourceEntrances ?? []
+    dupIds('sourceEntrances', entrances.map((e) => e.id))
+    const names = new Set<string>()
+    const withEntrance = new Set<string>()
+    for (const e of entrances) {
+      if (!sourceIds.has(e.sourceId)) refErrors.push(`存在しないソースの窓口があります: ${e.id}`)
+      const key = `${e.sourceId}\n${e.name}`
+      if (names.has(key)) refErrors.push(`同じソースに同じ名前の窓口があります: ${e.name}`)
+      names.add(key)
+      withEntrance.add(e.sourceId)
+    }
+    for (const s of data.sources) {
+      if (!withEntrance.has(s.id)) refErrors.push(`ソース「${s.title}」に窓口がありません`)
+    }
   }
   const pairs = new Set<string>()
   for (const st of data.sourceTopics) {

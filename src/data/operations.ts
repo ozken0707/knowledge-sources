@@ -2,18 +2,35 @@
 // 操作はデータとして持つので、競合時は最新ファイルに同じ操作をもう一度当てる（再適用）ことができる。
 // 削除の連鎖（4.2）もここに置き、画面側には書かない（4.4）。
 
-import type { DataFile, Source, SourceKind, SourceStatus, SourceTopic, Theme, Topic } from '../lib/types'
+import type { DataFile, Source, SourceEntrance, SourceKind, SourceStatus, SourceTopic, Theme, Topic } from '../lib/types'
+import { defaultEntranceName } from '../lib/destination'
 import { isThemeColor } from '../lib/themeColors'
 import { validateDataFile } from './validate'
 import { INITIAL_THEME_COLORS, INITIAL_THEME_NAMES, SCHEMA_VERSION, SOURCE_KINDS, SOURCE_STATUSES } from '../lib/types'
 
+/**
+ * 窓口の入力（v25 13.5）。id は既存の窓口なら その id。新しい窓口は保存の前に id を付ける（withEntranceIds）。
+ * 名前が空なら行き先から初期値を作る（窓口が1つの間はフォームに名前の欄が無いため）
+ */
+export interface EntranceInput {
+  id?: string
+  name: string
+  destination: string
+  kind: SourceKind
+}
+
 export interface SourceInput {
   title: string
-  kind: SourceKind
-  destination: string
   memo: string | null
   status: SourceStatus
   topicIds: string[]
+  /** フォームでの並び（作った順）。行き先が空の窓口は保存のときに捨てる。残りが1つ以上必要 */
+  entrances: EntranceInput[]
+}
+
+/** 新しい窓口に id を付ける（操作をデータとして持ち、競合時に同じ id で当て直すため。4.3） */
+export function withEntranceIds(input: SourceInput, newId: () => string): SourceInput {
+  return { ...input, entrances: input.entrances.map((e) => (e.id ? e : { ...e, id: newId() })) }
 }
 
 export type Operation =
@@ -38,6 +55,8 @@ export interface DeletedSnapshot {
   themes: Theme[]
   topics: Topic[]
   sources: Source[]
+  /** ソースと一緒に消える窓口（v25 13.1） */
+  sourceEntrances: SourceEntrance[]
   sourceTopics: SourceTopic[]
 }
 
@@ -55,6 +74,7 @@ export function snapshotForDelete(data: DataFile, target: DeleteTarget): Deleted
       themes: data.themes.filter((t) => t.id === target.id),
       topics,
       sources: [],
+      sourceEntrances: [],
       sourceTopics: data.sourceTopics.filter((st) => ids.has(st.topicId)),
     }
   }
@@ -63,6 +83,7 @@ export function snapshotForDelete(data: DataFile, target: DeleteTarget): Deleted
       themes: [],
       topics: data.topics.filter((t) => t.id === target.id),
       sources: [],
+      sourceEntrances: [],
       sourceTopics: data.sourceTopics.filter((st) => st.topicId === target.id),
     }
   }
@@ -70,6 +91,7 @@ export function snapshotForDelete(data: DataFile, target: DeleteTarget): Deleted
     themes: [],
     topics: [],
     sources: data.sources.filter((s) => s.id === target.id),
+    sourceEntrances: data.sourceEntrances.filter((e) => e.sourceId === target.id),
     sourceTopics: data.sourceTopics.filter((st) => st.sourceId === target.id),
   }
 }
@@ -110,6 +132,7 @@ export function createInitialData(now: string, newId: () => string): DataFile {
     })),
     topics: [],
     sources: [],
+    sourceEntrances: [],
     sourceTopics: [],
   }
 }
@@ -159,14 +182,31 @@ function findSource(data: DataFile, id: string): Source {
   return source
 }
 
-/** ソース入力の検証と整形（仕様書 5.3）。前後の空白を取り、必須の不足は項目つきで返す */
-export function normalizeSourceInput(data: DataFile, input: SourceInput): SourceInput {
+/** 窓口の整形済みの入力（id は必ずある） */
+type NormalizedEntrance = Required<EntranceInput>
+
+/**
+ * ソース入力の検証と整形（仕様書 5.3・v25 13.5）。前後の空白を取り、必須の不足は項目つきで返す。
+ * 窓口: 行き先が空の窓口は捨て、残りが1つ以上必要。名前が空なら行き先から初期値を作る。同じソースの中で名前の重複は禁止
+ */
+export function normalizeSourceInput(data: DataFile, input: SourceInput): SourceInput & { entrances: NormalizedEntrance[] } {
   const title = input.title.trim()
-  const destination = input.destination.trim()
   const memo = input.memo?.trim() ? input.memo.trim() : null
   if (!title) throw new OperationError('タイトルを入力してください', 'title')
-  if (!SOURCE_KINDS.includes(input.kind)) throw new OperationError('種類を選んでください', 'kind')
-  if (!destination) throw new OperationError('行き先を入力してください', 'destination')
+  const entrances: NormalizedEntrance[] = []
+  for (const e of input.entrances) {
+    const destination = e.destination.trim()
+    if (!destination) continue
+    if (!e.id) throw new OperationError('窓口の id がありません')
+    if (!SOURCE_KINDS.includes(e.kind)) throw new OperationError('種類を選んでください', 'kind')
+    const name = e.name.trim() || defaultEntranceName(destination)
+    if (entrances.some((x) => x.name === name)) {
+      throw new OperationError(`「${name}」という名前の窓口がすでにあります`, 'entranceName')
+    }
+    if (entrances.some((x) => x.id === e.id)) throw new OperationError('窓口の id が重複しています')
+    entrances.push({ id: e.id, name, destination, kind: e.kind })
+  }
+  if (entrances.length === 0) throw new OperationError('行き先を入力してください', 'destination')
   if (!SOURCE_STATUSES.includes(input.status)) throw new OperationError('状態を選んでください', 'status')
   const topicIds = [...new Set(input.topicIds)]
   if (topicIds.length === 0) throw new OperationError('所属トピックを1つ以上選んでください', 'topicIds')
@@ -175,7 +215,34 @@ export function normalizeSourceInput(data: DataFile, input: SourceInput): Source
       throw new OperationError('選んだトピックが見つかりません（ほかの端末で削除された可能性があります）', 'topicIds', 'missing')
     }
   }
-  return { ...input, title, destination, memo, topicIds }
+  return { ...input, title, memo, topicIds, entrances }
+}
+
+/**
+ * ソースの窓口を入力どおりに置き換える（v25 13.5）。既存の窓口は id で対応させ、作った日時を保ち、変わったときだけ更新日時を変える。
+ * 並び: 残った既存の窓口は今の並びのまま、新しい窓口は入力の順で後ろに足す（作った順）。入力に無い窓口は消す
+ */
+function replaceEntrances(data: DataFile, sourceId: string, entrances: NormalizedEntrance[], now: string): SourceEntrance[] {
+  const byId = new Map(entrances.map((e) => [e.id, e]))
+  const kept: SourceEntrance[] = []
+  for (const x of data.sourceEntrances) {
+    if (x.sourceId !== sourceId) {
+      kept.push(x)
+      continue
+    }
+    const e = byId.get(x.id)
+    if (!e) continue // 削除された窓口
+    byId.delete(x.id)
+    const same = x.name === e.name && x.destination === e.destination && x.kind === e.kind
+    kept.push(same ? x : { ...x, name: e.name, destination: e.destination, kind: e.kind, updatedAt: now })
+  }
+  for (const e of entrances) {
+    if (!byId.has(e.id)) continue
+    // ほかのソースの窓口と id が重なることは無い（新しい id）。念のため重なったら書き込まない
+    if (data.sourceEntrances.some((x) => x.id === e.id)) throw new OperationError('窓口の id が重複しています')
+    kept.push({ id: e.id, sourceId, name: e.name, destination: e.destination, kind: e.kind, createdAt: now, updatedAt: now })
+  }
+  return kept
 }
 
 /**
@@ -240,17 +307,20 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       return d
     }
     case 'addSource': {
+      if (data.sources.some((s) => s.id === op.id)) throw new OperationError('ソースの id が重複しています')
       const input = normalizeSourceInput(data, op.input)
-      const { topicIds, ...fields } = input
+      const { topicIds, entrances, ...fields } = input
       d.sources = [...data.sources, { id: op.id, ...fields, createdAt: now, updatedAt: now }]
+      d.sourceEntrances = replaceEntrances(data, op.id, entrances, now)
       d.sourceTopics = [...data.sourceTopics, ...topicIds.map((topicId) => ({ sourceId: op.id, topicId }))]
       return d
     }
     case 'updateSource': {
       findSource(data, op.id)
       const input = normalizeSourceInput(data, op.input)
-      const { topicIds, ...fields } = input
+      const { topicIds, entrances, ...fields } = input
       d.sources = data.sources.map((s) => (s.id === op.id ? { ...s, ...fields, updatedAt: now } : s))
+      d.sourceEntrances = replaceEntrances(data, op.id, entrances, now)
       d.sourceTopics = [
         ...data.sourceTopics.filter((st) => st.sourceId !== op.id),
         ...topicIds.map((topicId) => ({ sourceId: op.id, topicId })),
@@ -260,6 +330,8 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
     case 'deleteSource': {
       findSource(data, op.id)
       d.sources = data.sources.filter((s) => s.id !== op.id)
+      // ソースを削除したら窓口も消す（v25 13.1）
+      d.sourceEntrances = data.sourceEntrances.filter((e) => e.sourceId !== op.id)
       d.sourceTopics = data.sourceTopics.filter((st) => st.sourceId !== op.id)
       return d
     }
@@ -290,7 +362,15 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
         topics.push(t)
       }
       const sources = [...data.sources]
-      for (const s of snap.sources) if (!sources.some((x) => x.id === s.id)) sources.push(s)
+      // 取り消しでは窓口も一緒に戻す（v25 13.1）。ソースを戻すときだけ、そのソースの窓口を戻す（すでにあるソースの窓口は今のまま）
+      const sourceEntrances = [...data.sourceEntrances]
+      for (const s of snap.sources) {
+        if (sources.some((x) => x.id === s.id)) continue
+        sources.push(s)
+        for (const e of snap.sourceEntrances ?? []) {
+          if (e.sourceId === s.id && !sourceEntrances.some((x) => x.id === e.id)) sourceEntrances.push(e)
+        }
+      }
       const sourceTopics = [...data.sourceTopics]
       for (const st of snap.sourceTopics) {
         // ほかの端末で消えたソース・トピックへの所属は戻さない（参照切れを書き込まない）
@@ -301,6 +381,7 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       d.themes = themes
       d.topics = topics
       d.sources = sources
+      d.sourceEntrances = sourceEntrances
       d.sourceTopics = sourceTopics
       return d
     }
@@ -320,7 +401,8 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
 export function touchedElements(data: DataFile, op: Operation): string {
   const theme = (id: string) => data.themes.find((t) => t.id === id) ?? null
   const topic = (id: string) => data.topics.find((t) => t.id === id) ?? null
-  const source = (id: string) => data.sources.find((s) => s.id === id) ?? null
+  // ソースと窓口はまとめて1つの要素として比べる（v25 13.1）
+  const source = (id: string) => [data.sources.find((s) => s.id === id) ?? null, data.sourceEntrances.filter((e) => e.sourceId === id)]
   const linksOfSource = (id: string) => data.sourceTopics.filter((st) => st.sourceId === id).map((st) => st.topicId).sort()
   const linksOfTopic = (id: string) => data.sourceTopics.filter((st) => st.topicId === id).map((st) => st.sourceId).sort()
   switch (op.type) {

@@ -1,5 +1,5 @@
 // 表示用の読み取り（並び順・件数など）。データは変えない
-import type { DataFile, Source, Theme, Topic } from './types'
+import type { DataFile, Source, SourceEntrance, Theme, Topic } from './types'
 
 /**
  * 並び順はすべて辞書順（仕様書 v8 4.2）。Intl.Collator('ja') の比較順。
@@ -45,4 +45,14 @@ export function topicIdsOfSource(data: DataFile, sourceId: string): string[] {
 
 export function isUrl(destination: string): boolean {
   return /^https?:\/\//i.test(destination)
+}
+
+/** ソースの窓口。フォームでの並び（作った順＝配列の順。v25 13.5） */
+export function entrancesOfSource(data: DataFile, sourceId: string): SourceEntrance[] {
+  return data.sourceEntrances.filter((e) => e.sourceId === sourceId)
+}
+
+/** ポップアップでの並び: 窓口名の辞書順（Intl.Collator('ja')。v25 13.4） */
+export function sortEntrancesByName(entrances: SourceEntrance[]): SourceEntrance[] {
+  return [...entrances].sort((a, b) => compareText(a.name, b.name) || a.id.localeCompare(b.id))
 }

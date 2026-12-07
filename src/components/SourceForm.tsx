@@ -1,16 +1,24 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useData, useLoadedData } from '../data/DataContext'
 import { OperationError } from '../data/operations'
-import { inferKind, kindOfDriveItem } from '../lib/destination'
-import { sortedThemes, topicIdsOfSource, topicsOfTheme } from '../lib/selectors'
+import {
+  changeDraftDestination,
+  checkDrafts,
+  draftFromEntrance,
+  emptyDraft,
+  pickDraftFromDrive,
+  type DraftErrors,
+  type EntranceDraft,
+} from '../lib/entranceDraft'
+import { entrancesOfSource, sortedThemes, topicIdsOfSource, topicsOfTheme } from '../lib/selectors'
 import { KIND_LABELS, SOURCE_KINDS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceKind, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
 import { Menu } from './Menu'
 import { FormActions, Modal } from './Modal'
 import { StatusLabel } from './StatusLabel'
 
-type Field = 'title' | 'kind' | 'destination' | 'topicIds' | 'status'
-type Errors = Partial<Record<Field | 'form', string>>
+type Field = 'title' | 'topicIds' | 'status'
+type Errors = Partial<Record<Field | 'form', string>> & { entrances?: Record<string, DraftErrors> }
 
 /** 選択肢を丸い札で並べる（画面案 D-ソース追加） */
 function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -25,7 +33,9 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
  * ソースの追加・編集（仕様書 v14 5.3。画面案 D-ソース追加）。source を渡すと編集。
  * 所属トピックはテーマ名付きで一覧し、並びは辞書順（テーマ名→トピック名）。テーマ画面から開いたとき（contextThemeId）は
  * そのテーマを先頭に出し、そのテーマのトピックが1つだけならそれを初期選択する（2026-12-04 本人決定）。
- * 種類は行き先から推定して初期選択する（本人が種類を選んだあとは変えない）。
+ * 窓口（v25 13.5）: 窓口が1つの間は 行き先（＋GoogleDriveから選ぶ）→ 種類 →「＋ 窓口を追加」で、名前の欄は出さない（内部で初期値を持つ）。
+ * 2つ目を足した時点で、窓口ごとの枠に「名前＋×」「行き先」「GoogleDriveから選ぶ」「種類」を出す（並びは作った順）。
+ * 1つに戻ったら名前の欄は隠すが値は保つ。名前と種類は行き先から初期値を作り、本人が直したらそのまま（src/lib/entranceDraft.ts）。
  * トピックが1件も無いときは保存できないので、トピック作成へ誘導する（onRequestTopic）
  */
 export function SourceForm({
@@ -43,11 +53,13 @@ export function SourceForm({
   const data = useLoadedData()
   const { save, pickDriveItem } = useData()
   const [title, setTitle] = useState(source?.title ?? '')
-  const [kind, setKind] = useState<SourceKind | ''>(source?.kind ?? '')
-  // 種類を本人が選んだら、行き先からの推定で上書きしない（編集のときは最初から本人の選択）
-  const [kindTouched, setKindTouched] = useState(!!source)
-  const [destination, setDestination] = useState(source?.destination ?? '')
-  const [picking, setPicking] = useState(false)
+  const keySeq = useRef(0)
+  const newKey = () => `new-${++keySeq.current}`
+  const [drafts, setDrafts] = useState<EntranceDraft[]>(() =>
+    source ? entrancesOfSource(data, source.id).map(draftFromEntrance) : [emptyDraft('new-0')],
+  )
+  // Drive の選択画面を開いている窓口
+  const [picking, setPicking] = useState<string | null>(null)
   const [topicIds, setTopicIds] = useState<string[]>(() => {
     if (source) return topicIdsOfSource(data, source.id)
     const own = contextThemeId ? topicsOfTheme(data, contextThemeId) : []
@@ -64,27 +76,29 @@ export function SourceForm({
     ? [...themes.filter((t) => t.id === contextThemeId), ...themes.filter((t) => t.id !== contextThemeId)]
     : themes
 
-  const changeDestination = (value: string) => {
-    setDestination(value)
-    if (!kindTouched) setKind(inferKind(value) ?? '')
-  }
+  const updateDraft = (key: string, fn: (d: EntranceDraft) => EntranceDraft) =>
+    setDrafts((ds) => ds.map((d) => (d.key === key ? fn(d) : d)))
+  const clearEntranceError = (key: string, field: keyof DraftErrors) =>
+    setErrors((e) => (e.entrances?.[key]?.[field] ? { ...e, entrances: { ...e.entrances, [key]: { ...e.entrances[key], [field]: undefined } } } : e))
 
-  const pickFromDrive = async () => {
+  const pickFromDrive = async (key: string) => {
     if (!pickDriveItem) return
-    setPicking(true)
-    setErrors((e) => ({ ...e, destination: undefined }))
+    setPicking(key)
+    clearEntranceError(key, 'destination')
     try {
       const item = await pickDriveItem()
       if (!item) return
-      // 行き先だけを入れる。タイトルは自動で入れない（本人が指定する）
-      setDestination(item.url)
-      if (!kindTouched) setKind(kindOfDriveItem(item.mimeType, item.url))
+      // 行き先と、名前の初期値（選んだファイル・フォルダの名前）を入れる。ソースのタイトルは自動で入れない（本人が指定する）
+      updateDraft(key, (d) => pickDraftFromDrive(d, item))
     } catch (err) {
-      setErrors((e) => ({ ...e, destination: errorText(err) }))
+      setErrors((e) => ({ ...e, entrances: { ...e.entrances, [key]: { ...e.entrances?.[key], destination: errorText(err) } } }))
     } finally {
-      setPicking(false)
+      setPicking(null)
     }
   }
+
+  const addEntrance = () => setDrafts((ds) => [...ds, emptyDraft(newKey())])
+  const removeEntrance = (key: string) => setDrafts((ds) => (ds.length > 1 ? ds.filter((d) => d.key !== key) : ds))
 
   const toggleTopic = (id: string) =>
     setTopicIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
@@ -94,12 +108,16 @@ export function SourceForm({
     // 足りない項目をすべてフォーム内に出す
     const missing: Errors = {}
     if (!title.trim()) missing.title = 'タイトルを入力してください'
-    if (!kind) missing.kind = '種類を選んでください'
-    if (!destination.trim()) missing.destination = '行き先を入力してください'
+    const entranceErrors = checkDrafts(drafts)
+    if (Object.keys(entranceErrors).length) missing.entrances = entranceErrors
     if (topicIds.length === 0) missing.topicIds = 'トピックを1つ以上選んでください'
     if (Object.keys(missing).length) return setErrors(missing)
 
-    const input = { title, kind: kind as SourceKind, destination, memo: memo || null, status, topicIds }
+    // 行き先が空の窓口は捨てる（v25 13.5）。窓口が1つなら名前は内部の値（空なら保存のときに行き先から初期値を作る）
+    const entrances = drafts
+      .filter((d) => d.destination.trim() !== '')
+      .map((d) => ({ id: d.id, name: d.name, destination: d.destination, kind: d.kind as SourceKind }))
+    const input = { title, memo: memo || null, status, topicIds, entrances }
     setBusy(true)
     setErrors({})
     try {
@@ -107,10 +125,67 @@ export function SourceForm({
       onClose()
     } catch (err) {
       // 失敗しても入力は消さない。「保存できませんでした」と理由を短く出す
-      const field = err instanceof OperationError ? (err.field as Field | null) : null
-      setErrors(field ? { [field]: (err as Error).message, form: errorText(err) } : { form: errorText(err) })
+      const field = err instanceof OperationError ? err.field : null
+      const formField = field === 'title' || field === 'topicIds' || field === 'status' ? field : null
+      setErrors(formField ? { [formField]: (err as Error).message, form: errorText(err) } : { form: errorText(err) })
       setBusy(false)
     }
+  }
+
+  const multi = drafts.length >= 2
+
+  /** 窓口の 行き先・GoogleDriveから選ぶ・種類（窓口1つのときはフォームの欄として、2つ以上では枠の中に出す） */
+  const entranceFields = (d: EntranceDraft) => {
+    const err = errors.entrances?.[d.key] ?? {}
+    return (
+      <>
+        <div className="field">
+          <label className="field">
+            <span className="field-label">行き先</span>
+            <input
+              value={d.destination}
+              onChange={(e) => {
+                updateDraft(d.key, (x) => changeDraftDestination(x, e.target.value))
+                clearEntranceError(d.key, 'destination')
+              }}
+              placeholder="URL やパス"
+              aria-invalid={!!err.destination}
+            />
+          </label>
+          {/* API キーなどが無いときは出さない（v14 5.3） */}
+          {pickDriveItem && (
+            <button
+              type="button"
+              className="drive-pick-button"
+              onClick={() => void pickFromDrive(d.key)}
+              disabled={picking !== null || busy}
+            >
+              {picking === d.key ? '開いています…' : 'GoogleDriveから選ぶ'}
+            </button>
+          )}
+          {err.destination && <span className="form-error">{err.destination}</span>}
+        </div>
+
+        <fieldset className="field">
+          <legend className="field-label">種類</legend>
+          <div className="choices">
+            {SOURCE_KINDS.map((k) => (
+              <Chip
+                key={k}
+                selected={d.kind === k}
+                onClick={() => {
+                  updateDraft(d.key, (x) => ({ ...x, kind: k }))
+                  clearEntranceError(d.key, 'kind')
+                }}
+              >
+                {KIND_LABELS[k]}
+              </Chip>
+            ))}
+          </div>
+          {err.kind && <span className="form-error">{err.kind}</span>}
+        </fieldset>
+      </>
+    )
   }
 
   return (
@@ -128,43 +203,50 @@ export function SourceForm({
           {errors.title && <span className="form-error">{errors.title}</span>}
         </label>
 
-        <fieldset className="field">
-          <legend className="field-label">種類</legend>
-          <div className="choices">
-            {SOURCE_KINDS.map((k) => (
-              <Chip
-                key={k}
-                selected={kind === k}
-                onClick={() => {
-                  setKind(k)
-                  setKindTouched(true)
-                }}
-              >
-                {KIND_LABELS[k]}
-              </Chip>
+        {multi ? (
+          // 窓口が2つ以上: 窓口ごとの枠（Figma「複数窓口-フォーム-窓口2つ以上」）
+          <div className="field entrances">
+            <span className="field-label">窓口</span>
+            {drafts.map((d) => (
+              <div key={d.key} className="entrance-box">
+                <div className="entrance-name-row">
+                  <label className="field">
+                    <span className="field-label">名前</span>
+                    <input
+                      value={d.name}
+                      onChange={(e) => {
+                        updateDraft(d.key, (x) => ({ ...x, name: e.target.value }))
+                        clearEntranceError(d.key, 'name')
+                      }}
+                      placeholder="窓口の名前"
+                      aria-invalid={!!errors.entrances?.[d.key]?.name}
+                    />
+                    {errors.entrances?.[d.key]?.name && <span className="form-error">{errors.entrances[d.key].name}</span>}
+                  </label>
+                  <button
+                    type="button"
+                    className="entrance-remove"
+                    aria-label={`窓口「${d.name || d.destination || '名前なし'}」を削除`}
+                    title="この窓口を削除"
+                    onClick={() => removeEntrance(d.key)}
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+                {entranceFields(d)}
+              </div>
             ))}
+            <AddEntranceButton onClick={addEntrance} />
           </div>
-          {errors.kind && <span className="form-error">{errors.kind}</span>}
-        </fieldset>
-
-        <label className="field">
-          <span className="field-label">行き先</span>
-          <input
-            value={destination}
-            onChange={(e) => changeDestination(e.target.value)}
-            placeholder="URL やパス"
-            aria-invalid={!!errors.destination}
-          />
-        </label>
-        {/* API キーなどが無いときは出さない（v14 5.3） */}
-        {pickDriveItem && (
-          <div className="field drive-pick">
-            <button type="button" className="drive-pick-button" onClick={() => void pickFromDrive()} disabled={picking || busy}>
-              {picking ? '開いています…' : 'GoogleDriveから選ぶ'}
-            </button>
-          </div>
+        ) : (
+          // 窓口が1つ: 行き先 → 種類 →「＋ 窓口を追加」。名前の欄は出さない（Figma「複数窓口-フォーム-窓口1つ」）
+          <>
+            {entranceFields(drafts[0])}
+            <div className="field">
+              <AddEntranceButton onClick={addEntrance} />
+            </div>
+          </>
         )}
-        {errors.destination && <p className="form-error field-error-after">{errors.destination}</p>}
 
         <fieldset className="field">
           <legend className="field-label">トピック（複数選べます）</legend>
@@ -236,5 +318,23 @@ export function SourceForm({
         <FormActions busy={busy} onCancel={onClose} submitDisabled={!hasTopics} />
       </form>
     </Modal>
+  )
+}
+
+/** 「＋ 窓口を追加」（文字だけのボタン。Figma: 13px・Medium・#5E6AD2） */
+function AddEntranceButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="add-entrance" onClick={onClick}>
+      ＋ 窓口を追加
+    </button>
+  )
+}
+
+/** 窓口の「×」（20px・線 1.5px・#787774） */
+function CloseIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
+      <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   )
 }

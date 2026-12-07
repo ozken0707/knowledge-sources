@@ -37,7 +37,8 @@ export interface SearchResult {
 
 /**
  * 専用の検索画面の結果（11.1・11.2）。
- * - 対象: ソースのタイトル・メモ・行き先と、テーマ名・トピック名（テーマ名・トピック名に一致したら、そこに属するソースが出る）
+ * - 対象: ソースのタイトル・メモと、テーマ名・トピック名（テーマ名・トピック名に一致したら、そこに属するソースが出る）。
+ *   行き先は対象にしない（v25 13.6。窓口ごとに行き先を持つようになったため）
  * - テーマごとにまとめる（テーマは辞書順、ソースはタイトルの辞書順）。1つのテーマの中では同じソースは1回だけ
  * - 絞り込み: テーマを選ぶとそのテーマのソースだけ、トピックを選ぶとそのトピックに属するソースだけ。
  *   同じ種類の中では「どれか」（OR）、テキスト検索・テーマ・トピックの間は「すべて」（AND）
@@ -74,8 +75,7 @@ export function searchSources(data: DataFile, query: string, filters: SearchFilt
         themeMatches ||
         topics.some((t) => contains(t.name, q)) ||
         contains(source.title, q) ||
-        contains(source.memo, q) ||
-        contains(source.destination, q)
+        contains(source.memo, q)
       if (!matches) continue
       hits.push({ source, topics })
       counted.add(source.id)
