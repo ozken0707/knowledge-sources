@@ -19,7 +19,7 @@ export function KindIcon({ kind, size = 24, decorative = false }: { kind: Source
 }
 
 /**
- * 窓口が2つ以上のソースの頭に置く複数窓口アイコン（v25 13.3。同梱の icon-multi-entrance.svg＝案D1 のまま）。
+ * 窓口が2つ以上のソースの頭に置く複数窓口アイコン（v25 13.3。同梱の icon-multi-entrance.svg＝案D1 のまま。v28 で 2026-12-07 23:38 版に更新＝台の線を 4〜20 に短くし、全体を 0.5px 右へ。Figma node 2229:2 と同じ）。
  * 色は currentColor で、種類アイコンと同じく #787774（.kind-icon）
  */
 export function MultiEntranceIcon() {
@@ -27,11 +27,11 @@ export function MultiEntranceIcon() {
     <span className="kind-icon" role="img" aria-label="窓口が複数" title="窓口が複数">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
         <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M19.5 20.5V8A5 5 0 0 0 10.85 4.59" />
-          <path d="M3.5 20.5V11.5a5 5 0 0 1 10 0V20.5" />
-          <path d="M2 20.5h20" />
+          <path d="M20 20.5V8A5 5 0 0 0 11.35 4.59" />
+          <path d="M4 20.5V11.5a5 5 0 0 1 10 0V20.5" />
+          <path d="M4 20.5h16" />
         </g>
-        <circle cx="10.8" cy="15.5" r="0.9" fill="currentColor" />
+        <circle cx="11.3" cy="15.5" r="0.9" fill="currentColor" />
       </svg>
     </span>
   )
