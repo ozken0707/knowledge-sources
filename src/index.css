@@ -131,7 +131,7 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 /* アイコンとアプリ名でトップへ戻る。指の形のカーソル（v16 5.5）。アイコンとアプリ名の間は 10px（v17） */
 .app-title { display: inline-flex; align-items: center; gap: var(--header-gap); cursor: pointer; }
 .app-icon { flex: 0 0 auto; display: block; width: 26px; height: 26px; }
-/* ヘッダーのアイコンだけ、絵を 1px 上へ（下の棒が文字のベースラインより沈んで見えるため。レイアウトの高さは変えない。Muse v9 12.11＝v26） */
+/* ヘッダーのアイコンだけ、絵を 1px 上へ（下の棒が文字のベースラインより沈んで見えるため。レイアウトの高さは変えない。Muse v9 12.11＝v26。v27 でアプリ内のアイコンを前の版に戻したあとも付けたまま） */
 .app-header .app-icon { transform: translateY(-1px); }
 .account { min-width: 0; font-size: 13px; color: var(--muted); }
 .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
