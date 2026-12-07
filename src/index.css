@@ -58,11 +58,10 @@
   --orphan-title-top: 36px; /* 未所属: ヘッダー → 題名（スマホ 20px。スマホの画面案は無いので v16 の値のまま） */
   --search-row-pad-y: 7px; /* 検索結果の行の上下（スマホ 10px） */
   /*
-   * 日本語のフォントを先に当て、英字も同じフォントで描く（v9）。
-   * system-ui だけだと英字は SF・日本語はヒラギノのように別のフォントになり、同じ太さ指定でも英字だけ太さが違って見えるため。
-   * どれも端末に入っているフォントで、無い端末では標準フォントに戻る
+   * 書体は同梱の Noto Sans JP（400・500・700。main.tsx で読み込む）に統一する（v29。Muse の仕様書 v9 12.12）。
+   * 英字も同じ書体で描く（v9）。後ろの候補は v9 からの並びのまま残し、同梱の書体の読み込み中・失敗時の代わりにする
    */
-  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans JP', 'Noto Sans CJK JP', system-ui, sans-serif;
+  font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans JP', 'Noto Sans CJK JP', system-ui, sans-serif;
   color: var(--fg);
   background: var(--bg);
   line-height: 1.5;

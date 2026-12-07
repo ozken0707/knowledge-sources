@@ -40,6 +40,20 @@ export default defineConfig({
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/verify\.html$/],
         cleanupOutdatedCaches: true,
+        // 書体（Noto Sans JP の分割ファイル）は先に保存しない（globPatterns に woff・woff2 を入れない）。
+        // 画面で使われて読み込まれたものだけを、ここで端末にキャッシュする（v29。Muse の仕様書 v9 12.12）。
+        // ファイル名に中身のハッシュが付くので、一度保存したものは取り直さない（CacheFirst）
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.woff2?$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fonts',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+        ],
       },
     }),
   ],
