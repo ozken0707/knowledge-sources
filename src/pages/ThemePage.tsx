@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AddExistingModal } from '../components/AddExistingModal'
 import { Menu, MoreMenu, PlusIcon } from '../components/Menu'
 import { FilterField } from '../components/FilterField'
 import { ConfirmDialog } from '../components/Modal'
@@ -7,13 +8,17 @@ import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
 import { filterThemeTopics } from '../lib/search'
+import { sourcesOfTopic } from '../lib/selectors'
 import type { Topic } from '../lib/types'
 
 type ModalState =
   | { kind: 'addTopic' }
   | { kind: 'editTopic'; topic: Topic }
   | { kind: 'deleteTopic'; topic: Topic }
-  | { kind: 'addSource' }
+  /** ソースを追加（新規）。topicId はトピックの「⋮」・0件のトピックの入口から開いたとき（そのトピックを選んだ状態。v30） */
+  | { kind: 'addSource'; topicId?: string }
+  /** 既存のソースから追加（v30 15.1）。topicId はそのトピックを選んだ状態で開くとき */
+  | { kind: 'addExisting'; topicId?: string }
   | null
 
 /**
@@ -60,6 +65,8 @@ export function ThemePage({ themeId }: { themeId: string }) {
           items={[
             { label: 'トピックを追加', onSelect: requestTopic },
             { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource' }) },
+            // トピックが0件のテーマでは押せない（v30 15.1）
+            { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting' }), disabled: allTopics.length === 0 },
           ]}
         />
       </div>
@@ -80,21 +87,36 @@ export function ThemePage({ themeId }: { themeId: string }) {
               <div className="topic-head" ref={rowRef(topic.id)}>
                 <h2 className="topic-title">{topic.name}</h2>
                 <span className="count">{total}件</span>
+                {/* 追加の2つを上、削除を一番下。削除には目的語を付ける（v30 15.1・15.2） */}
                 <MoreMenu
                   label={`「${topic.name}」のメニュー`}
                   items={[
+                    { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
+                    { label: '既存のソースを追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
                     { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
-                    { label: '削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
+                    { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
                   ]}
                 />
               </div>
-              {/* ソースが無いトピックは見出しだけ（5.2） */}
-              {sources.length > 0 && (
+              {sources.length > 0 ? (
                 <ul className="source-list">
                   {sources.map((s) => (
-                    <SourceRow key={s.id} source={s} onRequestTopic={requestTopic} />
+                    <SourceRow key={s.id} source={s} onRequestTopic={requestTopic} menu={{ kind: 'topic', topic }} />
                   ))}
                 </ul>
+              ) : (
+                sourcesOfTopic(data, topic.id).length === 0 && (
+                  // ソースが0件のトピックの入口（v30 15.5。Figma「関連3-空のトピック-PC／SP」）
+                  <p className="topic-empty">
+                    <span>ソースはありません</span>
+                    <button type="button" className="text-link" onClick={() => setModal({ kind: 'addSource', topicId: topic.id })}>
+                      ソースを追加
+                    </button>
+                    <button type="button" className="text-link" onClick={() => setModal({ kind: 'addExisting', topicId: topic.id })}>
+                      既存のソースから追加
+                    </button>
+                  </p>
+                )
               )}
             </section>
           )
@@ -113,8 +135,9 @@ export function ThemePage({ themeId }: { themeId: string }) {
         />
       )}
       {modal?.kind === 'addSource' && (
-        <SourceForm contextThemeId={theme.id} onClose={() => setModal(null)} onRequestTopic={requestTopic} />
+        <SourceForm contextThemeId={theme.id} initialTopicId={modal.topicId} onClose={() => setModal(null)} onRequestTopic={requestTopic} />
       )}
+      {modal?.kind === 'addExisting' && <AddExistingModal themeId={theme.id} topicId={modal.topicId} onClose={() => setModal(null)} />}
     </main>
   )
 }

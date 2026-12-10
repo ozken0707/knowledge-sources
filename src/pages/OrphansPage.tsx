@@ -21,10 +21,11 @@ export function OrphansPage() {
         <p className="empty">未所属のソースはありません。</p>
       ) : (
         <>
-          <p className="hint">⋮ の「編集」からトピックを選ぶと、そのトピックに所属します。</p>
+          {/* v31: 案内は「トピックに入れる」を指す（Muse の仕様書 v9 15.3 の追加の判定） */}
+          <p className="hint">⋮ の「トピックに入れる」からトピックを選ぶと、そのトピックに所属します。</p>
           <ul className="source-list">
             {sources.map((s) => (
-              <SourceRow key={s.id} source={s} onRequestTopic={() => setAddingTopic(true)} />
+              <SourceRow key={s.id} source={s} onRequestTopic={() => setAddingTopic(true)} menu={{ kind: 'orphan' }} />
             ))}
           </ul>
         </>

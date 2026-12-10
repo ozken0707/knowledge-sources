@@ -49,6 +49,13 @@ export type Operation =
   | { type: 'restoreDeleted'; snapshot: DeletedSnapshot }
   /** データの読み込み（仕様書 v14 6章 11）。ファイル全体を、検査済みの中身で丸ごと置き換える */
   | { type: 'replaceAll'; data: DataFile }
+  /**
+   * 所属を足す（v30。Muse の仕様書 v9 15.1・15.3・15.4）。既存のソースをトピックに追加する・未所属のソースをトピックに入れる。
+   * すでにある所属はそのまま。undo は「トピックから外す」の取り消し（15.2）: ソースかトピックが消えていたら何もせず GONE で止める
+   */
+  | { type: 'addLinks'; links: SourceTopic[]; undo?: boolean }
+  /** 所属を外す（v30。15.2 トピックから外す・15.3 入れたものの取り消し）。ソースもトピックも消さない。無い所属は何もしない */
+  | { type: 'removeLinks'; links: SourceTopic[] }
 
 /** 削除で消える（または所属が外れる）要素の控え。取り消しで戻す */
 export interface DeletedSnapshot {
@@ -117,6 +124,9 @@ export class OperationError extends Error {
     this.kind = kind
   }
 }
+
+/** 「外す」の取り消しで、ソースかトピックがすでに消えていた（OperationError の field。v30 15.2） */
+export const GONE = 'gone'
 
 export function createInitialData(now: string, newId: () => string): DataFile {
   return {
@@ -385,6 +395,27 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       d.sourceTopics = sourceTopics
       return d
     }
+    case 'addLinks': {
+      const sourceTopics = [...data.sourceTopics]
+      for (const l of op.links) {
+        const alive = data.sources.some((s) => s.id === l.sourceId) && data.topics.some((t) => t.id === l.topicId)
+        if (!alive) {
+          // 取り消しは、消えたものを作り直さず止める（削除の取り消しとは別。15.2）
+          if (op.undo) throw new OperationError('すでに削除されています', GONE)
+          findSource(data, l.sourceId)
+          findTopic(data, l.topicId)
+        }
+        if (sourceTopics.some((x) => x.sourceId === l.sourceId && x.topicId === l.topicId)) continue
+        sourceTopics.push({ sourceId: l.sourceId, topicId: l.topicId })
+      }
+      d.sourceTopics = sourceTopics
+      return d
+    }
+    case 'removeLinks': {
+      const drop = new Set(op.links.map((l) => `${l.sourceId}\n${l.topicId}`))
+      d.sourceTopics = data.sourceTopics.filter((st) => !drop.has(`${st.sourceId}\n${st.topicId}`))
+      return d
+    }
     case 'replaceAll': {
       // 画面で検査済みでも、保存の直前にもう一度検査する（壊れたファイルを書き込まない）
       const result = validateDataFile(op.data)
@@ -411,6 +442,9 @@ export function touchedElements(data: DataFile, op: Operation): string {
     case 'addSource':
     case 'restoreDeleted':
     case 'replaceAll':
+    case 'addLinks':
+    case 'removeLinks':
+      // 所属の付け外し（v30）は、ほかの所属に触れず1件ずつ足す・外すだけなので、相手の変更と重なっても当て直せる。参照先の有無は applyOperation が見る。
       // 取り消しは戻す要素の有無と名前の重複を applyOperation が見る。置き換えは本人が確認済みなので丸ごと当てる
       return ''
     case 'renameTheme':

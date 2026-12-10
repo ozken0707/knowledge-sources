@@ -8,8 +8,11 @@ import '@fontsource/noto-sans-jp/700.css'
 import './index.css'
 import App from './App.tsx'
 import { registerServiceWorker } from './lib/pwa'
+import { captureSharedFromUrl } from './lib/share'
 
 registerServiceWorker()
+// 共有・ブックマークレットで渡された値を控えて、URL から消す（v30 16.1）
+captureSharedFromUrl()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

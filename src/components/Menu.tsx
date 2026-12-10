@@ -3,14 +3,19 @@
 // 置き場所は画面（表示領域）の座標で決める（v19 5.7）: 画面の中に必ず収め、横は端から 12px 以上、下に入らなければ上に出す。
 // 画面がスクロールして押したボタンが動いたとき・リサイズしたときは閉じる（位置がずれるため。メモのカードと同じ）
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { anchorMoved, placePopup } from '../lib/popupPosition'
+import { anchorMoved, placePopup, POPUP_MARGIN } from '../lib/popupPosition'
 
 export interface MenuItem {
   label: ReactNode
-  onSelect: () => void
+  /** submenu があるときは使わない */
+  onSelect?: () => void
   /** 選択中の項目（状態のプルダウン） */
   current?: boolean
   danger?: boolean
+  /** 押せない項目（トピックが0件のテーマの「既存のソースから追加」。v30 15.1） */
+  disabled?: boolean
+  /** 押すと横に出る小さいメニュー（検索結果の「トピックから外す ›」。v30 15.2） */
+  submenu?: MenuItem[]
 }
 
 export function Menu({
@@ -42,6 +47,10 @@ export function Menu({
   const list = useRef<HTMLUListElement>(null)
   const menuId = useId()
   const anchorAt = useRef<{ left: number; top: number } | null>(null)
+  // 横に出す小さいメニュー（v30）。開いた項目の番号と置き場所
+  const [sub, setSub] = useState<{ index: number; anchor: DOMRect } | null>(null)
+  const [subStyle, setSubStyle] = useState<CSSProperties | null>(null)
+  const subList = useRef<HTMLUListElement>(null)
 
   // 開いたら、まず見えない状態で大きさを測ってから置く
   useLayoutEffect(() => {
@@ -61,6 +70,27 @@ export function Menu({
     setStyle({ left: p.left, top: p.top, maxWidth: p.maxWidth, maxHeight: p.maxHeight })
   }, [open, align, offsetX])
 
+  // 小さいメニューは、項目の右に、項目の上端にそろえて出す（入らなければ画面の中に収める。5.7）
+  useLayoutEffect(() => {
+    if (!sub || !subList.current) return
+    const r = sub.anchor
+    const w = subList.current.offsetWidth
+    const vw = document.documentElement.clientWidth
+    // 右に入らなければ、元のメニューの左に出す（元のメニューに重ねない）
+    const menuLeft = list.current?.getBoundingClientRect().left ?? r.left
+    const x = r.right + 6 + w <= vw - POPUP_MARGIN || menuLeft - 6 - w < POPUP_MARGIN ? r.right + 6 : menuLeft - 6 - w
+    const p = placePopup({
+      anchor: { left: x, top: r.top, right: x, bottom: r.top },
+      width: w,
+      height: subList.current.offsetHeight,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: window.innerHeight,
+      align: 'left',
+      gap: 0,
+    })
+    setSubStyle({ left: p.left, top: p.top - 6, maxWidth: p.maxWidth, maxHeight: p.maxHeight })
+  }, [sub])
+
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => {
@@ -74,7 +104,7 @@ export function Menu({
     }
     // メニューの中のスクロール（画面より高くて縮めたとき）では閉じない
     const onScroll = (e: Event) => {
-      if (list.current && e.target instanceof Node && list.current.contains(e.target)) return
+      if (e.target instanceof Node && (list.current?.contains(e.target) || subList.current?.contains(e.target))) return
       if (button.current && anchorAt.current && !anchorMoved(anchorAt.current, button.current.getBoundingClientRect())) return
       setOpen(false)
     }
@@ -104,6 +134,7 @@ export function Menu({
         disabled={disabled}
         onClick={() => {
           setStyle(null)
+          setSub(null)
           setOpen((v) => !v)
         }}
       >
@@ -122,11 +153,44 @@ export function Menu({
               <button
                 type="button"
                 role="menuitem"
-                className={`menu-item${item.danger ? ' danger' : ''}${item.current ? ' current' : ''}`}
+                className={`menu-item${item.danger ? ' danger' : ''}${item.current ? ' current' : ''}${item.submenu ? ' has-submenu' : ''}${sub?.index === i ? ' open' : ''}`}
                 aria-current={item.current || undefined}
+                aria-haspopup={item.submenu ? 'menu' : undefined}
+                aria-expanded={item.submenu ? sub?.index === i : undefined}
+                disabled={item.disabled}
+                onClick={(e) => {
+                  if (item.submenu) {
+                    const anchor = e.currentTarget.getBoundingClientRect()
+                    setSubStyle(null)
+                    setSub((cur) => (cur?.index === i ? null : { index: i, anchor }))
+                    return
+                  }
+                  setOpen(false)
+                  item.onSelect?.()
+                }}
+              >
+                {item.label}
+                {item.submenu && (
+                  <span className="submenu-caret" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && sub && items[sub.index]?.submenu && (
+        <ul ref={subList} className="menu-list submenu-list" role="menu" style={subStyle ?? { visibility: 'hidden', left: 0, top: 0 }}>
+          {items[sub.index].submenu!.map((item, i) => (
+            <li key={i} role="none">
+              <button
+                type="button"
+                role="menuitem"
+                className="menu-item"
                 onClick={() => {
                   setOpen(false)
-                  item.onSelect()
+                  item.onSelect?.()
                 }}
               >
                 {item.label}

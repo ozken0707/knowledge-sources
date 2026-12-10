@@ -42,6 +42,8 @@ export function createMemoryRepository(): Repository {
     setSourceStatus: (sourceId, status: SourceStatus) => run({ type: 'setSourceStatus', id: sourceId, status }),
     restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),
     replaceAll: (data) => run({ type: 'replaceAll', data }),
+    addLinks: (links, options) => run({ type: 'addLinks', links, undo: options?.undo }),
+    removeLinks: (links) => run({ type: 'removeLinks', links }),
   }
 }
 

@@ -2,8 +2,15 @@
 import type { DataFile } from '../lib/types'
 
 /**
+ * 所属1件（ソース × トピック）の行を光らせるための鍵（v30）。トピックの中の行は、ソースの id とこの鍵の両方で登録する。
+ * 所属が増えたときは、増えたトピックの行だけを光らせる（同じソースがほかのトピックにもあっても、そちらは光らせない。15.1）
+ */
+export const linkKey = (sourceId: string, topicId: string) => `${sourceId}@${topicId}`
+
+/**
  * 追加された・更新日時が変わったテーマ・トピック・ソースの id。
- * 窓口が追加・変更・削除されたソース（v25）と、所属（sourceTopics）が増えたソースも含める（取り消しでトピックごと戻ったときなど、行が新しく出るため）。
+ * 窓口が追加・変更・削除されたソース（v25）も含める。所属（sourceTopics）が増えたときは、その所属の鍵（linkKey）を含める
+ * （既存のソースから追加・外したものの取り消し・取り消しでトピックごと戻ったときなど、行が新しく出るため。v30）。
  * 削除されたものは含めない（行が無いので光らせない）
  */
 export function changedIds(prev: DataFile | null, next: DataFile): string[] {
@@ -24,6 +31,6 @@ export function changedIds(prev: DataFile | null, next: DataFile): string[] {
   const alive = new Set(next.sources.map((s) => s.id))
   for (const e of prev.sourceEntrances) if (!after.has(e.id) && alive.has(e.sourceId)) ids.add(e.sourceId)
   const links = new Set(prev.sourceTopics.map((l) => `${l.sourceId}\n${l.topicId}`))
-  for (const l of next.sourceTopics) if (!links.has(`${l.sourceId}\n${l.topicId}`)) ids.add(l.sourceId)
+  for (const l of next.sourceTopics) if (!links.has(`${l.sourceId}\n${l.topicId}`)) ids.add(linkKey(l.sourceId, l.topicId))
   return [...ids]
 }

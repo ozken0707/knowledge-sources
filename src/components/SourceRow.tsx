@@ -1,14 +1,27 @@
 import { useState, type ReactNode } from 'react'
+import { linkKey } from '../data/changes'
 import { useData, useLoadedData } from '../data/DataContext'
 import { destinationAction, isMacDevice } from '../lib/destination'
+import { recordOpened } from '../lib/recent'
 import { entrancesOfSource, isUrl, sortEntrancesByName } from '../lib/selectors'
-import { STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceEntrance, type SourceStatus } from '../lib/types'
+import { sortTopicsByName } from '../lib/sourceViews'
+import { STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceEntrance, type SourceStatus, type Topic } from '../lib/types'
+import { InsertTopicsModal } from './InsertTopicsModal'
 import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { MemoButton } from './MemoButton'
-import { Menu, MoreMenu } from './Menu'
+import { Menu, MoreMenu, type MenuItem } from './Menu'
 import { ConfirmDialog } from './Modal'
 import { SourceForm } from './SourceForm'
 import { StatusLabel } from './StatusLabel'
+
+/**
+ * 行の「⋮」の中身（v30。Muse の仕様書 v9 15.2・15.3）。削除には目的語を付ける（「ソースを削除」）。
+ * - topic: テーマ画面のトピックの中の行。編集／このトピックから外す／ソースを削除
+ * - memberships: 検索結果（そのテーマの中での所属）・In Progress のソース・最近開いたソース（全部の所属）。
+ *   所属が1つなら「『（トピック名）』から外す」、2つ以上なら「トピックから外す ›」の小さいメニューで選ぶ。所属が無ければ出さない
+ * - orphan: 未所属の画面。編集／トピックに入れる／ソースを削除
+ */
+export type RowMenu = { kind: 'topic'; topic: Topic } | { kind: 'memberships'; topics: Topic[] } | { kind: 'orphan' }
 
 const ON_MAC = isMacDevice()
 
@@ -30,14 +43,22 @@ export function SourceRow({
   source,
   onRequestTopic,
   topicNames,
+  location,
+  menu,
+  faded = false,
 }: {
   source: Source
   onRequestTopic: () => void
   topicNames?: string[]
+  /** 「テーマ › トピック」（In Progress のソース・最近開いたソース。v30 16.2・16.3）。PC はタイトルの横、スマホはタイトルの下 */
+  location?: string
+  menu: RowMenu
+  /** In Progress のソースの画面で、状態を In Progress 以外に変えた行（状態の表示以外を薄くする。v30 16.2） */
+  faded?: boolean
 }) {
   const data = useLoadedData()
-  const { saveListChange, notifyCopy, remove, isPending, rowRef } = useData()
-  const [modal, setModal] = useState<'edit' | 'delete' | null>(null)
+  const { saveListChange, notifyCopy, remove, isPending, rowRef, unlink } = useData()
+  const [modal, setModal] = useState<'edit' | 'delete' | 'insert' | null>(null)
   const [error, setError] = useState<string | null>(null)
   // 状態の変更・削除の保存中（300ms を超えたら行を薄くする。失敗は画面下の通知。v22）
   const pending = isPending(source.id)
@@ -62,14 +83,19 @@ export function SourceRow({
 
   /** 窓口のポップアップで選んだ行き先を開く（v25 13.4。タイトルを押したときと同じ4通り） */
   const openEntrance = (entrance: SourceEntrance) => {
+    recordOpened(source.id)
     const action = destinationAction(entrance.destination, ON_MAC)
     if (action.kind === 'url') window.open(action.href, '_blank', 'noopener,noreferrer')
     else if (action.kind === 'app' || action.kind === 'macPath') window.location.href = action.href
     else void copy(entrance.destination)
   }
 
+  // 最近開いたソース（v30 16.3）: ソースを開く入口の動作（タイトルを押す。窓口が2つ以上なら窓口を選ぶ）で、この端末に記録する
+  const opened = () => recordOpened(source.id)
+
   const single = entrances.length === 1 ? entrances[0] : null
   const memo = source.memo && <MemoButton title={source.title} memo={source.memo} />
+  const place = location && <span className="source-location">{location}</span>
   const topics = topicNames && topicNames.length > 0 && (
     <span className="source-topics">
       {topicNames.map((name, i) => (
@@ -89,7 +115,7 @@ export function SourceRow({
     titleLine = (
       <>
         {action.kind === 'url' ? (
-          <a className="source-title" href={action.href} target="_blank" rel="noopener noreferrer">
+          <a className="source-title" href={action.href} target="_blank" rel="noopener noreferrer" onClick={opened}>
             {source.title}
           </a>
         ) : action.kind === 'app' || action.kind === 'macPath' ? (
@@ -98,6 +124,7 @@ export function SourceRow({
             className="source-title"
             href={action.href}
             title={action.kind === 'macPath' ? 'ショートカット「ファイルを開く」で開きます' : undefined}
+            onClick={opened}
           >
             {source.title}
           </a>
@@ -107,10 +134,14 @@ export function SourceRow({
             className="source-title as-text"
             role="button"
             tabIndex={0}
-            onClick={() => void copy(single.destination)}
+            onClick={() => {
+              opened()
+              void copy(single.destination)
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
+                opened()
                 void copy(single.destination)
               }
             }}
@@ -121,6 +152,7 @@ export function SourceRow({
         )}
         {memo}
         {topics}
+        {place}
       </>
     )
     if (!isUrl(single.destination)) {
@@ -170,12 +202,37 @@ export function SourceRow({
         />
         {memo}
         {topics}
+        {place}
       </>
     )
   }
 
+  const moreItems: MenuItem[] = [{ label: '編集', onSelect: () => setModal('edit') }]
+  if (menu.kind === 'topic') {
+    moreItems.push({ label: 'このトピックから外す', onSelect: () => void unlink(source.id, menu.topic) })
+  } else if (menu.kind === 'orphan') {
+    moreItems.push({ label: 'トピックに入れる', onSelect: () => setModal('insert') })
+  } else if (menu.topics.length === 1) {
+    const topic = menu.topics[0]
+    moreItems.push({ label: `「${topic.name}」から外す`, onSelect: () => void unlink(source.id, topic) })
+  } else if (menu.topics.length >= 2) {
+    moreItems.push({
+      label: 'トピックから外す',
+      submenu: sortTopicsByName(menu.topics).map((topic) => ({ label: topic.name, onSelect: () => void unlink(source.id, topic) })),
+    })
+  }
+  moreItems.push({ label: 'ソースを削除', onSelect: () => setModal('delete'), danger: true })
+
+  // 変わった行を光らせる鍵: ソースの id と、トピックの中の行なら所属（ソース × トピック）の鍵（v30。追加された所属の行だけを光らせる）
+  const linkTopics = menu.kind === 'topic' ? [menu.topic] : menu.kind === 'memberships' && !location ? menu.topics : []
+  const keys = [source.id, ...linkTopics.map((t) => linkKey(source.id, t.id))]
+  const refs = (el: HTMLElement | null) => {
+    const cleanups = keys.map((k) => rowRef(k)(el))
+    return () => cleanups.forEach((c) => c?.())
+  }
+
   return (
-    <li className={`source-row${pending ? ' is-pending' : ''}`} ref={rowRef(source.id)}>
+    <li className={`source-row${pending ? ' is-pending' : ''}${faded ? ' is-faded' : ''}`} ref={refs}>
       {icon}
       <div className="source-body">
         <div className="source-title-line">{titleLine}</div>
@@ -204,17 +261,21 @@ export function SourceRow({
             onSelect: () => void changeStatus(s),
           }))}
         />
-        <MoreMenu
-          label={`「${source.title}」のメニュー`}
-          items={[
-            { label: '編集', onSelect: () => setModal('edit') },
-            { label: '削除', onSelect: () => setModal('delete'), danger: true },
-          ]}
-        />
+        <MoreMenu label={`「${source.title}」のメニュー`} items={moreItems} />
       </div>
 
       {modal === 'edit' && (
         <SourceForm
+          source={source}
+          onClose={() => setModal(null)}
+          onRequestTopic={() => {
+            setModal(null)
+            onRequestTopic()
+          }}
+        />
+      )}
+      {modal === 'insert' && (
+        <InsertTopicsModal
           source={source}
           onClose={() => setModal(null)}
           onRequestTopic={() => {

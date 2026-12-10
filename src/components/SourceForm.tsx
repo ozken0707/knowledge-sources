@@ -11,6 +11,7 @@ import {
   type EntranceDraft,
 } from '../lib/entranceDraft'
 import { entrancesOfSource, sortedThemes, topicIdsOfSource, topicsOfTheme } from '../lib/selectors'
+import { locationLabel, sameDestinationSources } from '../lib/sourceViews'
 import { KIND_LABELS, SOURCE_KINDS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceKind, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
 import { Menu } from './Menu'
@@ -41,27 +42,41 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
 export function SourceForm({
   source,
   contextThemeId,
+  initialTopicId,
+  initial,
+  notice,
   onClose,
   onRequestTopic,
 }: {
   source?: Source
   /** 追加を開いた画面のテーマ（テーマ画面から開いたとき） */
   contextThemeId?: string
+  /** このトピックを選んだ状態で開く（トピックの「⋮」・0件のトピックの入口の「ソースを追加」。v30 15.1・15.5） */
+  initialTopicId?: string
+  /** 最初から入れておくタイトルと行き先（共有から開いたとき。v30 16.1）。種類と窓口名は行き先から初期値を作る */
+  initial?: { title: string; destination: string }
+  /** フォームの上に小さく出す知らせ（共有から開いたとき。v30 16.1） */
+  notice?: string
   onClose: () => void
   onRequestTopic: () => void
 }) {
   const data = useLoadedData()
-  const { save, pickDriveItem } = useData()
-  const [title, setTitle] = useState(source?.title ?? '')
+  const { save, pickDriveItem, addLinks } = useData()
+  const [title, setTitle] = useState(source?.title ?? initial?.title ?? '')
   const keySeq = useRef(0)
   const newKey = () => `new-${++keySeq.current}`
   const [drafts, setDrafts] = useState<EntranceDraft[]>(() =>
-    source ? entrancesOfSource(data, source.id).map(draftFromEntrance) : [emptyDraft('new-0')],
+    source
+      ? entrancesOfSource(data, source.id).map(draftFromEntrance)
+      : [initial?.destination ? changeDraftDestination(emptyDraft('new-0'), initial.destination) : emptyDraft('new-0')],
   )
   // Drive の選択画面を開いている窓口
   const [picking, setPicking] = useState<string | null>(null)
   const [topicIds, setTopicIds] = useState<string[]>(() => {
     if (source) return topicIdsOfSource(data, source.id)
+    if (initialTopicId) return [initialTopicId]
+    // 共有から開いたときは未選択（どのテーマか分からないため。16.1）
+    if (initial) return []
     const own = contextThemeId ? topicsOfTheme(data, contextThemeId) : []
     return own.length === 1 ? [own[0].id] : []
   })
@@ -134,6 +149,49 @@ export function SourceForm({
 
   const multi = drafts.length >= 2
 
+  /**
+   * 同じ行き先のソースがあるときの知らせ（v30 15.4。Figma「関連2-同じ行き先の知らせ-PC」）。行き先の欄の下に出す。保存は止めない。
+   * 「こちらをこのトピックに追加」で、新規作成（編集）はやめて、既存のソースをフォームで選んでいるトピックに追加し、フォームを閉じる（追加された行は光る）
+   */
+  const addToSelected = async (existingId: string) => {
+    setBusy(true)
+    setErrors({})
+    try {
+      await addLinks(topicIds.map((topicId) => ({ sourceId: existingId, topicId })))
+      onClose()
+    } catch (err) {
+      setErrors({ form: errorText(err) })
+      setBusy(false)
+    }
+  }
+  const sameDestination = (d: EntranceDraft) => {
+    const matches = sameDestinationSources(data, d.destination, source?.id)
+    if (matches.length === 0) return null
+    return (
+      <div className="same-destination" role="status">
+        {matches.map((m) => (
+          <div key={m.id} className="same-destination-item">
+            <div className="same-destination-text">
+              <p className="same-destination-title">同じ行き先のソースがあります</p>
+              <p className="same-destination-source">
+                「{m.title}」（{locationLabel(data, m.id)}）
+              </p>
+            </div>
+            <button
+              type="button"
+              className="same-destination-button"
+              disabled={topicIds.length === 0 || busy}
+              title={topicIds.length === 0 ? '先にトピックを選んでください' : undefined}
+              onClick={() => void addToSelected(m.id)}
+            >
+              こちらをこのトピックに追加
+            </button>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   /** 窓口の 行き先・GoogleDriveから選ぶ・種類（窓口1つのときはフォームの欄として、2つ以上では枠の中に出す） */
   const entranceFields = (d: EntranceDraft) => {
     const err = errors.entrances?.[d.key] ?? {}
@@ -164,6 +222,7 @@ export function SourceForm({
             </button>
           )}
           {err.destination && <span className="form-error">{err.destination}</span>}
+          {sameDestination(d)}
         </div>
 
         <fieldset className="field">
@@ -191,6 +250,7 @@ export function SourceForm({
   return (
     <Modal title={source ? 'ソースを編集' : 'ソースを追加'} onClose={busy ? () => {} : onClose}>
       <form onSubmit={submit} noValidate>
+        {notice && <p className="form-notice">{notice}</p>}
         <label className="field">
           <span className="field-label">タイトル</span>
           <input

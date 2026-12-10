@@ -10,6 +10,8 @@ export type Route =
   | { name: 'top' }
   | { name: 'theme'; themeId: string }
   | { name: 'orphans' }
+  /** In Progress のソース（v30 16.2）。未所属の画面と同じ作り */
+  | { name: 'inProgress' }
   | { name: 'search' }
   | { name: 'notFound' }
 
@@ -17,6 +19,7 @@ export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, '') || '/'
   if (path === '/') return { name: 'top' }
   if (path === '/sources/orphans') return { name: 'orphans' }
+  if (path === '/sources/in-progress') return { name: 'inProgress' }
   if (path === '/search') return { name: 'search' }
   const m = path.match(/^\/themes\/([^/]+)$/)
   if (m) return { name: 'theme', themeId: decodeURIComponent(m[1]) }
@@ -27,6 +30,7 @@ export const paths = {
   top: '#/',
   theme: (id: string) => `#/themes/${encodeURIComponent(id)}`,
   orphans: '#/sources/orphans',
+  inProgress: '#/sources/in-progress',
   search: '#/search',
 }
 

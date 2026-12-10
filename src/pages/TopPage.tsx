@@ -7,6 +7,8 @@ import { useData, useLoadedData } from '../data/DataContext'
 import { paths } from '../lib/router'
 import { filterThemes } from '../lib/search'
 import { orphanSources, sortedThemes, themeCounts } from '../lib/selectors'
+import { inProgressSources } from '../lib/sourceViews'
+import { STATUS_COLORS } from '../lib/types'
 import type { Theme } from '../lib/types'
 
 type ModalState =
@@ -29,10 +31,21 @@ export function TopPage() {
   const allThemes = sortedThemes(data)
   const themes = filterThemes(allThemes, filter)
   const orphans = orphanSources(data)
+  const inProgress = inProgressSources(data).length
 
   return (
     <main className="top-page">
       {allThemes.length > 0 && <FilterField value={filter} onChange={setFilter} label="この画面を絞り込む（テーマ名）" />}
+      {/* 絞り込み欄のすぐ下に1行のリンクだけ。0件なら出さない（v30。Muse の仕様書 v9 16.2。Figma「全体2-In Progressへのリンク-トップ」） */}
+      {inProgress > 0 && (
+        <a className="progress-link" href={paths.inProgress}>
+          <span className="status-dot" style={{ color: STATUS_COLORS.using }} aria-hidden="true" />
+          In Progress のソース（{inProgress}件）
+          <span className="progress-link-caret" aria-hidden="true">
+            ›
+          </span>
+        </a>
+      )}
       <div className="plus-row">
         <button type="button" className="plus-button" aria-label="テーマを追加" onClick={() => setModal({ kind: 'add' })}>
           <PlusIcon />
@@ -66,7 +79,8 @@ export function TopPage() {
                   items={[
                     { label: '名前変更', onSelect: () => setModal({ kind: 'rename', theme }) },
                     { label: '色の変更', onSelect: () => setModal({ kind: 'color', theme }) },
-                    { label: '削除', onSelect: () => setModal({ kind: 'delete', theme }), danger: true },
+                    // 削除には目的語を付ける（v30 15.2）
+                    { label: 'テーマを削除', onSelect: () => setModal({ kind: 'delete', theme }), danger: true },
                   ]}
                 />
               </li>

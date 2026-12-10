@@ -2,7 +2,7 @@
 // 画面側はこれだけを使い、Drive API を直接呼ばない。移行時は実装を差し替えるだけで画面はそのまま使う。
 // 各操作は保存が成功してから、保存後の最新データを返す（成功前に「保存しました」としないため。4.3）。
 
-import type { DataFile, SourceStatus } from '../lib/types'
+import type { DataFile, SourceStatus, SourceTopic } from '../lib/types'
 import type { DeletedSnapshot, SourceInput } from './operations'
 
 export type { DeletedSnapshot, SourceInput }
@@ -32,6 +32,14 @@ export interface Repository {
   restoreDeleted(snapshot: DeletedSnapshot): Promise<DataFile>
   /** データの読み込み（v14 6章 11）: ファイル全体を置き換える。data は検査・変換済み */
   replaceAll(data: DataFile): Promise<DataFile>
+
+  /**
+   * 所属を足す（v30。既存のソースから追加・トピックに入れる・同じ行き先のソースを追加・「外す」の取り消し）。
+   * undo: 「外す」の取り消し。ソースかトピックが消えていたら、何もせず OperationError（field が GONE）
+   */
+  addLinks(links: SourceTopic[], options?: { undo?: boolean }): Promise<DataFile>
+  /** 所属を外す（v30。トピックから外す・「入れる」の取り消し）。ソースもトピックも消さない */
+  removeLinks(links: SourceTopic[]): Promise<DataFile>
 }
 
 /** ログインが切れた（401）。画面は入力を保持したまま再ログインを促す（仕様書 4.6） */

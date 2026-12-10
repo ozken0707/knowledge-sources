@@ -645,6 +645,110 @@ a.source-title.as-text { cursor: pointer; }
   .entrance-list .menu-item { padding: 12px 8px; font-size: 15px; }
 }
 
+/* ===== 追補5・追補6（v30。Muse の仕様書 v9 15章・16章。Figma「追補5 …」「追補5の関連 …」「アプリ全体の追加案 …」） ===== */
+/* メニュー: 押せない項目（トピックが0件のテーマの「既存のソースから追加」）と、横に出す小さいメニュー（「トピックから外す ›」） */
+.menu-item:disabled { color: var(--muted); opacity: 0.5; background: none; }
+.menu-item.has-submenu { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.menu-item.has-submenu.open { background: var(--bg-soft); }
+.submenu-caret { color: var(--muted); font-size: 12px; }
+.menu-list.submenu-list { z-index: 16; min-width: 180px; }
+/* トップ: 絞り込み欄 → 15px →「● In Progress のソース（n件） ›」→ 10px →「＋」の行（Figma「全体2-In Progressへのリンク-トップ」） */
+.progress-link {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: var(--top-plus-gap); font-size: 13px; line-height: 18px; color: var(--fg);
+}
+.progress-link:hover { text-decoration: none; }
+.progress-link:hover { color: var(--heading); }
+.progress-link .status-dot { width: 7px; height: 7px; }
+.progress-link-caret { color: var(--muted); margin-left: 0; }
+.top-page > .progress-link + .plus-row { margin-top: 10px; }
+.top-page > .progress-link:first-child { margin-top: var(--after-header-top); }
+/* 行に添える「テーマ › トピック」（In Progress のソース・最近開いたソース）: 小さく灰色。PC はタイトルの横 10px、スマホはタイトルの下 */
+.source-location { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+/* In Progress のソースで状態を変えた行: 状態の表示以外を 45%（保存中の行全体 60% とは別。Figma「…-状態を変えた直後」） */
+.source-row.is-faded > .kind-icon, .source-row.is-faded > .source-body, .source-row.is-faded .more-button { opacity: 0.45; }
+/* ソースが0件のトピックの入口（Figma「関連3-空のトピック」）: 見出し → 10px、文字の始まりはトピック名にそろえる、13px、部品同士 10px */
+.topic-empty {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 0; padding: 4px 0 4px calc(4px + var(--topic-gap));
+  font-size: 13px; color: var(--muted);
+}
+.text-link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; }
+.text-link:hover:not(:disabled) { text-decoration: underline; }
+/* 最近開いたソース（検索画面。Figma「全体3-最近開いた-検索」）: 「絞り込み」の行 → 20px、見出し 13px Bold ＋「この端末」11px */
+.recent-sources { margin-top: 20px; }
+.recent-title { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--heading); }
+.recent-note { margin-left: 8px; font-size: 11px; font-weight: 400; color: var(--muted); }
+.recent-sources .source-row { padding: var(--search-row-pad-y) var(--row-pad-x); }
+/* フォーム: 共有から開いたときの知らせ（Figma「全体1-共有から追加-SP」）・同じ行き先の知らせ（「関連2-同じ行き先の知らせ-PC」） */
+.form-notice { margin: -4px 0 16px; padding: 7px 12px; border-radius: 6px; background: var(--bg-soft); font-size: 12px; color: var(--muted); }
+.same-destination { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.same-destination-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: 8px; background: var(--bg-soft);
+}
+.same-destination-text { flex: 1 1 240px; min-width: 0; }
+.same-destination-title { margin: 0; font-size: 13px; font-weight: 500; color: var(--fg); }
+.same-destination-source { margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.same-destination-button { flex: 0 0 auto; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--accent); }
+/* トピックに入れる（Figma「関連1-トピックに入れる」）: 題名の下にソース名（14px・灰色） */
+.modal:has(.modal-subject) h2 { margin-bottom: 4px; }
+.modal-subject { margin: 0 0 20px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+/*
+ * 既存のソースから追加（Figma「追補5-既存のソースから追加-PC／SP」）。PC は幅 640px の枠。
+ * 題名 → 20px →「追加先のトピック」→ 6px → チップ → 16px → 絞り込み欄 → 14px → 候補。行は高さ 42px、チェックした行は淡い藍の地
+ */
+.picker-label { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.picker-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.picker-filter { margin-top: 16px; }
+.picker-filter input { font-size: 13px; }
+.picker-body { margin-top: 14px; max-height: 52vh; overflow-y: auto; }
+.picker-empty {
+  margin: 2px 0 0; padding: 26px 12px; border-radius: 8px; background: var(--bg-soft); text-align: center; font-size: 14px; color: var(--muted);
+}
+.picker-group + .picker-group { margin-top: 12px; }
+.picker-group-title { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.picker-list { list-style: none; margin: 0; padding: 0; }
+.picker-row {
+  display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px; border-radius: 6px; cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+.picker-row:hover { background: var(--bg-soft); }
+.picker-row.checked { background: rgb(94 106 210 / 0.06); }
+.picker-row input[type='checkbox'] { flex: 0 0 auto; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.picker-row .kind-icon { margin-right: 0; }
+.picker-row-body { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; }
+.picker-row-title { font-weight: 500; color: var(--fg); overflow-wrap: anywhere; }
+.picker-row .source-topics { margin-left: 10px; }
+.picker-actions .modal-actions { margin-top: 20px; }
+.picker-actions .form-error { margin-top: 12px; }
+/* 追補5・追補6 のスマホ幅（上の基本の指定より後に置いて上書きする） */
+@media (max-width: 600px) {
+  /* v30: 「テーマ › トピック」はタイトルの下の行。トップのリンクは 12px */
+  .source-location { display: block; margin: 2px 0 0; font-size: 11px; white-space: normal; }
+  .progress-link { font-size: 12px; }
+  .topic-empty { font-size: 13px; }
+  /*
+   * 既存のソースから追加（スマホ）: 画面全体。トピックのチップは1行で横スクロール、絞り込み欄はチップの下、
+   * 「キャンセル」「n件を追加」は下に固定（Figma「追補5-既存のソースから追加-SP」）
+   */
+  .picker-modal-backdrop { padding: 0; }
+  .modal.picker-modal {
+    display: flex; flex-direction: column; max-width: none; height: 100dvh; border-radius: 0; padding: 20px 0 0; box-shadow: none;
+  }
+  .picker-modal > h2, .picker-head, .picker-body { padding-left: 20px; padding-right: 20px; }
+  .picker-modal > h2 { margin-bottom: 16px; }
+  .picker-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+  .picker-chips::-webkit-scrollbar { display: none; }
+  .picker-chips .choice { flex: 0 0 auto; white-space: nowrap; }
+  .picker-filter input { font-size: 16px; /* iOS で入力時に拡大されないように */ }
+  .picker-body { flex: 1; max-height: none; min-height: 0; padding-bottom: 12px; }
+  .picker-row { align-items: center; }
+  .picker-row-body { font-size: 15px; }
+  .picker-row .source-topics { margin: 2px 0 0; }
+  .picker-actions { padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  .picker-actions .modal-actions { margin-top: 0; flex-wrap: nowrap; }
+  .picker-actions .modal-actions > button.primary { flex: 1; }
+}
+
 /* ===== アニメーション（v22 5.8）。時間と動き方は :root の変数。動かすのは不透明度・transform・色だけ ===== */
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }

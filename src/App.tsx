@@ -16,6 +16,10 @@ import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
 import { APP_ICON } from './lib/appIcon'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
+import { clearPendingShared, pendingShared } from './lib/share'
+import { SourceForm } from './components/SourceForm'
+import { TopicForm } from './components/TopicForm'
+import { InProgressPage } from './pages/InProgressPage'
 import { OrphansPage } from './pages/OrphansPage'
 import { SearchPage } from './pages/SearchPage'
 import { ChooseFileScreen, CreateFileScreen, LoginScreen, SetupError } from './pages/SetupScreens'
@@ -69,7 +73,9 @@ function Routes() {
       {route.name === 'top' && <TopPage />}
       {route.name === 'theme' && <ThemePage themeId={route.themeId} />}
       {route.name === 'orphans' && <OrphansPage />}
+      {route.name === 'inProgress' && <InProgressPage />}
       {route.name === 'search' && <SearchPage />}
+      <ShareIntake />
       {route.name === 'notFound' && (
         <main>
           <a className="back" href={paths.top}>
@@ -78,6 +84,26 @@ function Routes() {
           <p className="empty">ページが見つかりません。</p>
         </main>
       )}
+    </>
+  )
+}
+
+/**
+ * 共有（Android の Chrome など）・ブックマークレット（Mac）から開いたとき（v30。Muse の仕様書 v9 16.1。Figma「全体1-共有から追加-SP」）。
+ * データを読み込めたら、タイトルと行き先を入れたソースの追加フォームを開く。トピックは未選択。閉じたら控えを消す
+ */
+function ShareIntake() {
+  const [shared, setShared] = useState(pendingShared)
+  const [addingTopic, setAddingTopic] = useState(false)
+  if (!shared) return null
+  const close = () => {
+    clearPendingShared()
+    setShared(null)
+  }
+  return (
+    <>
+      <SourceForm initial={shared} notice="共有から開きました。タイトルとURLを入れてあります" onClose={close} onRequestTopic={() => setAddingTopic(true)} />
+      {addingTopic && <TopicForm onClose={() => setAddingTopic(false)} />}
     </>
   )
 }

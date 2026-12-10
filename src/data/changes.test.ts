@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DataFile } from '../lib/types'
-import { changedIds } from './changes'
+import { changedIds, linkKey } from './changes'
 
 const base: DataFile = {
   schemaVersion: 3,
@@ -40,10 +40,10 @@ describe('changedIds', () => {
     expect(changedIds(base, next)).toEqual(['tp2'])
   })
 
-  it('所属が増えたソースを拾う（取り消しでトピックごと戻ったとき）', () => {
+  it('増えた所属を、ソース × トピックの鍵で拾う（既存のソースから追加・取り消しでトピックごと戻ったとき。v30）', () => {
     const next = structuredClone(base)
     next.sourceTopics.push({ sourceId: 's2', topicId: 'tp1' })
-    expect(changedIds(base, next)).toEqual(['s2'])
+    expect(changedIds(base, next)).toEqual([linkKey('s2', 'tp1')])
   })
 
   it('削除されたものは含めない', () => {

@@ -3,9 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ConflictDialog } from '../components/ConflictDialog'
 import type { PickedDriveItem } from '../lib/googlePicker'
 import { shouldShowToast, TOAST_MS, type ToastKind } from '../lib/toast'
-import type { DataFile } from '../lib/types'
+import type { DataFile, SourceTopic, Topic } from '../lib/types'
 import { changedIds } from './changes'
-import { deleteOperation, OperationError, snapshotForDelete, type DeletedSnapshot, type DeleteTarget } from './operations'
+import { deleteOperation, GONE, OperationError, snapshotForDelete, type DeletedSnapshot, type DeleteTarget } from './operations'
 import { AuthError, ConflictError, DataFileError, type Repository } from './repository'
 
 type LoadState =
@@ -46,6 +46,21 @@ interface DataContextValue {
   remove: (target: DeleteTarget) => Promise<void>
   /** データの読み込み（v14 6章 11）。検査・変換済みの中身でファイル全体を置き換え、画面を読み直す */
   importData: (data: DataFile) => Promise<void>
+  /**
+   * 所属を足して保存する（v30。既存のソースから追加 15.1・同じ行き先のソースを追加 15.4）。追加された行は光る。
+   * 失敗は呼び出し側（モーダル・フォーム）へ投げる
+   */
+  addLinks: (links: SourceTopic[]) => Promise<void>
+  /**
+   * 未所属のソースをトピックに入れる（v30 15.3）。成功したら「（トピック名）に入れました／元に戻す」を5秒。
+   * 元に戻すと、入れた所属だけを外す。失敗は呼び出し側（モーダル）へ投げる
+   */
+  linkTopics: (sourceId: string, topicIds: string[]) => Promise<void>
+  /**
+   * ソースをトピックから外す（v30 15.2）。確認は出さず、その場で保存して「（トピック名）から外しました／元に戻す」を5秒。
+   * 元に戻すと、外した所属1件だけを付け直す（削除の取り消しとは別の処理。ほかの変更には触れない）。失敗は画面下の通知
+   */
+  unlink: (sourceId: string, topic: Topic) => Promise<void>
   /** Google Drive のファイル・フォルダを選ぶ（v14 5.3）。API キーなどが無いときは null（ボタンを出さない） */
   pickDriveItem: (() => Promise<PickedDriveItem | null>) | null
 }
@@ -353,6 +368,66 @@ export function DataProvider({
     [save, showToast, runUndo],
   )
 
+  /**
+   * 所属の付け外しの取り消し（v30 15.2・15.3）。削除の取り消し（runUndo。データの控えを書き戻す）とは別に、
+   * 所属だけを付け直す・外す。付け直す時点でソースかトピックが消えていたら、何もせず「元に戻せませんでした（すでに削除されています）」
+   */
+  const runLinkUndo = useCallback(
+    async (undo: { add: SourceTopic[] } | { remove: SourceTopic[] }) => {
+      const t = showToastAndGet({ kind: 'undo', text: '元に戻しています…' }, null)
+      try {
+        await save((repo) => ('add' in undo ? repo.addLinks(undo.add, { undo: true }) : repo.removeLinks(undo.remove)))
+        if (t) hideToast(t)
+      } catch (e) {
+        const gone = e instanceof OperationError && e.field === GONE
+        showToast({
+          kind: 'error',
+          text: `元に戻せませんでした（${failureReason(e)}）`,
+          action: gone ? undefined : { label: '再試行', run: () => void runLinkUndo(undo) },
+        })
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [save, showToast],
+  )
+
+  const addLinks = useCallback(async (links: SourceTopic[]) => save((repo) => repo.addLinks(links)), [save])
+
+  const linkTopics = useCallback(
+    async (sourceId: string, topicIds: string[]) => {
+      const before = dataRef.current
+      // 元に戻すときに外すのは、今回新しく入れた所属だけ
+      const added = topicIds
+        .filter((topicId) => !before?.sourceTopics.some((st) => st.sourceId === sourceId && st.topicId === topicId))
+        .map((topicId) => ({ sourceId, topicId }))
+      await save((repo) => repo.addLinks(topicIds.map((topicId) => ({ sourceId, topicId }))))
+      const name = before?.topics.find((t) => t.id === topicIds[0])?.name ?? ''
+      showToast({
+        kind: 'undo',
+        text: topicIds.length === 1 ? `「${name}」に入れました` : `${topicIds.length}つのトピックに入れました`,
+        action: { label: '元に戻す', run: () => void runLinkUndo({ remove: added }) },
+      })
+    },
+    [save, showToast, runLinkUndo],
+  )
+
+  const unlink = useCallback(
+    async (sourceId: string, topic: Topic) => {
+      const link = { sourceId, topicId: topic.id }
+      markPending(sourceId, true)
+      try {
+        await save((repo) => repo.removeLinks([link]))
+      } catch (e) {
+        showToast({ kind: 'error', text: failureText(e), action: { label: '再試行', run: () => void unlink(sourceId, topic) } })
+        return
+      } finally {
+        markPending(sourceId, false)
+      }
+      showToast({ kind: 'undo', text: `「${topic.name}」から外しました`, action: { label: '元に戻す', run: () => void runLinkUndo({ add: [link] }) } })
+    },
+    [save, showToast, runLinkUndo],
+  )
+
   const importData = useCallback(
     async (next: DataFile) => {
       await save((repo) => repo.replaceAll(next), { flash: false })
@@ -376,6 +451,9 @@ export function DataProvider({
         fetchLatest,
         remove,
         importData,
+        addLinks,
+        linkTopics,
+        unlink,
         pickDriveItem,
       }}
     >

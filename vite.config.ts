@@ -33,6 +33,13 @@ export default defineConfig({
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
+        // 共有からソースを追加する（v30。Muse の仕様書 v9 16.1）。受け口はアプリの入口（GitHub Pages の /knowledge-sources/ の中）。
+        // インストールされた PWA のときだけ、Android の Chrome などの「共有」の先に出る。受け取りは src/lib/share.ts
+        share_target: {
+          action: BASE,
+          method: 'GET',
+          params: { title: 'share_title', text: 'share_text', url: 'share_url' },
+        },
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],

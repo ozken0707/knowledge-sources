@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { SearchIcon } from '../components/Icons'
+import { RecentSources } from '../components/RecentSources'
 import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useLoadedData } from '../data/DataContext'
@@ -129,7 +130,8 @@ export function SearchPage() {
         </div>
       )}
 
-      {/* 検索語が空のときは結果を出さない */}
+      {/* 検索語が空のときは結果を出さず、この端末で最近開いたソースを出す（v30。Muse の仕様書 v9 16.3） */}
+      {!hasQuery && <RecentSources onRequestTopic={() => setAddingTopic(true)} />}
       {hasQuery && (
         <div className="search-results" aria-live="polite">
           {result.count === 0 ? (
@@ -150,6 +152,7 @@ export function SearchPage() {
                         source={source}
                         topicNames={topics.map((t) => t.name)}
                         onRequestTopic={() => setAddingTopic(true)}
+                        menu={{ kind: 'memberships', topics }}
                       />
                     ))}
                   </ul>

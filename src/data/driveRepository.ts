@@ -203,5 +203,7 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => Promi
     setSourceStatus: (id, status: SourceStatus) => run({ type: 'setSourceStatus', id, status }),
     restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),
     replaceAll: (data) => run({ type: 'replaceAll', data }),
+    addLinks: (links, options) => run({ type: 'addLinks', links, undo: options?.undo }),
+    removeLinks: (links) => run({ type: 'removeLinks', links }),
   }
 }

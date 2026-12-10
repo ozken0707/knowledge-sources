@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { useData, useLoadedData } from '../data/DataContext'
+import { sortedThemes, topicsOfTheme } from '../lib/selectors'
+import type { Source } from '../lib/types'
+import { errorText } from './errorText'
+import { FormActions, Modal } from './Modal'
+
+/**
+ * 未所属のソースをトピックに入れる（v30。Muse の仕様書 v9 15.3。Figma「関連1-トピックに入れる-PC／SP」）。
+ * 見出しの下にソース名、テーマ別にトピックのチップを並べて複数選ぶ（ソースのフォームのトピック選択と同じ形）。
+ * 「入れる」は1つも選んでいないときは押せない。入れたら閉じ、画面下に「（トピック名）に入れました／元に戻す」（DataContext の linkTopics）
+ */
+export function InsertTopicsModal({ source, onClose, onRequestTopic }: { source: Source; onClose: () => void; onRequestTopic: () => void }) {
+  const data = useLoadedData()
+  const { linkTopics } = useData()
+  const [topicIds, setTopicIds] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const live = topicIds.filter((id) => data.topics.some((t) => t.id === id))
+  const toggle = (id: string) => setTopicIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+
+  const submit = async () => {
+    if (live.length === 0) return
+    setBusy(true)
+    setError(null)
+    try {
+      await linkTopics(source.id, live)
+      onClose()
+    } catch (e) {
+      setError(errorText(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title="トピックに入れる" onClose={busy ? () => {} : onClose} className="insert-modal">
+      <p className="modal-subject">「{source.title}」</p>
+      <fieldset className="field">
+        <legend className="field-label">入れるトピック（複数選べます）</legend>
+        {data.topics.length > 0 ? (
+          <div className="topic-choices">
+            {sortedThemes(data).map((theme) => {
+              const topics = topicsOfTheme(data, theme.id)
+              if (topics.length === 0) return null
+              return (
+                <div key={theme.id} className="topic-group">
+                  <div className="topic-group-name">
+                    <span className="mini-bar" style={{ background: theme.color }} aria-hidden="true" />
+                    {theme.name}
+                  </div>
+                  <div className="choices">
+                    {topics.map((t) => {
+                      const on = live.includes(t.id)
+                      return (
+                        <button key={t.id} type="button" className={`choice${on ? ' selected' : ''}`} aria-pressed={on} onClick={() => toggle(t.id)}>
+                          {t.name}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="form-error">
+            先にトピックを作ってください。{' '}
+            <button type="button" className="link-button" onClick={onRequestTopic}>
+              トピックを追加
+            </button>
+          </p>
+        )}
+      </fieldset>
+      {error && <p className="form-error">{error}</p>}
+      <FormActions busy={busy} onCancel={onClose} submitType="button" onSubmit={() => void submit()} submitLabel="入れる" submitDisabled={live.length === 0} />
+    </Modal>
+  )
+}
