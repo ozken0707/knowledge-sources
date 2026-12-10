@@ -3,17 +3,18 @@ import { createGoogleAuth, type AuthDeps, type GoogleOAuth2, type Session } from
 
 // v24 4.6: GIS のトークン取得は prompt: 'none' でもウィンドウを開くので、ボタンを押したとき（signIn）以外には呼ばない。
 const KEY = 'knowledge-sources.session'
+const LAST = 'knowledge-sources.lastEmail'
 const HOUR = 3600_000
 
 /** GIS のトークン取得の偽物。呼ばれた prompt を記録する（呼ばれた＝ウィンドウを開こうとした） */
 function fakeGis() {
-  const requests: { prompt?: string }[] = []
+  const requests: { prompt?: string; login_hint?: string }[] = []
   let seq = 0
   const oauth2: GoogleOAuth2 = {
     initTokenClient(config) {
       return {
         requestAccessToken(overrides) {
-          requests.push({ prompt: overrides?.prompt })
+          requests.push({ ...overrides })
           queueMicrotask(() => config.callback({ access_token: `token-${++seq}`, expires_in: 3600 }))
         },
       }
@@ -22,9 +23,10 @@ function fakeGis() {
   return { oauth2, requests }
 }
 
-function setup(stored: Session | null, email = 'me@example.com') {
+function setup(stored: Session | null, email = 'me@example.com', lastEmail?: string) {
   const map = new Map<string, string>()
   if (stored) map.set(KEY, JSON.stringify(stored))
+  if (lastEmail) map.set(LAST, lastEmail)
   const gis = fakeGis()
   const loadOAuth = vi.fn(async () => gis.oauth2)
   const deps: AuthDeps = {
@@ -39,7 +41,7 @@ function setup(stored: Session | null, email = 'me@example.com') {
   const fetchEmail = vi.fn(async () => email)
   const auth = createGoogleAuth('client', fetchEmail, deps)
   const saved = () => JSON.parse(map.get(KEY) ?? 'null') as Session | null
-  return { auth, gis, saved, loadOAuth }
+  return { auth, gis, saved, loadOAuth, map }
 }
 
 const expired = (): Session => ({ accessToken: 'old', email: 'me@example.com', expiresAt: Date.now() - 2 * HOUR })
@@ -89,12 +91,13 @@ describe('ボタンのログイン（ポップアップを開いてよいのは�
     const { auth, gis, saved } = setup(expired(), 'other@example.com')
     const s = await auth.signIn()
     expect(s).toEqual({ accessToken: 'token-1', email: 'other@example.com', expiresAt: Date.now() + HOUR })
-    expect(gis.requests).toEqual([{ prompt: '' }])
+    // v35 以前の端末: 前回のメールアドレスの記録が無いので、期限切れのセッションの記録から hint を取る
+    expect(gis.requests).toEqual([{ prompt: '', login_hint: 'me@example.com' }])
     expect(saved()?.accessToken).toBe('token-1')
   })
 
-  it('アカウントの切り替え: select_account', async () => {
-    const { auth, gis } = setup(null)
+  it('アカウントの切り替え: select_account で、hint は渡さない', async () => {
+    const { auth, gis } = setup(null, 'me@example.com', 'me@example.com')
     await auth.signIn({ selectAccount: true })
     expect(gis.requests).toEqual([{ prompt: 'select_account' }])
   })
@@ -105,5 +108,45 @@ describe('ボタンのログイン（ポップアップを開いてよいのは�
     expect(auth.current()).toBeNull()
     expect(saved()).toBeNull()
     expect(gis.requests).toHaveLength(0)
+  })
+})
+
+describe('再ログインは前回のアカウントを login_hint で伝えて、アカウント選択を飛ばす（v36 4.6）', () => {
+  it('ログインすると前回のメールアドレスをセッションとは別に覚える', async () => {
+    const { auth, map } = setup(null, 'me@example.com')
+    await auth.signIn()
+    expect(map.get(LAST)).toBe('me@example.com')
+  })
+
+  it('401（invalidate）でセッションを捨てても、次のログインは前回のメールアドレスを hint に渡す', async () => {
+    const { auth, gis, saved, map } = setup(fresh())
+    await auth.signIn() // token-1（hint はセッションの記録から）
+    auth.invalidate()
+    expect(saved()).toBeNull()
+    expect(map.get(LAST)).toBe('me@example.com')
+    await auth.signIn()
+    expect(gis.requests.at(-1)).toEqual({ prompt: '', login_hint: 'me@example.com' })
+  })
+
+  it('記録が何も無い（初めて）ならば hint なし', async () => {
+    const { auth, gis } = setup(null)
+    await auth.signIn()
+    expect(gis.requests).toEqual([{ prompt: '' }])
+  })
+
+  it('ログアウトすると前回のメールアドレスも消え、次のログインは hint なし', async () => {
+    const { auth, gis, map } = setup(fresh(), 'me@example.com', 'me@example.com')
+    auth.signOut()
+    expect(map.has(LAST)).toBe(false)
+    await auth.signIn()
+    expect(gis.requests).toEqual([{ prompt: '' }])
+  })
+
+  it('アカウントの切り替え（ログアウト＋選択画面）のあとは、新しいアカウントを覚える', async () => {
+    const { auth, gis, map } = setup(fresh(), 'new@example.com', 'me@example.com')
+    auth.signOut()
+    await auth.signIn({ selectAccount: true })
+    expect(gis.requests).toEqual([{ prompt: 'select_account' }])
+    expect(map.get(LAST)).toBe('new@example.com')
   })
 })

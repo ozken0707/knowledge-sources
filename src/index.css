@@ -216,8 +216,8 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 .theme-link:hover .theme-name { color: var(--heading); }
 .theme-name { font-size: 24px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
 /* 件数はテーマ名と同じ行の右端。PC 15px で「トピック n件 ・ ソース n件」の1行、スマホ 11px は2行（v21。下のスマホの指定） */
-.counts { color: var(--muted); font-size: 15px; white-space: nowrap; }
-.orphan-link { display: inline-block; margin-top: var(--top-orphan-gap); font-size: 15px; color: var(--muted); }
+.counts { color: var(--muted); font-size: 13px; white-space: nowrap; } /* v36 で 15 → 13px（.orphan-link も）（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
+.orphan-link { display: inline-block; margin-top: var(--top-orphan-gap); font-size: 13px; color: var(--muted); }
 
 /* 空の状態: 「＋」の行 → 見出し 60px、見出し → 説明 8px（v17。画面案 D-トップ-空） */
 .empty-state { text-align: center; padding: 56px 0 48px; }
@@ -248,7 +248,7 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
 /* 未所属のソース（画面案 D-未所属）: ヘッダー → 題名 36px（スマホ 20px）、題名と件数の間 10px・件数 14px（スマホ 11px）、題名 → 行 16px（v17） */
 .theme-head.plain { justify-content: flex-start; align-items: baseline; min-height: 0; gap: var(--row-gap); }
 .theme-page > .theme-head.plain:first-child { margin-top: var(--orphan-title-top); }
-.theme-head.plain .count { font-size: 14px; }
+.theme-head.plain .count { font-size: 13px; } /* v36 で 14 → 13px。スマホは 11px のまま（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
 .theme-head.plain + .hint { margin: 16px 0 8px; }
 .theme-head.plain + .source-list, .theme-head.plain + .empty { margin-top: 16px; }
 .theme-head.plain .theme-title { padding: 0; min-height: 0; display: block; }
@@ -628,10 +628,10 @@ a.source-title.as-text { cursor: pointer; }
   .counts { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.45; }
   .counts-sep { display: none; }
   .status-dot { width: 6px; height: 6px; }
-  .search-group-title { font-size: 14px; }
+  .search-group-title { font-size: 16px; } /* v36 で 14 → 16px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
   /* 検索結果のトピックのチップは、スマホではタイトルの下の行 */
   .source-topics { display: flex; margin: 2px 0 0; }
-  .topic-chip { font-size: 11px; }
+  .topic-chip { font-size: 12px; } /* v36 で 11 → 12px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
   .back { font-size: 11px; margin-top: 20px; }
   .empty.not-found { margin-top: 20px; }
   .theme-title { font-size: 22px; } /* v18 で 20 → 22px（本人の決定）。未所属の題名も同じ 22px（2026-12-05 本人決定） */
@@ -673,9 +673,9 @@ a.source-title.as-text { cursor: pointer; }
 }
 .text-link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; }
 .text-link:hover:not(:disabled) { text-decoration: underline; }
-/* 最近開いたソース（検索画面。Figma「全体3-最近開いた-検索」）: 「絞り込み」の行 → 20px、見出し 13px Bold ＋「この端末」11px */
+/* 最近開いたソース（検索画面。Figma「全体3-最近開いた-検索」）: 「絞り込み」の行 → 20px、見出し PC 15px／スマホ 14px（v36） Bold ＋「この端末」11px */
 .recent-sources { margin-top: 20px; }
-.recent-title { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--heading); }
+.recent-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--heading); }
 .recent-note { margin-left: 8px; font-size: 11px; font-weight: 400; color: var(--muted); }
 .recent-sources .source-row { padding: var(--search-row-pad-y) var(--row-pad-x); }
 /* フォーム: 共有から開いたときの知らせ（Figma「全体1-共有から追加-SP」）・同じ行き先の知らせ（「関連2-同じ行き先の知らせ-PC」） */
@@ -715,7 +715,7 @@ a.source-title.as-text { cursor: pointer; }
 .picker-row.checked { background: rgb(94 106 210 / 0.06); }
 .picker-row input[type='checkbox'] { flex: 0 0 auto; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .picker-row .kind-icon { margin-right: 0; }
-.picker-row-body { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; }
+.picker-row-body { flex: 1; min-width: 0; font-size: 16px; line-height: 1.45; } /* v36 で 15 → 16px。スマホは 15px のまま（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
 .picker-row-title { font-weight: 500; color: var(--fg); overflow-wrap: anywhere; }
 .picker-row .source-topics { margin-left: 10px; }
 .picker-actions .modal-actions { margin-top: 20px; }
@@ -726,9 +726,11 @@ a.source-title.as-text { cursor: pointer; }
 
 /* 追補5・追補6 のスマホ幅（上の基本の指定より後に置いて上書きする） */
 @media (max-width: 600px) {
-  /* v30: 「テーマ › トピック」はタイトルの下の行。トップのリンクは 12px */
-  .source-location { display: block; margin: 2px 0 0; font-size: 11px; white-space: normal; }
-  .progress-link { font-size: 12px; }
+  /* v30: 「テーマ › トピック」はタイトルの下の行。トップのリンクは 11px（v36） */
+  .source-location { display: block; margin: 2px 0 0; font-size: 12px; white-space: normal; } /* v36 で 11 → 12px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
+  .recent-title { font-size: 14px; } /* v36 で 13 → PC 15px／スマホ 14px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
+  .search-count { font-size: 11px; } /* v36 で 13 → 11px。PC は 13px のまま（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
+  .progress-link { font-size: 11px; } /* v36 で 12 → 11px。「未所属のソース（n件）」とそろえる（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
   .progress-title .status-dot { width: 8px; height: 8px; }
   .theme-head.plain .theme-title.progress-title { gap: 8px; }
   .topic-empty { font-size: 13px; }
@@ -857,7 +859,7 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
  */
 .progress-group { margin-top: 24px; }
 .theme-head.plain + .progress-group { margin-top: 16px; }
-.progress-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--heading); }
+.progress-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--heading); }
 .progress-group-title::before { content: ''; flex: 0 0 4px; height: 20px; border-radius: 2px; background: var(--theme-color); }
 .progress-group.is-orphans .progress-group-title { color: var(--muted); }
 .progress-group.is-orphans .progress-group-title::before { content: none; }
@@ -867,7 +869,7 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
 @media (max-width: 600px) {
   .modal.small-modal { padding: 20px; }
   /* スマホ: 縦線 4×17px・テーマ名 15px・★ 12px・件数 11px */
-  .progress-group-title { font-size: 15px; }
+  .progress-group-title { font-size: 16px; } /* v36 で PC 17 → 18px、スマホ 15 → 16px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
   .progress-group-title::before { height: 17px; }
   .progress-group-title > .fav-star { width: 12px; height: 12px; }
 }

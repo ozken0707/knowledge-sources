@@ -4,6 +4,8 @@
 // 自動更新はしない（仕様書 v24 4.6）。GIS のトークン取得は prompt: 'none' でも必ず小さなウィンドウ（ポップアップ）を開くため、
 // ボタンを押していない時機（起動時・期限前・401）に呼ぶとブラウザにポップアップとして止められ、「ポップアップがブロックされました」が出る。
 // GIS のトークン取得を呼ぶのは、ログイン画面などのボタンを押したとき（signIn）だけにする。
+// 再ログインでは、前回ログインしたアカウントのメールアドレスを login_hint で Google に伝え、アカウント選択を飛ばす（仕様書 v36 4.6）。
+// 前回のメールアドレスはセッションとは別に覚える（401 の invalidate でセッションを捨てても残す）。ログアウトのときは消す。
 export interface Session {
   accessToken: string
   email: string
@@ -22,11 +24,13 @@ export interface Auth {
 }
 
 const STORAGE_KEY = 'knowledge-sources.session'
+/** 前回ログインしたアカウントのメールアドレス（再ログインの login_hint に使う。セッションとは別に覚える） */
+const LAST_EMAIL_KEY = 'knowledge-sources.lastEmail'
 const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const EXPIRY_MARGIN_MS = 60_000
 type TokenResponse = { access_token?: string; expires_in?: number | string; error?: string; error_description?: string }
 interface TokenClient {
-  requestAccessToken(overrides?: { prompt?: string }): void
+  requestAccessToken(overrides?: { prompt?: string; login_hint?: string }): void
 }
 export interface GoogleOAuth2 {
   initTokenClient(config: {
@@ -93,13 +97,20 @@ export function createGoogleAuth(
   }
   function set(next: Session | null) {
     record = next
-    if (next) storage.setItem(STORAGE_KEY, JSON.stringify(next))
-    else storage.removeItem(STORAGE_KEY)
+    if (next) {
+      storage.setItem(STORAGE_KEY, JSON.stringify(next))
+      storage.setItem(LAST_EMAIL_KEY, next.email)
+    } else storage.removeItem(STORAGE_KEY)
     listeners.forEach((l) => l())
   }
 
+  /** 前回ログインしたアカウント。v35 以前の端末には別の記録が無いので、残っているセッションの記録から読む */
+  function lastEmail(): string | undefined {
+    return storage.getItem(LAST_EMAIL_KEY) || record?.email || undefined
+  }
+
   /** GIS のトークン取得。ウィンドウを開くので、ボタンを押したとき（signIn）からだけ呼ぶ */
-  function requestToken(oauth2: GoogleOAuth2, prompt: string): Promise<TokenResponse> {
+  function requestToken(oauth2: GoogleOAuth2, prompt: string, loginHint?: string): Promise<TokenResponse> {
     return new Promise((resolve, reject) => {
       const client = oauth2.initTokenClient({
         client_id: clientId,
@@ -116,7 +127,9 @@ export function createGoogleAuth(
             ),
           ),
       })
-      client.requestAccessToken({ prompt })
+      // login_hint があると、Google はアカウント選択を飛ばす（同意済みなら小さなウィンドウが開いてすぐ閉じる）。
+      // Google 側でログアウトしているなどのときは、Google が選択画面やパスワード入力を出す（アプリでは制御しない）
+      client.requestAccessToken(loginHint ? { prompt, login_hint: loginHint } : { prompt })
     })
   }
 
@@ -127,7 +140,10 @@ export function createGoogleAuth(
     },
     async signIn(options) {
       const oauth2 = await deps.loadOAuth()
-      const r = await requestToken(oauth2, options?.selectAccount ? 'select_account' : '')
+      // アカウントの切り替えは選択画面を出す（hint は渡さない）。それ以外は前回のアカウントを hint にする
+      const r = options?.selectAccount
+        ? await requestToken(oauth2, 'select_account')
+        : await requestToken(oauth2, '', lastEmail())
       // メールアドレスは毎回取り直す（表示中のアカウントを実際のものと合わせる）
       const email = await fetchEmail(r.access_token!)
       const next = { accessToken: r.access_token!, email, expiresAt: now() + Number(r.expires_in ?? 3600) * 1000 }
@@ -135,10 +151,12 @@ export function createGoogleAuth(
       return next
     },
     invalidate() {
+      // セッションだけ捨てる。前回のメールアドレスは再ログインの hint に使うので残す
       set(null)
     },
     signOut() {
-      // 同意の取り消し（revoke）はしない。この端末のセッションを捨てるだけ
+      // 同意の取り消し（revoke）はしない。この端末のセッションと前回のメールアドレスを捨てるだけ
+      storage.removeItem(LAST_EMAIL_KEY)
       set(null)
     },
     subscribe(listener) {
