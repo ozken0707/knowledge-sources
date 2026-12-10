@@ -28,7 +28,7 @@
   --title-block-h: 100px; /* テーマ: 題名の帯の高さ */
   --title-bar-h: 82px; /* テーマ: 題名の縦線（スマホ 72px） */
   --title-gap-bottom: 20px; /* テーマ: 題名の帯 → 最初のトピック */
-  --topic-bar-h: 22px; /* トピック見出しの縦線（スマホ 17px） */
+  --topic-bar-h: 22px; /* グループ見出し（トピック見出し・検索結果と In Progress のテーマ見出し）の縦線。スマホ 20px（v37 見出し横の縦線の統一） */
   --topic-gap: 10px; /* トピック見出しの縦線・名前・件数・⋮ の間（v21 で 8 → 10px。文字の始まりが 14px で全画面そろう） */
   --topic-after: 6px; /* トピック見出し → 最初のソース行（スマホ 4px） */
   --source-pad-y: 9px; /* ソース行の上下（スマホ 8px） */
@@ -260,7 +260,7 @@ button.link-button { border: 0; background: none; padding: 0; color: var(--accen
   position: relative; margin: 0; min-width: 0; font-size: 18px; font-weight: 700; color: var(--heading); line-height: 1.35;
   padding-left: calc(4px + var(--topic-gap)); overflow-wrap: anywhere;
 }
-/* トピック見出しの縦線は全トピックで同じ高さで、1行目の中央（PC 22px／スマホ 17px。v17） */
+/* トピック見出しの縦線は全トピックで同じ高さで、1行目の中央（PC 22px／スマホ 20px。v17、スマホは v37 で 17 → 20px） */
 .topic-title::before {
   content: ''; position: absolute; left: 0; top: calc((1.35em - var(--topic-bar-h)) / 2); width: 4px; height: var(--topic-bar-h);
   border-radius: 2px; background: var(--theme-color);
@@ -415,9 +415,9 @@ a.source-title.as-text { cursor: pointer; }
   position: relative; margin: 0 0 6px; padding-left: calc(4px + var(--row-gap)); font-size: 18px; font-weight: 700; color: var(--heading);
   line-height: 1.4; overflow-wrap: anywhere;
 }
-/* テーマ見出しの縦線は 22px（PC・スマホとも）で1行目の中央、縦線 → 名前 10px（v17） */
+/* テーマ見出しの縦線は PC 22px／スマホ 20px で1行目の中央、縦線 → 名前 10px（v17。スマホは v37 で 22 → 20px） */
 .search-group-title::before {
-  content: ''; position: absolute; left: 0; top: calc((1.4em - 22px) / 2); height: 22px; width: 4px; border-radius: 2px; background: var(--theme-color);
+  content: ''; position: absolute; left: 0; top: calc((1.4em - var(--topic-bar-h)) / 2); height: var(--topic-bar-h); width: 4px; border-radius: 2px; background: var(--theme-color);
 }
 /* 検索結果の行: 左右はテーマ画面のソース行と同じ 4px（左は v20、右は v21。それまでは右 0 で ⋮ が 4px 右に寄っていた）、上下 7px（スマホ 10px） */
 .search-group .source-row { padding: var(--search-row-pad-y) var(--row-pad-x); }
@@ -610,7 +610,7 @@ a.source-title.as-text { cursor: pointer; }
     --top-orphan-gap: 14px;
     --title-gap-top: 6px;
     --title-bar-h: 72px;
-    --topic-bar-h: 17px;
+    --topic-bar-h: 20px; /* v37 で 17 → 20px（v37 見出し横の縦線の統一） */
     --topic-after: 4px;
     --source-pad-y: 8px;
     --search-row-pad-y: 10px;
@@ -859,8 +859,8 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
  */
 .progress-group { margin-top: 24px; }
 .theme-head.plain + .progress-group { margin-top: 16px; }
-.progress-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--heading); }
-.progress-group-title::before { content: ''; flex: 0 0 4px; height: 20px; border-radius: 2px; background: var(--theme-color); }
+.progress-group-title { display: flex; align-items: center; gap: 10px; /* v37 で 8 → 10px（トピック見出しと同じ）（v37 見出し横の縦線の統一） */ margin: 0 0 6px; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--heading); }
+.progress-group-title::before { content: ''; flex: 0 0 4px; height: var(--topic-bar-h); /* PC 22px／スマホ 20px（v37。それまで 20／17px） */ border-radius: 2px; background: var(--theme-color); }
 .progress-group.is-orphans .progress-group-title { color: var(--muted); }
 .progress-group.is-orphans .progress-group-title::before { content: none; }
 .progress-group-name { min-width: 0; overflow-wrap: anywhere; }
@@ -870,6 +870,5 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
   .modal.small-modal { padding: 20px; }
   /* スマホ: 縦線 4×17px・テーマ名 15px・★ 12px・件数 11px */
   .progress-group-title { font-size: 16px; } /* v36 で PC 17 → 18px、スマホ 15 → 16px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
-  .progress-group-title::before { height: 17px; }
   .progress-group-title > .fav-star { width: 12px; height: 12px; }
 }
