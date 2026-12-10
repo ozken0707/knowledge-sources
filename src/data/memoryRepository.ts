@@ -3,7 +3,7 @@
 
 import type { DataFile, SourceStatus } from '../lib/types'
 import { applyOperation, createInitialData, withEntranceIds, type Operation, type SourceInput } from './operations'
-import type { Repository } from './repository'
+import { ConflictError, type Repository } from './repository'
 
 export function createMemoryRepository(): Repository {
   let data: DataFile = createInitialData(new Date().toISOString(), () => crypto.randomUUID())
@@ -14,11 +14,17 @@ export function createMemoryRepository(): Repository {
   const params = new URLSearchParams(location.search)
   const delay = Number(params.get('delay')) || 150
   const fail = params.has('fail')
+  // 画面確認用: ?conflict で、テーマ・トピックの追加をそれぞれ最初の1回だけ「ほかの端末と重なった」にする（v35。競合の確認が重なったモーダルの一番上に出るかを見るため）
+  const conflictOnce = params.has('conflict') ? new Set<Operation['type']>(['addTheme', 'addTopic']) : new Set<Operation['type']>()
 
   const run = (op: Operation): Promise<DataFile> => {
     const next = queue.then(async () => {
       await new Promise((r) => setTimeout(r, delay)) // 通信の待ちを模す
       if (fail) throw new TypeError('Failed to fetch')
+      if (conflictOnce.delete(op.type)) {
+        const latest = structuredClone(data)
+        throw new ConflictError('ほかの端末で、同じ項目が先に変更されていました。どちらの変更を残しますか？', () => run(op), async () => latest)
+      }
       data = applyOperation(data, op, new Date().toISOString())
       return structuredClone(data)
     })

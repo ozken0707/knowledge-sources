@@ -831,3 +831,43 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
 /* テーマの見出し（フォーム・「トピックに入れる」のテーマ見出し、「既存のソースから追加」のグループ名）: 12px・名前との間 8px（v34。サイドバーと同じ） */
 .topic-group-name > .fav-star { margin-left: 2px; top: 0; } /* 見出しは flex（間 6px）で縦は中央にそろう */
 .picker-group-title > .fav-star { margin-left: 8px; }
+
+/* ===== 追補8（v35。Muse の仕様書 v9 18章。Figma「追補8 フォーム内でテーマ・トピックを追加／In Progress をテーマ見出しに」） ===== */
+/* トピックを選ぶ欄の末尾のリンク: チップ → 10px →「＋ トピックを追加」「＋ テーマを追加」（13px・Medium・藍、間 16px）→ 16px → 次の欄 */
+.add-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+.add-entrance:disabled { opacity: 0.5; text-decoration: none; }
+.topic-choices-empty { margin: 0; font-size: 13px; color: var(--muted); }
+/* 「トピックに入れる」: リンク → 24px → ボタン */
+.insert-modal > .field { margin-bottom: 0; }
+/*
+ * 小さいモーダル（「トピックを追加」。Figma「追補8-トピックを追加（フォームに重ねた状態）／（テーマ画面から・チップに統一）」）:
+ * 幅 480px、内側 上下 24px・左右 28px、題名 18px → 16px → テーマ → 6px → チップ → 14px → 名前 → 6px → 欄 → 20px → ボタン
+ */
+.modal.small-modal { max-width: 480px; padding: 24px 28px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.modal.small-modal h2 { font-size: 18px; margin-bottom: 16px; }
+.small-modal .field { margin-bottom: 14px; }
+.small-modal label.field { margin-bottom: 0; }
+.small-modal .modal-actions { margin-top: 20px; }
+.small-modal .form-error + .modal-actions, .small-modal p.form-error { margin-top: 8px; }
+/* 保存がぶつかったときの確認は、重なったモーダルより必ず上（フォーム 10・メニュー 15・画面下の通知 20 より上） */
+.modal-backdrop.conflict-dialog-backdrop { z-index: 30; }
+/*
+ * In Progress のソース（Figma「追補8-In Progressのソース（テーマ見出し）-PC／SP」）: 題名の行 → 16px → 最初の見出し、グループ同士 24px。
+ * 見出しは 縦線 4×20px（テーマ色）→ 8px → テーマ名 17px Bold →（★ 14px）→ 件数 13px、見出し → 6px → 行。未所属は縦線なし・灰色
+ */
+.progress-group { margin-top: 24px; }
+.theme-head.plain + .progress-group { margin-top: 16px; }
+.progress-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--heading); }
+.progress-group-title::before { content: ''; flex: 0 0 4px; height: 20px; border-radius: 2px; background: var(--theme-color); }
+.progress-group.is-orphans .progress-group-title { color: var(--muted); }
+.progress-group.is-orphans .progress-group-title::before { content: none; }
+.progress-group-name { min-width: 0; overflow-wrap: anywhere; }
+.progress-group-title > .fav-star { top: 0; }
+.progress-group-title > .count { font-weight: 400; }
+@media (max-width: 600px) {
+  .modal.small-modal { padding: 20px; }
+  /* スマホ: 縦線 4×17px・テーマ名 15px・★ 12px・件数 11px */
+  .progress-group-title { font-size: 15px; }
+  .progress-group-title::before { height: 17px; }
+  .progress-group-title > .fav-star { width: 12px; height: 12px; }
+}

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { DataFile, Source } from './types'
-import { existingCandidates, inProgressSources, locationLabel, rowMenuOf, normalizeDestination, sameDestinationSources } from './sourceViews'
+import {
+  addedId,
+  existingCandidates,
+  initialThemeForNewTopic,
+  inProgressGroups,
+  inProgressSources,
+  locationLabel,
+  rowMenuOf,
+  normalizeDestination,
+  sameDestinationSources,
+} from './sourceViews'
 
 const t = '2026-12-10T00:00:00Z'
 const theme = (id: string, name: string) => ({ id, name, color: '#2B5CE6', sortOrder: 0, favorite: false, createdAt: t, updatedAt: t })
@@ -99,5 +109,65 @@ describe('In Progress・最近開いたの行の ⋮（v31）', () => {
     expect(rowMenuOf(data, 'd')).toEqual({ kind: 'orphan' })
     const m = rowMenuOf(data, 'e')
     expect(m.kind === 'memberships' && m.topics.map((t) => t.id)).toEqual(['sort', 'la'])
+  })
+})
+
+describe('フォームの中の「＋ トピックを追加」のテーマの初期選択（v35 18.1）', () => {
+  it('テーマ画面から開いたフォームなら、選んでいるトピックに関係なくそのテーマ', () => {
+    expect(initialThemeForNewTopic(data, 'algo', ['stat', 'la'])).toBe('algo')
+  })
+  it('選んでいるトピックが全部同じテーマなら、そのテーマ（1つでも複数でも）', () => {
+    expect(initialThemeForNewTopic(data, undefined, ['la'])).toBe('math')
+    expect(initialThemeForNewTopic(data, undefined, ['stat', 'opt'])).toBe('ml')
+  })
+  it('選んでいるトピックが0、またはテーマがまたがるときは未選択', () => {
+    expect(initialThemeForNewTopic(data, undefined, [])).toBeNull()
+    expect(initialThemeForNewTopic(data, undefined, ['stat', 'la'])).toBeNull()
+  })
+  it('消えたテーマ・トピックは数えない', () => {
+    expect(initialThemeForNewTopic(data, 'gone', ['la', 'gone-topic'])).toBe('math')
+  })
+})
+
+describe('保存で増えた要素（v35 18.1）', () => {
+  it('前に無かった id のうち、条件に合うもの', () => {
+    const before = data.topics
+    const after = [...before, topic('new', 'math', '微積分')]
+    expect(addedId(before, after, (x) => x.themeId === 'math')).toBe('new')
+    expect(addedId(before, after, (x) => x.themeId === 'ml')).toBeNull()
+  })
+})
+
+describe('In Progress のソースのテーマ見出し（v35 18.2）', () => {
+  const d: DataFile = {
+    ...data,
+    themes: [...data.themes.map((x) => (x.id === 'math' ? { ...x, favorite: true } : x))],
+    sources: [...data.sources, source('g', '統計と最適化', 'using'), source('h', 'あとで読む', 'using')],
+    sourceTopics: [...data.sourceTopics, { sourceId: 'g', topicId: 'stat' }, { sourceId: 'g', topicId: 'opt' }],
+  }
+  const using = d.sources.filter((x) => x.status === 'using')
+  const groups = inProgressGroups(d, using)
+  it('テーマはお気に入りが先・辞書順、未所属は最後', () => {
+    expect(groups.map((g) => g.theme?.name ?? '未所属')).toEqual(['数学', 'アルゴリズム', '機械学習', '未所属'])
+  })
+  it('複数のテーマに属するソースはそれぞれのグループに出る', () => {
+    const where = groups.filter((g) => g.rows.some((r) => r.source.id === 'e')).map((g) => g.theme?.id)
+    expect(where).toEqual(['math', 'algo'])
+  })
+  it('同じテーマの中で2つのトピックに入っていても1行で、ラベルは2つ', () => {
+    const ml = groups.find((g) => g.theme?.id === 'ml')!
+    expect(ml.rows.filter((r) => r.source.id === 'g')).toHaveLength(1)
+    expect(ml.rows.find((r) => r.source.id === 'g')!.topics.map((x) => x.name).sort()).toEqual(['最適化', '確率・統計'].sort())
+  })
+  it('グループの中はタイトルの辞書順。未所属の行にラベルは無い', () => {
+    const math = groups.find((g) => g.theme?.id === 'math')!
+    expect(math.rows.map((r) => r.source.title)).toEqual(['線形代数の教科書', '両方にある'])
+    const orphans = groups.at(-1)!
+    expect(orphans.rows.map((r) => [r.source.id, r.topics.length])).toEqual([['h', 0]])
+  })
+  it('見出しの件数のもとになるソースの数は重複を数えない（行の数とは別）', () => {
+    const rows = groups.reduce((n, g) => n + g.rows.length, 0)
+    expect(using.length).toBe(5)
+    expect(rows).toBe(6)
   })
 })

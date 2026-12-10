@@ -111,7 +111,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
               {sources.length > 0 ? (
                 <ul className="source-list">
                   {sources.map((s) => (
-                    <SourceRow key={s.id} source={s} onRequestTopic={requestTopic} menu={{ kind: 'topic', topic }} />
+                    <SourceRow key={s.id} source={s} menu={{ kind: 'topic', topic }} />
                   ))}
                 </ul>
               ) : (
@@ -133,6 +133,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
         })
       )}
 
+      {/* テーマ画面の「トピックを追加」もテーマのチップの形（v35 18.1）。このテーマを選んだ状態で開く */}
       {modal?.kind === 'addTopic' && <TopicForm defaultThemeId={theme.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'editTopic' && <TopicForm topic={modal.topic} onClose={() => setModal(null)} />}
       {modal?.kind === 'deleteTopic' && (
@@ -145,7 +146,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
         />
       )}
       {modal?.kind === 'addSource' && (
-        <SourceForm contextThemeId={theme.id} initialTopicId={modal.topicId} onClose={() => setModal(null)} onRequestTopic={requestTopic} />
+        <SourceForm contextThemeId={theme.id} initialTopicId={modal.topicId} onClose={() => setModal(null)} />
       )}
       {modal?.kind === 'addExisting' && <AddExistingModal themeId={theme.id} topicId={modal.topicId} onClose={() => setModal(null)} />}
     </main>

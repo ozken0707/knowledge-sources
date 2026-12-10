@@ -11,8 +11,9 @@ import {
   type EntranceDraft,
 } from '../lib/entranceDraft'
 import { entrancesOfSource, sortedThemes, topicIdsOfSource, topicsOfTheme } from '../lib/selectors'
-import { locationLabel, sameDestinationSources } from '../lib/sourceViews'
+import { initialThemeForNewTopic, locationLabel, sameDestinationSources } from '../lib/sourceViews'
 import { KIND_LABELS, SOURCE_KINDS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceKind, type SourceStatus } from '../lib/types'
+import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
 import { Menu } from './Menu'
 import { FavoriteStar } from './Icons'
@@ -40,7 +41,9 @@ function Chip({ selected, favorite = false, onClick, children }: { selected: boo
  * 窓口（v25 13.5）: 窓口が1つの間は 行き先（＋GoogleDriveから選ぶ）→ 種類 →「＋ 窓口を追加」で、名前の欄は出さない（内部で初期値を持つ）。
  * 2つ目を足した時点で、窓口ごとの枠に「名前＋×」「行き先」「GoogleDriveから選ぶ」「種類」を出す（並びは作った順）。
  * 1つに戻ったら名前の欄は隠すが値は保つ。名前と種類は行き先から初期値を作り、本人が直したらそのまま（src/lib/entranceDraft.ts）。
- * トピックが1件も無いときは保存できないので、トピック作成へ誘導する（onRequestTopic）
+ * トピック選択欄の末尾に「＋ トピックを追加」「＋ テーマを追加」（v35。Muse の仕様書 v9 18.1）。フォームは閉じずに小さいモーダルを重ね、
+ * 作ったトピックは選んだ状態で戻る（既存の選択に加わる）。トピックが1件も無いときにフォームを閉じてトピック作成へ誘導する流れは、これに置き換えた。
+ * フォームを開いている間に読み直しが起きても入力と選択は保つ。選んでいたトピックが別の端末で消えていたら選択を外し、1行で知らせる
  */
 export function SourceForm({
   source,
@@ -49,7 +52,6 @@ export function SourceForm({
   initial,
   notice,
   onClose,
-  onRequestTopic,
 }: {
   source?: Source
   /** 追加を開いた画面のテーマ（テーマ画面から開いたとき） */
@@ -61,7 +63,6 @@ export function SourceForm({
   /** フォームの上に小さく出す知らせ（共有から開いたとき。v30 16.1） */
   notice?: string
   onClose: () => void
-  onRequestTopic: () => void
 }) {
   const data = useLoadedData()
   const { save, pickDriveItem, addLinks } = useData()
@@ -87,6 +88,12 @@ export function SourceForm({
   const [memo, setMemo] = useState(source?.memo ?? '')
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
+  // 選んでいたトピックが見つからなくなった（別の端末で削除など）。選択から外して知らせる（v35 18.1）
+  const [lostTopics, setLostTopics] = useState(false)
+  if (topicIds.some((id) => !data.topics.some((t) => t.id === id))) {
+    setTopicIds(topicIds.filter((id) => data.topics.some((t) => t.id === id)))
+    setLostTopics(true)
+  }
 
   const hasTopics = data.topics.length > 0
   const themes = sortedThemes(data)
@@ -118,8 +125,16 @@ export function SourceForm({
   const addEntrance = () => setDrafts((ds) => [...ds, emptyDraft(newKey())])
   const removeEntrance = (key: string) => setDrafts((ds) => (ds.length > 1 ? ds.filter((d) => d.key !== key) : ds))
 
-  const toggleTopic = (id: string) =>
+  const toggleTopic = (id: string) => {
     setTopicIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+    setLostTopics(false)
+  }
+  // フォームの中で作ったトピックは、選んだ状態にする（既存の選択に加わる）
+  const addCreatedTopic = (id: string) => {
+    setTopicIds((ids) => (ids.includes(id) ? ids : [...ids, id]))
+    setLostTopics(false)
+    setErrors((e) => (e.topicIds ? { ...e, topicIds: undefined } : e))
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -338,14 +353,15 @@ export function SourceForm({
               })}
             </div>
           ) : (
-            <p className="form-error">
-              先にトピックを作ってください。{' '}
-              <button type="button" className="link-button" onClick={onRequestTopic}>
-                トピックを追加
-              </button>
-            </p>
+            <p className="topic-choices-empty">トピックがまだありません</p>
           )}
-          {errors.topicIds && hasTopics && <span className="form-error">{errors.topicIds}</span>}
+          {lostTopics && <span className="form-error">選んでいたトピックが見つからなくなりました</span>}
+          {errors.topicIds && <span className="form-error">{errors.topicIds}</span>}
+          <AddTopicLinks
+            initialThemeId={() => initialThemeForNewTopic(data, contextThemeId, topicIds)}
+            onTopicCreated={addCreatedTopic}
+            disabled={busy}
+          />
         </fieldset>
 
         {/* 状態は一覧のプルダウンと同じ見た目（色の点＋英語。v14 5.3） */}
@@ -380,7 +396,7 @@ export function SourceForm({
         </label>
 
         {errors.form && <p className="form-error">{errors.form}</p>}
-        <FormActions busy={busy} onCancel={onClose} submitDisabled={!hasTopics} />
+        <FormActions busy={busy} onCancel={onClose} />
       </form>
     </Modal>
   )

@@ -8,7 +8,7 @@ import { SourceRow } from './SourceRow'
  * 検索画面で検索語が空のときに最大5件。新しく開いた順。削除されたソースは出さない。記録がなければ欄ごと出さない。
  * 行の形は In Progress のソースの画面と同じ（種類アイコン＋タイトル＋「テーマ › トピック」＋状態＋⋮）
  */
-export function RecentSources({ onRequestTopic }: { onRequestTopic: () => void }) {
+export function RecentSources() {
   const data = useLoadedData()
   const recent = useRecent()
   const sources = recent
@@ -28,7 +28,6 @@ export function RecentSources({ onRequestTopic }: { onRequestTopic: () => void }
             source={s}
             location={locationLabel(data, s.id)}
             menu={rowMenuOf(data, s.id)}
-            onRequestTopic={onRequestTopic}
           />
         ))}
       </ul>

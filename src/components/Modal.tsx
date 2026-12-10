@@ -1,24 +1,103 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { errorText } from './errorText'
+
+/**
+ * 開いているモーダルの重なり（v35。Muse の仕様書 v9 18.1 の実装上の注意）。
+ * - 閉じる操作（Esc・スマホの戻る）は一番上の1枚だけを閉じる
+ * - 「戻る」で閉じられるよう、モーダルが開いている間は履歴に1つ印を積む（URL は変えない）。
+ *   戻るで一番上を閉じ、まだ下にモーダルが残っていれば印を積み直す。全部ボタンなどで閉じたら、積んだ印を戻して消す
+ */
+type StackEntry = { id: number; close: () => void }
+const stack: StackEntry[] = []
+let stackSeq = 0
+let historyArmed = false
+let ignorePops = 0
+const HISTORY_MARK = 'knowledgeSourcesModal'
+
+function syncHistory() {
+  if (stack.length > 0 && !historyArmed) {
+    history.pushState({ [HISTORY_MARK]: true }, '')
+    historyArmed = true
+  } else if (stack.length === 0 && historyArmed) {
+    historyArmed = false
+    // 閉じると同時に画面を移った（URL が変わった）ときは、移った先の履歴を戻さない
+    if ((history.state as Record<string, unknown> | null)?.[HISTORY_MARK]) {
+      ignorePops++
+      history.back()
+    }
+  }
+}
+const scheduleSync = () => window.setTimeout(syncHistory, 0)
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    if (ignorePops > 0) {
+      ignorePops--
+      return
+    }
+    if (!historyArmed) return
+    historyArmed = false
+    stack.at(-1)?.close()
+    // 閉じられないモーダル（保存中・競合の確認など）や、下に残ったモーダルのために印を積み直す
+    scheduleSync()
+  })
+}
 
 export function Modal({
   title,
   onClose,
   children,
   className,
+  returnFocus,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   /** 枠に足すクラス（既存のソースから追加は、スマホで画面全体にする。v30 15.1） */
   className?: string
+  /**
+   * 閉じたときにフォーカスを戻す先（v35）。省略すると、開いたときにフォーカスがあった要素へ戻す。
+   * 「テーマを追加」から続けて開いた「トピックを追加」のように、開いた元の要素がもう無いときに渡す
+   */
+  returnFocus?: () => HTMLElement | null
 }) {
   const titleId = useId()
+  const onCloseRef = useRef(onClose)
+  const returnFocusRef = useRef(returnFocus)
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose
+    returnFocusRef.current = returnFocus
+  })
+  // 開いたときにフォーカスがあった要素（描画の時点で控える。autoFocus で中の欄に移る前）
+  const [opener] = useState(() => (typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null))
+  const [id] = useState(() => ++stackSeq)
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const entry: StackEntry = { id, close: () => onCloseRef.current() }
+    stack.push(entry)
+    scheduleSync()
+    return () => {
+      const i = stack.indexOf(entry)
+      if (i >= 0) stack.splice(i, 1)
+      scheduleSync()
+      // 閉じたら、下のモーダル（または画面）の元の位置にフォーカスを戻す。新しく開いたモーダルが取っていたら触らない
+      window.setTimeout(() => {
+        const target = returnFocusRef.current?.() ?? opener
+        const active = document.activeElement
+        if (target?.isConnected && (!active || active === document.body)) target.focus()
+      }, 0)
+    }
+  }, [id, opener])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || stack.at(-1)?.id !== id) return
+      onCloseRef.current()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [id])
+
   return (
     <div className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={className ? `modal ${className}` : 'modal'} role="dialog" aria-modal="true" aria-labelledby={titleId}>

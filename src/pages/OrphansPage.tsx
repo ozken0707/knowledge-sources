@@ -1,13 +1,10 @@
-import { useState } from 'react'
 import { SourceRow } from '../components/SourceRow'
-import { TopicForm } from '../components/TopicForm'
 import { useLoadedData } from '../data/DataContext'
 import { orphanSources } from '../lib/selectors'
 
 /** 未所属のソースの一覧（仕様書 3.3・5.1。画面案 D-未所属）。行の表示と操作はテーマ画面と同じ */
 export function OrphansPage() {
   const data = useLoadedData()
-  const [addingTopic, setAddingTopic] = useState(false)
   const sources = orphanSources(data)
 
   return (
@@ -25,12 +22,11 @@ export function OrphansPage() {
           <p className="hint">⋮ の「トピックに入れる」からトピックを選ぶと、そのトピックに所属します。</p>
           <ul className="source-list">
             {sources.map((s) => (
-              <SourceRow key={s.id} source={s} onRequestTopic={() => setAddingTopic(true)} menu={{ kind: 'orphan' }} />
+              <SourceRow key={s.id} source={s} menu={{ kind: 'orphan' }} />
             ))}
           </ul>
         </>
       )}
-      {addingTopic && <TopicForm onClose={() => setAddingTopic(false)} />}
     </main>
   )
 }

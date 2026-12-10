@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useData, useLoadedData } from '../data/DataContext'
 import { OperationError } from '../data/operations'
+import { addedId } from '../lib/sourceViews'
 import { defaultThemeColor } from '../lib/themeColors'
 import { THEME_COLORS, type Theme } from '../lib/types'
 import { errorText } from './errorText'
@@ -10,8 +11,19 @@ import { FormActions, Modal } from './Modal'
  * テーマの追加・名前変更・色の変更（仕様書 v8 5.3。画面案 D-テーマ追加）。
  * - add: 名前と色。色の初期値は未使用の色のうちパレットで先頭のもの（無ければ先頭の色）
  * - rename: 名前だけ／ color: 色だけ（⋮ メニューの「名前変更」「色の変更」）
+ * - onCreated（v35 18.1）: 追加で作ったテーマの id を渡す（ソースのフォームから開いたとき、続けて「トピックを追加」を開くため）
  */
-export function ThemeForm({ mode, theme, onClose }: { mode: 'add' | 'rename' | 'color'; theme?: Theme; onClose: () => void }) {
+export function ThemeForm({
+  mode,
+  theme,
+  onClose,
+  onCreated,
+}: {
+  mode: 'add' | 'rename' | 'color'
+  theme?: Theme
+  onClose: () => void
+  onCreated?: (themeId: string) => void
+}) {
   const data = useLoadedData()
   const { save } = useData()
   const [name, setName] = useState(theme?.name ?? '')
@@ -23,18 +35,23 @@ export function ThemeForm({ mode, theme, onClose }: { mode: 'add' | 'rename' | '
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    // 重ねて開いたとき、下のフォーム（ソースのフォーム）に送信を伝えない（v35）
+    e.stopPropagation()
     if (showName && !name.trim()) return setErrors({ name: 'テーマ名を入力してください' })
     setBusy(true)
     setErrors({})
+    const before = data.themes
     try {
-      await save((repo) =>
+      const after = await save((repo) =>
         mode === 'add'
           ? repo.addTheme(name, color)
           : mode === 'rename'
             ? repo.renameTheme(theme!.id, name)
             : repo.setThemeColor(theme!.id, color),
       )
+      const createdId = mode === 'add' ? addedId(before, after.themes, () => true) : null
       onClose()
+      if (createdId) onCreated?.(createdId)
     } catch (err) {
       // 失敗しても入力は消さない
       setErrors(err instanceof OperationError && err.field === 'name' ? { name: err.message, form: errorText(err) } : { form: errorText(err) })

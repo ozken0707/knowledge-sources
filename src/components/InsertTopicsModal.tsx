@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useData, useLoadedData } from '../data/DataContext'
 import { sortedThemes, topicsOfTheme } from '../lib/selectors'
+import { initialThemeForNewTopic } from '../lib/sourceViews'
 import type { Source } from '../lib/types'
+import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
 import { FavoriteStar } from './Icons'
 import { FormActions, Modal } from './Modal'
@@ -9,9 +11,11 @@ import { FormActions, Modal } from './Modal'
 /**
  * 未所属のソースをトピックに入れる（v30。Muse の仕様書 v9 15.3。Figma「関連1-トピックに入れる-PC／SP」）。
  * 見出しの下にソース名、テーマ別にトピックのチップを並べて複数選ぶ（ソースのフォームのトピック選択と同じ形）。
- * 「入れる」は1つも選んでいないときは押せない。入れたら閉じ、画面下に「（トピック名）に入れました／元に戻す」（DataContext の linkTopics）
+ * 「入れる」は1つも選んでいないときは押せない。入れたら閉じ、画面下に「（トピック名）に入れました／元に戻す」（DataContext の linkTopics）。
+ * チップの下に「＋ トピックを追加」「＋ テーマを追加」（v35。Muse の仕様書 v9 18.1。Figma「追補8-トピックに入れる（＋ トピックを追加付き）」）。
+ * 作ったトピックは、入れる先として選んだ状態で戻る
  */
-export function InsertTopicsModal({ source, onClose, onRequestTopic }: { source: Source; onClose: () => void; onRequestTopic: () => void }) {
+export function InsertTopicsModal({ source, onClose }: { source: Source; onClose: () => void }) {
   const data = useLoadedData()
   const { linkTopics } = useData()
   const [topicIds, setTopicIds] = useState<string[]>([])
@@ -74,13 +78,13 @@ export function InsertTopicsModal({ source, onClose, onRequestTopic }: { source:
             })}
           </div>
         ) : (
-          <p className="form-error">
-            先にトピックを作ってください。{' '}
-            <button type="button" className="link-button" onClick={onRequestTopic}>
-              トピックを追加
-            </button>
-          </p>
+          <p className="topic-choices-empty">トピックがまだありません</p>
         )}
+        <AddTopicLinks
+          initialThemeId={() => initialThemeForNewTopic(data, undefined, live)}
+          onTopicCreated={(id) => setTopicIds((ids) => (ids.includes(id) ? ids : [...ids, id]))}
+          disabled={busy}
+        />
       </fieldset>
       {error && <p className="form-error">{error}</p>}
       <FormActions busy={busy} onCancel={onClose} submitType="button" onSubmit={() => void submit()} submitLabel="入れる" submitDisabled={live.length === 0} />

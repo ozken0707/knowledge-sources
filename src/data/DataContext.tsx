@@ -21,9 +21,10 @@ interface DataContextValue {
   reload: () => Promise<void>
   /**
    * repository の操作を1つ実行する。成功したら一覧に反映する（成功時の表示は出さない。仕様書 v8 5.3）。
-   * ログイン切れなら再ログインを待って続け、同じ要素の競合なら本人に選ばせる。失敗は呼び出し側（フォーム）へ投げる
+   * ログイン切れなら再ログインを待って続け、同じ要素の競合なら本人に選ばせる。失敗は呼び出し側（フォーム）へ投げる。
+   * 保存後のデータを返す（フォームの中で作ったテーマ・トピックの id を知るため。v35 18.1）
    */
-  save: (fn: (repo: Repository) => Promise<DataFile>, options?: { flash?: boolean }) => Promise<void>
+  save: (fn: (repo: Repository) => Promise<DataFile>, options?: { flash?: boolean }) => Promise<DataFile>
   /** 画面の下に短く知らせる（2秒。v22 で画面下の通知にまとめた） */
   notify: (text: string) => void
   /** 行き先をコピーしたことを画面下に知らせる（1.5 秒。取り消しの通知が出ている間は出さない。v22） */
@@ -296,6 +297,7 @@ export function DataProvider({
         const ids = options?.flash === false ? [] : changedIds(dataRef.current, d)
         setData(d)
         if (ids.length > 0) setFlash((f) => ({ ids, n: (f?.n ?? 0) + 1 }))
+        return d
       } finally {
         saving.current--
       }
@@ -391,7 +393,7 @@ export function DataProvider({
     [save, showToast],
   )
 
-  const addLinks = useCallback(async (links: SourceTopic[]) => save((repo) => repo.addLinks(links)), [save])
+  const addLinks = useCallback(async (links: SourceTopic[]) => void (await save((repo) => repo.addLinks(links))), [save])
 
   const linkTopics = useCallback(
     async (sourceId: string, topicIds: string[]) => {

@@ -129,3 +129,72 @@ export function hasManyEntrances(data: DataFile, sourceId: string): boolean {
 export function sortTopicsByName(topics: Topic[]): Topic[] {
   return [...topics].sort((a, b) => compareText(a.name, b.name) || a.id.localeCompare(b.id))
 }
+
+/**
+ * フォームの中の「＋ トピックを追加」で、テーマの初期選択（v35。Muse の仕様書 v9 18.1）。
+ * - テーマ画面から開いたフォーム（contextThemeId）ならそのテーマ
+ * - そうでなければ、選んでいるトピックが全部同じテーマに属しているならそのテーマ（1つでも複数でも）
+ * - 選んでいるトピックが0、またはテーマがまたがるときは未選択（null）
+ * 消えたテーマ・トピックは数えない
+ */
+export function initialThemeForNewTopic(data: DataFile, contextThemeId: string | undefined, selectedTopicIds: string[]): string | null {
+  if (contextThemeId && data.themes.some((t) => t.id === contextThemeId)) return contextThemeId
+  const themeIds = new Set(
+    selectedTopicIds.map((id) => data.topics.find((t) => t.id === id)?.themeId).filter((id): id is string => id !== undefined),
+  )
+  if (themeIds.size !== 1) return null
+  const [only] = themeIds
+  return data.themes.some((t) => t.id === only) ? only : null
+}
+
+/** 保存の前後で新しく増えた要素の id（フォームの中で作ったテーマ・トピックを選んだ状態にするため。v35 18.1） */
+export function addedId<T extends { id: string }>(before: T[], after: T[], match: (item: T) => boolean): string | null {
+  const old = new Set(before.map((x) => x.id))
+  return after.find((x) => !old.has(x.id) && match(x))?.id ?? null
+}
+
+export interface InProgressRow {
+  source: Source
+  /** そのテーマの中での所属トピック（検索結果と同じ並び）。未所属のグループでは空 */
+  topics: Topic[]
+}
+
+export interface InProgressGroup {
+  /** テーマ。未所属のグループは null */
+  theme: Theme | null
+  rows: InProgressRow[]
+}
+
+/**
+ * 「In Progress のソース」のテーマ見出し（v35。Muse の仕様書 v9 18.2。Figma「追補8-In Progressのソース（テーマ見出し）」）。
+ * - テーマの並びはお気に入りが先・辞書順（検索結果と同じ）。グループの中はタイトルの辞書順
+ * - 複数のテーマに属するソースは、それぞれのグループに出る。同じテーマの中で2つ以上のトピックに入っていても1行
+ * - 未所属は最後に「未所属」としてまとめる。行の無いグループは出さない
+ */
+export function inProgressGroups(data: DataFile, sources: Source[]): InProgressGroup[] {
+  const topicIdsBySource = new Map<string, Set<string>>()
+  for (const st of data.sourceTopics) {
+    let set = topicIdsBySource.get(st.sourceId)
+    if (!set) topicIdsBySource.set(st.sourceId, (set = new Set()))
+    set.add(st.topicId)
+  }
+  const sorted = sortSources(sources)
+  const groups: InProgressGroup[] = []
+  const placed = new Set<string>()
+  for (const theme of sortedThemes(data)) {
+    const themeTopics = topicsOfTheme(data, theme.id)
+    const rows: InProgressRow[] = []
+    for (const source of sorted) {
+      const ids = topicIdsBySource.get(source.id)
+      if (!ids) continue
+      const topics = themeTopics.filter((t) => ids.has(t.id))
+      if (topics.length === 0) continue
+      placed.add(source.id)
+      rows.push({ source, topics })
+    }
+    if (rows.length > 0) groups.push({ theme, rows })
+  }
+  const orphans = sorted.filter((s) => !placed.has(s.id)).map((source) => ({ source, topics: [] }))
+  if (orphans.length > 0) groups.push({ theme: null, rows: orphans })
+  return groups
+}

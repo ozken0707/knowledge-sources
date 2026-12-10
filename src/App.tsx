@@ -18,7 +18,6 @@ import { APP_ICON } from './lib/appIcon'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
 import { clearPendingShared, pendingShared } from './lib/share'
 import { SourceForm } from './components/SourceForm'
-import { TopicForm } from './components/TopicForm'
 import { InProgressPage } from './pages/InProgressPage'
 import { OrphansPage } from './pages/OrphansPage'
 import { SearchPage } from './pages/SearchPage'
@@ -94,18 +93,12 @@ function Routes() {
  */
 function ShareIntake() {
   const [shared, setShared] = useState(pendingShared)
-  const [addingTopic, setAddingTopic] = useState(false)
   if (!shared) return null
   const close = () => {
     clearPendingShared()
     setShared(null)
   }
-  return (
-    <>
-      <SourceForm initial={shared} notice="共有から開きました。タイトルとURLを入れてあります" onClose={close} onRequestTopic={() => setAddingTopic(true)} />
-      {addingTopic && <TopicForm onClose={() => setAddingTopic(false)} />}
-    </>
-  )
+  return <SourceForm initial={shared} notice="共有から開きました。タイトルとURLを入れてあります" onClose={close} />
 }
 
 const APP_NAME = 'KnowledgeSources'

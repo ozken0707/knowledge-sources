@@ -41,16 +41,14 @@ const ENTRANCE_ICON_SIZE = () => (window.matchMedia('(max-width: 600px)').matche
  */
 export function SourceRow({
   source,
-  onRequestTopic,
   topicNames,
   location,
   menu,
   faded = false,
 }: {
   source: Source
-  onRequestTopic: () => void
   topicNames?: string[]
-  /** 「テーマ › トピック」（In Progress のソース・最近開いたソース。v30 16.2・16.3）。PC はタイトルの横、スマホはタイトルの下 */
+  /** 「テーマ › トピック」（最近開いたソース。v30 16.3。In Progress のソースは v35 でテーマ見出しにしたので使わない）。PC はタイトルの横、スマホはタイトルの下 */
   location?: string
   menu: RowMenu
   /** In Progress のソースの画面で、状態を In Progress 以外に変えた行（状態の表示以外を薄くする。v30 16.2） */
@@ -268,24 +266,10 @@ export function SourceRow({
       </div>
 
       {modal === 'edit' && (
-        <SourceForm
-          source={source}
-          onClose={() => setModal(null)}
-          onRequestTopic={() => {
-            setModal(null)
-            onRequestTopic()
-          }}
-        />
+        <SourceForm source={source} onClose={() => setModal(null)} />
       )}
       {modal === 'insert' && (
-        <InsertTopicsModal
-          source={source}
-          onClose={() => setModal(null)}
-          onRequestTopic={() => {
-            setModal(null)
-            onRequestTopic()
-          }}
-        />
+        <InsertTopicsModal source={source} onClose={() => setModal(null)} />
       )}
       {modal === 'delete' && (
         <ConfirmDialog
