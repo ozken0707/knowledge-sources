@@ -105,7 +105,11 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
         ) : (
           groups.map((g) => (
             <section key={g.themeId ?? 'orphans'} className="picker-group">
-              <h3 className="picker-group-title">{g.label}</h3>
+              <h3 className="picker-group-title">
+                {g.label}
+                {/* お気に入りのテーマはグループ名のすぐ右に★（12px。v34 追補7の直し）。未所属のグループには付けない */}
+                {g.themeId !== null && data.themes.find((t) => t.id === g.themeId)?.favorite && <FavoriteStar size={12} />}
+              </h3>
               <ul className="picker-list">
                 {g.rows.map(({ source, topicNames }) => {
                   const on = liveChecked.includes(source.id)

@@ -828,3 +828,6 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
 .choice.has-star { padding-left: 9px; }
 .chip > .fav-star, .choice > .fav-star { margin-right: 4px; }
 .chip.selected > .fav-star, .choice.selected > .fav-star { color: #fff; }
+/* テーマの見出し（フォーム・「トピックに入れる」のテーマ見出し、「既存のソースから追加」のグループ名）: 12px・名前との間 8px（v34。サイドバーと同じ） */
+.topic-group-name > .fav-star { margin-left: 2px; top: 0; } /* 見出しは flex（間 6px）で縦は中央にそろう */
+.picker-group-title > .fav-star { margin-left: 8px; }

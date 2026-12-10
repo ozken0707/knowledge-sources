@@ -323,6 +323,8 @@ export function SourceForm({
                     <div className="topic-group-name">
                       <span className="mini-bar" style={{ background: theme.color }} aria-hidden="true" />
                       {theme.name}
+                      {/* お気に入りのテーマは見出しの名前のすぐ右に★（12px。v34 追補7の直し） */}
+                      {theme.favorite && <FavoriteStar size={12} />}
                     </div>
                     <div className="choices">
                       {topics.map((t) => (
