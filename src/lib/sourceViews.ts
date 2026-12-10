@@ -1,14 +1,17 @@
 // 追補5・追補6（v30。Muse の仕様書 v9 15章・16章）の表示用の読み取り。純粋関数で、データは変えない
 import { normalize } from './search'
-import { compareText, entrancesOfSource, sortedThemes, sortSources, topicsOfTheme } from './selectors'
+import { compareText, entrancesOfSource, sortedThemes, sortSources, themesByName, topicsOfTheme, topicsOfThemeByName } from './selectors'
 import type { DataFile, Source, Theme, Topic } from './types'
 
-/** ソースの所属（テーマ › トピック）。並びはテーマ名 → トピック名の辞書順 */
+/**
+ * ソースの所属（テーマ › トピック）。並びはテーマ名 → トピック名の辞書順。
+ * お気に入りは効かせない（v33。追補7: 「In Progress のソース」の「テーマ › トピック」の代表は辞書順のまま）
+ */
 export function membershipsOfSource(data: DataFile, sourceId: string): { theme: Theme; topic: Topic }[] {
   const topicIds = new Set(data.sourceTopics.filter((st) => st.sourceId === sourceId).map((st) => st.topicId))
   const out: { theme: Theme; topic: Topic }[] = []
-  for (const theme of sortedThemes(data)) {
-    for (const topic of topicsOfTheme(data, theme.id)) if (topicIds.has(topic.id)) out.push({ theme, topic })
+  for (const theme of themesByName(data)) {
+    for (const topic of topicsOfThemeByName(data, theme.id)) if (topicIds.has(topic.id)) out.push({ theme, topic })
   }
   return out
 }

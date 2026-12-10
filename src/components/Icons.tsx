@@ -20,3 +20,23 @@ export function MemoIcon() {
     </svg>
   )
 }
+
+/**
+ * お気に入りの★（v33。Muse の仕様書 v9 17章 追補7。Figma「追補7 お気に入りの★」の「決定-A 丸 金」）。
+ * 形は同梱の SVG（追補7/icon-favorite-star.svg。角を丸めた星、currentColor）。色は CSS の .fav-star（金 #C9A227、選択中のチップでは白）。
+ * 大きさ: トップのテーマ名 16px、トピック見出し 14px、サイドバー・チップ 12px（検索結果のグループ名はトピック見出しと同じ 14px）。
+ * 読み上げでは「お気に入り」と読む
+ */
+export function FavoriteStar({ size }: { size: 12 | 14 | 16 }) {
+  return (
+    <svg className={`fav-star fav-star-${size}`} width={size} height={size} viewBox="0 0 24 24" fill="none" role="img" aria-label="お気に入り">
+      <path
+        d="M12 4.2l2.35 4.75 5.25.77-3.8 3.7.9 5.22L12 16.17l-4.7 2.47.9-5.22-3.8-3.7 5.25-.77z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

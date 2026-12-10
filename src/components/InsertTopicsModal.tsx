@@ -3,6 +3,7 @@ import { useData, useLoadedData } from '../data/DataContext'
 import { sortedThemes, topicsOfTheme } from '../lib/selectors'
 import type { Source } from '../lib/types'
 import { errorText } from './errorText'
+import { FavoriteStar } from './Icons'
 import { FormActions, Modal } from './Modal'
 
 /**
@@ -52,7 +53,15 @@ export function InsertTopicsModal({ source, onClose, onRequestTopic }: { source:
                     {topics.map((t) => {
                       const on = live.includes(t.id)
                       return (
-                        <button key={t.id} type="button" className={`choice${on ? ' selected' : ''}`} aria-pressed={on} onClick={() => toggle(t.id)}>
+                        <button
+                          key={t.id}
+                          type="button"
+                          className={`choice${on ? ' selected' : ''}${t.favorite ? ' has-star' : ''}`}
+                          aria-pressed={on}
+                          onClick={() => toggle(t.id)}
+                        >
+                          {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
+                          {t.favorite && <FavoriteStar size={12} />}
                           {t.name}
                         </button>
                       )

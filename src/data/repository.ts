@@ -22,6 +22,8 @@ export interface Repository {
   renameTopic(id: string, themeId: string, name: string): Promise<DataFile>
   /** トピックへの所属だけが外れる */
   deleteTopic(id: string): Promise<DataFile>
+  /** テーマ・トピックをお気に入りに入れる・外す（v33。追補7） */
+  setFavorite(target: 'theme' | 'topic', id: string, favorite: boolean): Promise<DataFile>
 
   addSource(input: SourceInput): Promise<DataFile>
   updateSource(id: string, input: SourceInput): Promise<DataFile>

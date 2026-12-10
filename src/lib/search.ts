@@ -1,5 +1,5 @@
 // 検索と一覧の絞り込み（仕様書 v13 11章）。表示用の読み取りだけで、データは変えない
-import { compareText, sortedThemes, sortSources, sourcesOfTopic, topicsOfTheme } from './selectors'
+import { compareFavorite, compareText, sortedThemes, sortSources, sourcesOfTopic, topicsOfTheme } from './selectors'
 import type { DataFile, Source, Theme, Topic } from './types'
 
 /**
@@ -39,7 +39,7 @@ export interface SearchResult {
  * 専用の検索画面の結果（11.1・11.2）。
  * - 対象: ソースのタイトル・メモと、テーマ名・トピック名（テーマ名・トピック名に一致したら、そこに属するソースが出る）。
  *   行き先は対象にしない（v25 13.6。窓口ごとに行き先を持つようになったため）
- * - テーマごとにまとめる（テーマは辞書順、ソースはタイトルの辞書順）。1つのテーマの中では同じソースは1回だけ
+ * - テーマごとにまとめる（テーマはお気に入りが先・辞書順（v33 追補7）、ソースはタイトルの辞書順）。1つのテーマの中では同じソースは1回だけ
  * - 絞り込み: テーマを選ぶとそのテーマのソースだけ、トピックを選ぶとそのトピックに属するソースだけ。
  *   同じ種類の中では「どれか」（OR）、テキスト検索・テーマ・トピックの間は「すべて」（AND）
  * - 検索語が空なら結果は出さない
@@ -87,7 +87,8 @@ export function searchSources(data: DataFile, query: string, filters: SearchFilt
 
 /**
  * 検索画面のトピックのチップ（11.2）。テーマが選ばれていればそのテーマのトピックだけ、未選択なら全トピック。
- * 並びはトピック名の辞書順（同じ名前はテーマ名の順）
+ * 並びはお気に入りのトピックが先、その中と残りはそれぞれトピック名の辞書順（同じ名前はテーマ名の順。v33 追補7）。
+ * selectors.ts の topicsOfTheme を通らず、ここで独自に並べている
  */
 export function topicChoices(data: DataFile, themeIds: string[]): { topic: Topic; theme: Theme }[] {
   const themes = new Map(data.themes.map((t) => [t.id, t]))
@@ -96,9 +97,13 @@ export function topicChoices(data: DataFile, themeIds: string[]): { topic: Topic
     .filter((t) => !selected || selected.has(t.themeId))
     .map((topic) => ({ topic, theme: themes.get(topic.themeId)! }))
     .filter((c) => c.theme)
+    // お気に入りのトピックが先、その中と残りはそれぞれトピック名 → テーマ名の辞書順（v33。追補7）
     .sort(
       (a, b) =>
-        compareText(a.topic.name, b.topic.name) || compareText(a.theme.name, b.theme.name) || a.topic.id.localeCompare(b.topic.id),
+        compareFavorite(a.topic, b.topic) ||
+        compareText(a.topic.name, b.topic.name) ||
+        compareText(a.theme.name, b.theme.name) ||
+        a.topic.id.localeCompare(b.topic.id),
     )
 }
 

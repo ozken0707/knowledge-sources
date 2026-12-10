@@ -5,8 +5,8 @@ import { changedIds, linkKey } from './changes'
 const base: DataFile = {
   schemaVersion: 3,
   updatedAt: '2026-12-05T00:00:00Z',
-  themes: [{ id: 'th1', name: 'A', color: '#2B5CE6', sortOrder: 0, createdAt: 't0', updatedAt: 't0' }],
-  topics: [{ id: 'tp1', themeId: 'th1', name: 'T', sortOrder: 0, createdAt: 't0', updatedAt: 't0' }],
+  themes: [{ id: 'th1', name: 'A', color: '#2B5CE6', sortOrder: 0, favorite: false, createdAt: 't0', updatedAt: 't0' }],
+  topics: [{ id: 'tp1', themeId: 'th1', name: 'T', sortOrder: 0, favorite: false, createdAt: 't0', updatedAt: 't0' }],
   sources: [
     { id: 's1', title: 'S1', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },
     { id: 's2', title: 'S2', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },
@@ -36,7 +36,7 @@ describe('changedIds', () => {
 
   it('追加されたものを拾う', () => {
     const next = structuredClone(base)
-    next.topics.push({ id: 'tp2', themeId: 'th1', name: 'U', sortOrder: 1, createdAt: 't1', updatedAt: 't1' })
+    next.topics.push({ id: 'tp2', themeId: 'th1', name: 'U', sortOrder: 1, favorite: false, createdAt: 't1', updatedAt: 't1' })
     expect(changedIds(base, next)).toEqual(['tp2'])
   })
 

@@ -41,6 +41,8 @@ export type Operation =
   | { type: 'addTopic'; id: string; themeId: string; name: string }
   | { type: 'renameTopic'; id: string; themeId: string; name: string }
   | { type: 'deleteTopic'; id: string }
+  /** お気に入りに入れる・外す（v33。Muse の仕様書 v9 17章 追補7）。ほかの変更と同じく更新日時も変える */
+  | { type: 'setFavorite'; target: 'theme' | 'topic'; id: string; favorite: boolean }
   | { type: 'addSource'; id: string; input: SourceInput }
   | { type: 'updateSource'; id: string; input: SourceInput }
   | { type: 'deleteSource'; id: string }
@@ -137,6 +139,7 @@ export function createInitialData(now: string, newId: () => string): DataFile {
       name,
       color: INITIAL_THEME_COLORS[name],
       sortOrder: (i + 1) * 10,
+      favorite: false,
       createdAt: now,
       updatedAt: now,
     })),
@@ -266,7 +269,7 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       const name = requireName(op.name, 'テーマ名')
       checkThemeName(data, name, null)
       const color = requireColor(op.color)
-      d.themes = [...data.themes, { id: op.id, name, color, sortOrder: nextSortOrder(data.themes), createdAt: now, updatedAt: now }]
+      d.themes = [...data.themes, { id: op.id, name, color, sortOrder: nextSortOrder(data.themes), favorite: false, createdAt: now, updatedAt: now }]
       return d
     }
     case 'setThemeColor': {
@@ -297,7 +300,7 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       checkTopicName(data, op.themeId, name, null)
       d.topics = [
         ...data.topics,
-        { id: op.id, themeId: op.themeId, name, sortOrder: nextSortOrder(data.topics), createdAt: now, updatedAt: now },
+        { id: op.id, themeId: op.themeId, name, sortOrder: nextSortOrder(data.topics), favorite: false, createdAt: now, updatedAt: now },
       ]
       return d
     }
@@ -314,6 +317,17 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
       findTopic(data, op.id)
       d.topics = data.topics.filter((t) => t.id !== op.id)
       d.sourceTopics = data.sourceTopics.filter((st) => st.topicId !== op.id)
+      return d
+    }
+    case 'setFavorite': {
+      if (typeof op.favorite !== 'boolean') throw new OperationError('お気に入りの値が不正です')
+      if (op.target === 'theme') {
+        findTheme(data, op.id)
+        d.themes = data.themes.map((t) => (t.id === op.id ? { ...t, favorite: op.favorite, updatedAt: now } : t))
+      } else {
+        findTopic(data, op.id)
+        d.topics = data.topics.map((t) => (t.id === op.id ? { ...t, favorite: op.favorite, updatedAt: now } : t))
+      }
       return d
     }
     case 'addSource': {
@@ -455,6 +469,9 @@ export function touchedElements(data: DataFile, op: Operation): string {
       return JSON.stringify([theme(op.id), data.topics.filter((t) => t.themeId === op.id).sort((a, b) => a.id.localeCompare(b.id))])
     case 'renameTopic':
       return JSON.stringify(topic(op.id))
+    case 'setFavorite':
+      // ほかの変更と同じ（その要素を相手が変えていたら競合。特別な扱いは足さない。追補7）
+      return JSON.stringify(op.target === 'theme' ? theme(op.id) : topic(op.id))
     case 'deleteTopic':
       return JSON.stringify([topic(op.id), linksOfTopic(op.id)])
     case 'updateSource':

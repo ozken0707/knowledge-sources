@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FilterField } from '../components/FilterField'
+import { FavoriteStar } from '../components/Icons'
 import { MoreMenu, PlusIcon } from '../components/Menu'
 import { ConfirmDialog } from '../components/Modal'
 import { ThemeForm } from '../components/ThemeForm'
@@ -20,11 +21,11 @@ type ModalState =
 
 /**
  * トップ画面（仕様書 v8 5.1。画面案 D-トップ／D-トップ-SP／D-トップ-空）。
- * テーマの一覧だけ（辞書順）。見出しは置かない。テーマ名の左に色の縦線。右上の「＋」でテーマを追加
+ * テーマの一覧だけ（お気に入りが先、その中と残りはそれぞれ辞書順。v33 追補7）。見出しは置かない。テーマ名の左に色の縦線。右上の「＋」でテーマを追加
  */
 export function TopPage() {
   const data = useLoadedData()
-  const { remove, isPending, rowRef } = useData()
+  const { remove, isPending, rowRef, saveListChange } = useData()
   const [modal, setModal] = useState<ModalState>(null)
   // 絞り込み欄はテーマ名だけに当てる（11.3）
   const [filter, setFilter] = useState('')
@@ -66,7 +67,11 @@ export function TopPage() {
             return (
               <li key={theme.id} className={`theme-row${isPending(theme.id) ? ' is-pending' : ''}`} ref={rowRef(theme.id)}>
                 <a className="theme-link" href={paths.theme(theme.id)} style={{ ['--bar-color' as string]: theme.color }}>
-                  <span className="theme-name">{theme.name}</span>
+                  {/* お気に入りは名前のすぐ右に★（16px。v33 追補7） */}
+                  <span className="theme-name">
+                    {theme.name}
+                    {theme.favorite && <FavoriteStar size={16} />}
+                  </span>
                   {/* PC は1行、スマホは2行（区切りの「・」はスマホでは出さない。v21） */}
                   <span className="counts">
                     <span>トピック {c.topics}件</span>
@@ -79,6 +84,11 @@ export function TopPage() {
                   items={[
                     { label: '名前変更', onSelect: () => setModal({ kind: 'rename', theme }) },
                     { label: '色の変更', onSelect: () => setModal({ kind: 'color', theme }) },
+                    // お気に入りは「名前変更／色の変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7）
+                    {
+                      label: theme.favorite ? 'お気に入りから外す' : 'お気に入りに入れる',
+                      onSelect: () => void saveListChange(theme.id, (repo) => repo.setFavorite('theme', theme.id, !theme.favorite)),
+                    },
                     // 削除には目的語を付ける（v30 15.2）
                     { label: 'テーマを削除', onSelect: () => setModal({ kind: 'delete', theme }), danger: true },
                   ]}

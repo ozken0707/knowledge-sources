@@ -146,5 +146,16 @@ export function validateDataFile(raw: unknown): ValidationResult {
   }
   if (refErrors.length) return { ok: false, reason: 'reference', messages: refErrors }
 
-  return { ok: true, data: migrateToLatest(data), migrated: needsMigration(data) }
+  return { ok: true, data: withFavorites(migrateToLatest(data)), migrated: needsMigration(data) }
+}
+
+/**
+ * テーマ・トピックの favorite を整える（v33。Muse の仕様書 v9 17章 追補7）。
+ * 無いとき・true／false 以外のときは false として読む（はじかない）。schemaVersion は上げない（3 のまま）。
+ * 読み込みの都度そろえるだけなので、これだけでは保存しない（次の保存で項目が書き込まれる）
+ */
+function withFavorites(data: DataFile): DataFile {
+  const fix = <T extends { favorite?: unknown }>(x: T): T & { favorite: boolean } =>
+    typeof x.favorite === 'boolean' ? (x as T & { favorite: boolean }) : { ...x, favorite: false }
+  return { ...data, themes: data.themes.map(fix), topics: data.topics.map(fix) }
 }

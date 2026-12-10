@@ -15,6 +15,7 @@ import { locationLabel, sameDestinationSources } from '../lib/sourceViews'
 import { KIND_LABELS, SOURCE_KINDS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceKind, type SourceStatus } from '../lib/types'
 import { errorText } from './errorText'
 import { Menu } from './Menu'
+import { FavoriteStar } from './Icons'
 import { FormActions, Modal } from './Modal'
 import { StatusLabel } from './StatusLabel'
 
@@ -22,9 +23,11 @@ type Field = 'title' | 'topicIds' | 'status'
 type Errors = Partial<Record<Field | 'form', string>> & { entrances?: Record<string, DraftErrors> }
 
 /** 選択肢を丸い札で並べる（画面案 D-ソース追加） */
-function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({ selected, favorite = false, onClick, children }: { selected: boolean; favorite?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" className={`choice${selected ? ' selected' : ''}`} aria-pressed={selected} onClick={onClick}>
+    <button type="button" className={`choice${selected ? ' selected' : ''}${favorite ? ' has-star' : ''}`} aria-pressed={selected} onClick={onClick}>
+      {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
+      {favorite && <FavoriteStar size={12} />}
       {children}
     </button>
   )
@@ -323,7 +326,7 @@ export function SourceForm({
                     </div>
                     <div className="choices">
                       {topics.map((t) => (
-                        <Chip key={t.id} selected={topicIds.includes(t.id)} onClick={() => toggleTopic(t.id)}>
+                        <Chip key={t.id} selected={topicIds.includes(t.id)} favorite={t.favorite} onClick={() => toggleTopic(t.id)}>
                           {t.name}
                         </Chip>
                       ))}

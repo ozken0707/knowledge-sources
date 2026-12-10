@@ -2,18 +2,34 @@
 import type { DataFile, Source, SourceEntrance, Theme, Topic } from './types'
 
 /**
- * 並び順はすべて辞書順（仕様書 v8 4.2）。Intl.Collator('ja') の比較順。
- * 同じ名前どうしは id で並べ、毎回同じ並びになるようにする
+ * 並び順（仕様書 4.2。v33 で書き換え）: テーマ・トピックはお気に入りが先、その中と残りはそれぞれ辞書順。ソースは辞書順のまま。
+ * 辞書順は Intl.Collator('ja') の比較順。同じ名前どうしは id で並べ、毎回同じ並びになるようにする
  */
 const collator = new Intl.Collator('ja')
 export const compareText = (a: string, b: string) => collator.compare(a, b)
 const byName = <T extends { name: string; id: string }>(a: T, b: T) => compareText(a.name, b.name) || a.id.localeCompare(b.id)
+/** お気に入りを先に（追補7）。favorite が true のものだけを「お気に入り」とみなす */
+export const compareFavorite = (a: { favorite?: unknown }, b: { favorite?: unknown }) =>
+  Number(b.favorite === true) - Number(a.favorite === true)
+const byFavoriteThenName = <T extends { name: string; id: string; favorite?: unknown }>(a: T, b: T) => compareFavorite(a, b) || byName(a, b)
 
+/** テーマの一覧（お気に入りが先。トップ・サイドバー・検索・選択の場面すべて） */
 export function sortedThemes(data: DataFile): Theme[] {
+  return [...data.themes].sort(byFavoriteThenName)
+}
+
+/** テーマの中のトピック（お気に入りが先） */
+export function topicsOfTheme(data: DataFile, themeId: string): Topic[] {
+  return data.topics.filter((t) => t.themeId === themeId).sort(byFavoriteThenName)
+}
+
+/** テーマの辞書順（お気に入りを効かせない。「テーマ › トピック」の代表表示用。追補7の例外） */
+export function themesByName(data: DataFile): Theme[] {
   return [...data.themes].sort(byName)
 }
 
-export function topicsOfTheme(data: DataFile, themeId: string): Topic[] {
+/** テーマの中のトピックの辞書順（お気に入りを効かせない。代表表示用） */
+export function topicsOfThemeByName(data: DataFile, themeId: string): Topic[] {
   return data.topics.filter((t) => t.themeId === themeId).sort(byName)
 }
 

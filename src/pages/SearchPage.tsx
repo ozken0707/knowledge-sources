@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { SearchIcon } from '../components/Icons'
+import { FavoriteStar, SearchIcon } from '../components/Icons'
 import { RecentSources } from '../components/RecentSources'
 import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
@@ -94,7 +94,15 @@ export function SearchPage() {
             {themes.map((t) => {
               const on = liveThemeIds.includes(t.id)
               return (
-                <button key={t.id} type="button" className={`chip${on ? ' selected' : ''}`} aria-pressed={on} onClick={() => toggleTheme(t.id)}>
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`chip${on ? ' selected' : ''}${t.favorite ? ' has-star' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => toggleTheme(t.id)}
+                >
+                  {/* チップでは★を文字の前に（12px。v33 追補7） */}
+                  {t.favorite && <FavoriteStar size={12} />}
                   {t.name}
                 </button>
               )
@@ -113,11 +121,12 @@ export function SearchPage() {
                   <button
                     key={topic.id}
                     type="button"
-                    className={`chip${on ? ' selected' : ''}`}
+                    className={`chip${on ? ' selected' : ''}${topic.favorite ? ' has-star' : ''}`}
                     aria-pressed={on}
                     title={`${theme.name} ＞ ${topic.name}`}
                     onClick={() => toggleTopic(topic.id)}
                   >
+                    {topic.favorite && <FavoriteStar size={12} />}
                     {topic.name}
                   </button>
                 )
@@ -144,7 +153,11 @@ export function SearchPage() {
               <p className="search-count">{result.count}件</p>
               {result.groups.map(({ theme, hits }) => (
                 <section key={theme.id} className="search-group" style={{ ['--theme-color' as string]: theme.color }}>
-                  <h2 className="search-group-title">{theme.name}</h2>
+                  {/* お気に入りのテーマはグループ名のすぐ右に★（v33 追補7） */}
+                  <h2 className="search-group-title">
+                    {theme.name}
+                    {theme.favorite && <FavoriteStar size={14} />}
+                  </h2>
                   <ul className="source-list">
                     {hits.map(({ source, topics }) => (
                       <SourceRow

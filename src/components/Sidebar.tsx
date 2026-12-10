@@ -3,6 +3,7 @@ import { useData } from '../data/DataContext'
 import { APP_ICON } from '../lib/appIcon'
 import { paths, type Route } from '../lib/router'
 import { sortedThemes } from '../lib/selectors'
+import { FavoriteStar } from './Icons'
 import { ThemeForm } from './ThemeForm'
 
 /**
@@ -57,7 +58,10 @@ export function Sidebar({
                     onClick={onNavigate}
                   >
                     <span className="sidebar-bar" style={{ background: theme.color }} aria-hidden="true" />
-                    <span className="sidebar-theme-name">{theme.name}</span>
+                    <span className="sidebar-theme-name">
+                      {theme.name}
+                      {theme.favorite && <FavoriteStar size={12} />}
+                    </span>
                   </a>
                 </li>
               )

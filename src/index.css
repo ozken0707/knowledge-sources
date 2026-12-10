@@ -815,3 +815,16 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
   .modal { animation: none; }
   .sidebar.drawer { animation-name: fade-in; }
 }
+
+/*
+  お気に入りの★（v33。Muse の仕様書 v9 17章 追補7。Figma「追補7 お気に入りの★」の「決定-A 丸 金」）。
+  金 #C9A227。名前のすぐ右（トップ 16px・間 6px、サイドバー 12px・間 8px、トピック見出し 14px・間 8px、検索結果のグループ名 14px・間 8px）。
+  チップでは文字の前（12px・文字との間 4px。チップの左の余白を 3px 詰める）。選択中（藍の地）のチップでは白
+*/
+.fav-star { display: inline-block; flex: none; color: #C9A227; vertical-align: middle; position: relative; top: -0.16em; }
+.theme-name > .fav-star { margin-left: 6px; }
+.sidebar-theme-name > .fav-star, .topic-title > .fav-star, .search-group-title > .fav-star { margin-left: 8px; }
+.chip.has-star { padding-left: 10px; }
+.choice.has-star { padding-left: 9px; }
+.chip > .fav-star, .choice > .fav-star { margin-right: 4px; }
+.chip.selected > .fav-star, .choice.selected > .fav-star { color: #fff; }

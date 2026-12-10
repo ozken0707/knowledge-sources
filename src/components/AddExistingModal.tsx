@@ -3,7 +3,7 @@ import { useData, useLoadedData } from '../data/DataContext'
 import { existingCandidates, hasManyEntrances } from '../lib/sourceViews'
 import { entrancesOfSource, topicsOfTheme } from '../lib/selectors'
 import { errorText } from './errorText'
-import { SearchIcon } from './Icons'
+import { FavoriteStar, SearchIcon } from './Icons'
 import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { Modal } from './Modal'
 import { StatusLabel } from './StatusLabel'
@@ -68,10 +68,12 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
               type="button"
               role="radio"
               aria-checked={t.id === liveTarget}
-              className={`choice${t.id === liveTarget ? ' selected' : ''}`}
+              className={`choice${t.id === liveTarget ? ' selected' : ''}${t.favorite ? ' has-star' : ''}`}
               onClick={() => chooseTopic(t.id)}
               disabled={busy}
             >
+              {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
+              {t.favorite && <FavoriteStar size={12} />}
               {t.name}
             </button>
           ))}

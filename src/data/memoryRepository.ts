@@ -36,6 +36,7 @@ export function createMemoryRepository(): Repository {
     addTopic: (themeId, name) => run({ type: 'addTopic', id: id(), themeId, name }),
     renameTopic: (topicId, themeId, name) => run({ type: 'renameTopic', id: topicId, themeId, name }),
     deleteTopic: (topicId) => run({ type: 'deleteTopic', id: topicId }),
+    setFavorite: (target, id, favorite) => run({ type: 'setFavorite', target, id, favorite }),
     addSource: (input: SourceInput) => run({ type: 'addSource', id: id(), input: withEntranceIds(input, id) }),
     updateSource: (sourceId, input) => run({ type: 'updateSource', id: sourceId, input: withEntranceIds(input, id) }),
     deleteSource: (sourceId) => run({ type: 'deleteSource', id: sourceId }),
@@ -87,6 +88,10 @@ function withSample(initial: DataFile): DataFile {
     ] } },
     { type: 'addSource', id: 's8', input: { title: 'パターン認識と機械学習', entrances: [{ name: '', kind: 'book', destination: '本棚・右の段' }], memo: null, status: 'using', topicIds: ['tp-cnn', 'tp-stat'] } },
     { type: 'deleteTopic', id: 'tp-tmp2' }, // 未所属の、窓口が2つ以上のソースの見本
+    // お気に入りの見本（v33。追補7）: テーマ「数学」、トピック「Transformer」「確率・統計」
+    { type: 'setFavorite', target: 'theme', id: math, favorite: true },
+    { type: 'setFavorite', target: 'topic', id: 'tp-tf', favorite: true },
+    { type: 'setFavorite', target: 'topic', id: 'tp-stat', favorite: true },
   ]
   let n = 0
   const withIds = (op: Operation): Operation =>

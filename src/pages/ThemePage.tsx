@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AddExistingModal } from '../components/AddExistingModal'
 import { Menu, MoreMenu, PlusIcon } from '../components/Menu'
 import { FilterField } from '../components/FilterField'
+import { FavoriteStar } from '../components/Icons'
 import { ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
@@ -27,7 +28,7 @@ type ModalState =
  */
 export function ThemePage({ themeId }: { themeId: string }) {
   const data = useLoadedData()
-  const { remove, isPending, rowRef } = useData()
+  const { remove, isPending, rowRef, saveListChange } = useData()
   const [modal, setModal] = useState<ModalState>(null)
   // 絞り込み欄はトピック名とソース名に当てる（11.3）。テーマを移ったら空に戻す
   const [filter, setFilter] = useState({ themeId, text: '' })
@@ -85,7 +86,11 @@ export function ThemePage({ themeId }: { themeId: string }) {
           return (
             <section key={topic.id} className={`topic-section${isPending(topic.id) ? ' is-pending' : ''}`}>
               <div className="topic-head" ref={rowRef(topic.id)}>
-                <h2 className="topic-title">{topic.name}</h2>
+                {/* お気に入りは名前のすぐ右に★（14px。v33 追補7） */}
+                <h2 className="topic-title">
+                  {topic.name}
+                  {topic.favorite && <FavoriteStar size={14} />}
+                </h2>
                 <span className="count">{total}件</span>
                 {/* 追加の2つを上、削除を一番下。削除には目的語を付ける（v30 15.1・15.2） */}
                 <MoreMenu
@@ -94,6 +99,11 @@ export function ThemePage({ themeId }: { themeId: string }) {
                     { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
                     { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
                     { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
+                    // お気に入りは「名前変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7）
+                    {
+                      label: topic.favorite ? 'お気に入りから外す' : 'お気に入りに入れる',
+                      onSelect: () => void saveListChange(topic.id, (repo) => repo.setFavorite('topic', topic.id, !topic.favorite)),
+                    },
                     { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
                   ]}
                 />

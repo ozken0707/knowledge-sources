@@ -196,6 +196,7 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => Promi
     addTopic: (themeId, name) => run({ type: 'addTopic', id: newId(), themeId, name }),
     renameTopic: (id, themeId, name) => run({ type: 'renameTopic', id, themeId, name }),
     deleteTopic: (id) => run({ type: 'deleteTopic', id }),
+    setFavorite: (target, id, favorite) => run({ type: 'setFavorite', target, id, favorite }),
     // 新しい窓口の id は操作を作るときに付ける（競合で当て直しても同じ id になるように。v25）
     addSource: (input: SourceInput) => run({ type: 'addSource', id: newId(), input: withEntranceIds(input, newId) }),
     updateSource: (id, input) => run({ type: 'updateSource', id, input: withEntranceIds(input, newId) }),

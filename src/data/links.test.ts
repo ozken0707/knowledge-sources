@@ -8,10 +8,10 @@ const T = (n: number) => `2026-12-10T00:00:${String(n).padStart(2, '0')}Z`
 const base: DataFile = {
   schemaVersion: 3,
   updatedAt: T(0),
-  themes: [{ id: 'th', name: 'A', color: '#2B5CE6', sortOrder: 0, createdAt: T(0), updatedAt: T(0) }],
+  themes: [{ id: 'th', name: 'A', color: '#2B5CE6', sortOrder: 0, favorite: false, createdAt: T(0), updatedAt: T(0) }],
   topics: [
-    { id: 'tp1', themeId: 'th', name: 'T1', sortOrder: 0, createdAt: T(0), updatedAt: T(0) },
-    { id: 'tp2', themeId: 'th', name: 'T2', sortOrder: 1, createdAt: T(0), updatedAt: T(0) },
+    { id: 'tp1', themeId: 'th', name: 'T1', sortOrder: 0, favorite: false, createdAt: T(0), updatedAt: T(0) },
+    { id: 'tp2', themeId: 'th', name: 'T2', sortOrder: 1, favorite: false, createdAt: T(0), updatedAt: T(0) },
   ],
   sources: [
     { id: 's1', title: 'S1', memo: null, status: 'unused', createdAt: T(0), updatedAt: T(0) },

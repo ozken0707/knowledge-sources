@@ -57,8 +57,13 @@ export interface Theme {
   name: string
   /** パレット8色のいずれか（v2 から） */
   color: string
-  /** 互換のため残すが、表示順には使わない（表示は辞書順。4.2） */
+  /** 互換のため残すが、表示順には使わない（表示はお気に入りが先、その中と残りはそれぞれ辞書順。4.2） */
   sortOrder: number
+  /**
+   * お気に入り（v33。Muse の仕様書 v9 17章 追補7）。schemaVersion は上げない（3 のまま）。
+   * ファイルに無いとき・true／false 以外のときは false として読む（validate.ts で整える。はじかない）
+   */
+  favorite: boolean
   createdAt: string
   updatedAt: string
 }
@@ -68,6 +73,8 @@ export interface Topic {
   themeId: string
   name: string
   sortOrder: number
+  /** お気に入り（v33。追補7）。テーマと同じ扱い */
+  favorite: boolean
   createdAt: string
   updatedAt: string
 }
