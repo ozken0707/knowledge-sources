@@ -92,7 +92,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
                   label={`「${topic.name}」のメニュー`}
                   items={[
                     { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
-                    { label: '既存のソースを追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
+                    { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
                     { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
                     { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
                   ]}

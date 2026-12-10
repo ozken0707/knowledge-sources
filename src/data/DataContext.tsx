@@ -4,7 +4,7 @@ import { ConflictDialog } from '../components/ConflictDialog'
 import type { PickedDriveItem } from '../lib/googlePicker'
 import { shouldShowToast, TOAST_MS, type ToastKind } from '../lib/toast'
 import type { DataFile, SourceTopic, Topic } from '../lib/types'
-import { changedIds } from './changes'
+import { changedIds, linkKey } from './changes'
 import { deleteOperation, GONE, OperationError, snapshotForDelete, type DeletedSnapshot, type DeleteTarget } from './operations'
 import { AuthError, ConflictError, DataFileError, type Repository } from './repository'
 
@@ -414,14 +414,16 @@ export function DataProvider({
   const unlink = useCallback(
     async (sourceId: string, topic: Topic) => {
       const link = { sourceId, topicId: topic.id }
-      markPending(sourceId, true)
+      // 保存中の印は所属（ソース × トピック）の鍵に付ける。ソースの id に付けると、同じソースのほかのトピックの行まで薄くなる（v32）
+      const key = linkKey(sourceId, topic.id)
+      markPending(key, true)
       try {
         await save((repo) => repo.removeLinks([link]))
       } catch (e) {
         showToast({ kind: 'error', text: failureText(e), action: { label: '再試行', run: () => void unlink(sourceId, topic) } })
         return
       } finally {
-        markPending(sourceId, false)
+        markPending(key, false)
       }
       showToast({ kind: 'undo', text: `「${topic.name}」から外しました`, action: { label: '元に戻す', run: () => void runLinkUndo({ add: [link] }) } })
     },

@@ -61,7 +61,10 @@ export function SourceRow({
   const [modal, setModal] = useState<'edit' | 'delete' | 'insert' | null>(null)
   const [error, setError] = useState<string | null>(null)
   // 状態の変更・削除の保存中（300ms を超えたら行を薄くする。失敗は画面下の通知。v22）
-  const pending = isPending(source.id)
+  // 状態の変更・削除はソースそのものが変わるので、ソースの id で見る（どのトピックの行も同じに変わる）。
+  // 「トピックから外す」は所属1件だけの変更なので、その所属を表す行だけを薄くする（v32。所属の鍵 linkKey）
+  const rowTopics = menu.kind === 'topic' ? [menu.topic] : menu.kind === 'memberships' ? menu.topics : []
+  const pending = isPending(source.id) || rowTopics.some((t) => isPending(linkKey(source.id, t.id)))
   const entrances = entrancesOfSource(data, source.id)
 
   const changeStatus = (status: SourceStatus) => {

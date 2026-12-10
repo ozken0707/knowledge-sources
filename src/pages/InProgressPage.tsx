@@ -4,6 +4,7 @@ import { TopicForm } from '../components/TopicForm'
 import { useLoadedData } from '../data/DataContext'
 import { sortSources } from '../lib/selectors'
 import { locationLabel, rowMenuOf } from '../lib/sourceViews'
+import { STATUS_COLORS } from '../lib/types'
 
 /**
  * In Progress のソース（v30。Muse の仕様書 v9 16.2。Figma「全体2-In Progressのソース-PC／SP」「…-状態を変えた直後-PC／SP」）。
@@ -21,7 +22,11 @@ export function InProgressPage() {
   return (
     <main className="theme-page">
       <div className="theme-head plain">
-        <h1 className="theme-title">In Progress のソース</h1>
+        {/* 見出しの前に状態色の点（トップのリンクと同じ見せ方。v32） */}
+        <h1 className="theme-title progress-title">
+          <span className="status-dot" style={{ color: STATUS_COLORS.using }} aria-hidden="true" />
+          In Progress のソース
+        </h1>
         <span className="count">{sources.length}件</span>
       </div>
       {sources.length === 0 ? (

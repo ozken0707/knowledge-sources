@@ -720,11 +720,17 @@ a.source-title.as-text { cursor: pointer; }
 .picker-row .source-topics { margin-left: 10px; }
 .picker-actions .modal-actions { margin-top: 20px; }
 .picker-actions .form-error { margin-top: 12px; }
+/* In Progress のソースの見出し: 前に状態色の点（v32。トップのリンクと同じ見せ方。点は見出しの文字に合わせて 10px、点 → 文字 10px） */
+.theme-head.plain .theme-title.progress-title { display: inline-flex; align-items: center; gap: 10px; }
+.progress-title .status-dot { width: 10px; height: 10px; }
+
 /* 追補5・追補6 のスマホ幅（上の基本の指定より後に置いて上書きする） */
 @media (max-width: 600px) {
   /* v30: 「テーマ › トピック」はタイトルの下の行。トップのリンクは 12px */
   .source-location { display: block; margin: 2px 0 0; font-size: 11px; white-space: normal; }
   .progress-link { font-size: 12px; }
+  .progress-title .status-dot { width: 8px; height: 8px; }
+  .theme-head.plain .theme-title.progress-title { gap: 8px; }
   .topic-empty { font-size: 13px; }
   /*
    * 既存のソースから追加（スマホ）: 画面全体。トピックのチップは1行で横スクロール、絞り込み欄はチップの下、
