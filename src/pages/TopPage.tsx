@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ContinueCards } from '../components/ContinueCards'
 import { EmptyState } from '../components/EmptyState'
+import { Fab } from '../components/Fab'
 import { FilterField } from '../components/FilterField'
 import { Icon, PinMark } from '../components/Icons'
 import { ImportData, type ImportDataHandle } from '../components/ImportData'
@@ -31,7 +32,7 @@ export function TopPage() {
   const orphans = orphanSources(data)
 
   return (
-    <main className="top-page">
+    <main className={allThemes.length > 0 ? 'top-page has-fab' : 'top-page'}>
       {allThemes.length === 0 ? (
         // 中央に藍の「テーマを追加」と「JSONを取り込む」（v16 5.1。Figma「試作-テーマが空のトップ」）
         <EmptyState
@@ -103,6 +104,8 @@ export function TopPage() {
         </>
       )}
 
+      {/* スマホの丸い「＋」はソースの追加をそのまま開く（v16 5.2・20.3） */}
+      {allThemes.length > 0 && <Fab label="ソースを追加" onClick={() => setModal({ kind: 'addSource' })} />}
       <ImportData ref={importer} />
       {modal?.kind === 'addTheme' && <ThemeForm mode="add" onClose={() => setModal(null)} />}
       {modal?.kind === 'addSource' && <SourceForm onClose={() => setModal(null)} />}

@@ -4,7 +4,8 @@ import { Menu, MoreMenu } from '../components/Menu'
 import { EmptyState } from '../components/EmptyState'
 import { FilterField } from '../components/FilterField'
 import { Icon, PinMark } from '../components/Icons'
-import { ConfirmDialog } from '../components/Modal'
+import { Fab } from '../components/Fab'
+import { BottomSheet, ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
 import { ThemeForm } from '../components/ThemeForm'
@@ -23,6 +24,8 @@ type ModalState =
   | { kind: 'renameTheme' }
   | { kind: 'colorTheme' }
   | { kind: 'deleteTheme' }
+  /** スマホの丸い「＋」から開く下のシート（見出し帯の「＋ 追加 ▾」と同じ3項目。v16 5.2・20.3） */
+  | { kind: 'addSheet' }
   /** ソースを追加（新規）。topicId はトピックの「⋮」・0件のトピックの入口から開いたとき（そのトピックを選んだ状態。v30） */
   | { kind: 'addSource'; topicId?: string }
   /** 既存のソースから追加（v30 15.1）。topicId はそのトピックを選んだ状態で開くとき */
@@ -61,7 +64,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
   }
 
   return (
-    <main className="theme-page" style={themeStyle(theme.color)}>
+    <main className="theme-page has-fab" style={themeStyle(theme.color)}>
       {/* 見出し帯（Figma「試作-テーマ画面」「試作-見出し帯の追加メニュー」。Muse の仕様書 v16 5.2）。
           テーマの淡い色の地に、縦線・題名と「トピック n ソース n 進行中 n」。右に藍の「＋ 追加 ▾」（スマホは右下の丸い「＋」なので出さない） */}
       <header className="theme-band-wrap">
@@ -215,6 +218,29 @@ export function ThemePage({ themeId }: { themeId: string }) {
         })
       )}
 
+      <Fab label="追加" onClick={() => setModal({ kind: 'addSheet' })} />
+      {modal?.kind === 'addSheet' && (
+        <BottomSheet label="追加" onClose={() => setModal(null)}>
+          <button type="button" className="sheet-item" onClick={() => setModal({ kind: 'addSource' })}>
+            <Icon name="plus" size={20} />
+            ソースを追加
+          </button>
+          <button
+            type="button"
+            className="sheet-item"
+            onClick={() => setModal({ kind: 'addExisting' })}
+            disabled={allTopics.length === 0}
+          >
+            <Icon name="layers" size={20} />
+            既存のソースから追加
+          </button>
+          <hr className="sheet-separator" />
+          <button type="button" className="sheet-item" onClick={requestTopic}>
+            <Icon name="plus" size={20} />
+            トピックを追加
+          </button>
+        </BottomSheet>
+      )}
       {modal?.kind === 'renameTheme' && <ThemeForm mode="rename" theme={theme} onClose={() => setModal(null)} />}
       {modal?.kind === 'colorTheme' && <ThemeForm mode="color" theme={theme} onClose={() => setModal(null)} />}
       {modal?.kind === 'deleteTheme' && (

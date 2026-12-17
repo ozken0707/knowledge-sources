@@ -1306,3 +1306,36 @@ button.danger:active:not(:disabled) { background-color: #842222; }
   .theme-card-topic { height: 21px; border-radius: 10.5px; }
   .top-no-match { margin-top: 28px; }
 }
+
+/* =====================================================================
+ * スマホの丸い「＋」と下から出るシート（v39 単位7。Figma 部品「追加ボタン（丸）」「試作-スマホの追加メニュー」、Muse の仕様書 v16 20.3）
+ * ===================================================================== */
+.fab { display: none; }
+@media (max-width: 767px) {
+  /* 56px 四方・角丸 18・藍・影 0 6px 9px 35%。右 16px、画面下から 28px */
+  .fab {
+    position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom));
+    display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0;
+    border: 0; border-radius: 18px; background: var(--accent); color: #fff; box-shadow: 0 6px 9px rgba(94, 106, 210, 0.35);
+  }
+  .fab:active { background-color: #3f49b0; transform: translateY(1px); }
+  /* 丸い「＋」がある画面は、リストの末尾に 110px（丸い「＋」56＋画面下からの空き28＋すき間26）。大きさ・位置を変えるときはここも */
+  .app-main:has(.has-fab) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+}
+/* 幕 rgba(24,25,32,.45)。シートは白・上の角丸 16・影 0 -8px 30px 20%・内側 上 8／左右 8／下 28 */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; background: rgba(24, 25, 32, 0.45); }
+.sheet {
+  display: flex; flex-direction: column; align-items: stretch; width: 100%; max-height: 90vh; overflow-y: auto;
+  padding: 8px 8px calc(28px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--bg);
+  box-shadow: 0 -8px 30px rgba(20, 20, 30, 0.2);
+}
+.sheet-handle { flex: none; align-self: center; width: 36px; height: 4px; margin-bottom: 8px; border-radius: 2px; background: #d6d7dd; }
+/* 項目: 高さ 52・左右 12・アイコン 20 → 14px → 16px #2A2D33。区切り線 #EFEFF2（左右 12 内側） */
+.sheet-item {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: none; color: var(--fg-strong-button); font-size: 16px; text-align: left;
+}
+.sheet-item .icon { color: var(--muted); }
+.sheet-item:disabled { color: var(--placeholder); }
+.sheet-item:active:not(:disabled) { background-color: #ebebef; }
+.sheet-separator { height: 1px; margin: 0 12px; border: 0; background: #efeff2; }

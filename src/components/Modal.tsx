@@ -43,25 +43,11 @@ if (typeof window !== 'undefined') {
   })
 }
 
-export function Modal({
-  title,
-  onClose,
-  children,
-  className,
-  returnFocus,
-}: {
-  title: string
-  onClose: () => void
-  children: ReactNode
-  /** 枠に足すクラス（既存のソースから追加は、スマホで画面全体にする。v30 15.1） */
-  className?: string
-  /**
-   * 閉じたときにフォーカスを戻す先（v35）。省略すると、開いたときにフォーカスがあった要素へ戻す。
-   * 「テーマを追加」から続けて開いた「トピックを追加」のように、開いた元の要素がもう無いときに渡す
-   */
-  returnFocus?: () => HTMLElement | null
-}) {
-  const titleId = useId()
+/**
+ * 重なりの一番上として登録し、Esc・スマホの戻るで閉じられるようにする（Modal と下から出るシートで共通）。
+ * 閉じたら開いたときの要素（または returnFocus）へフォーカスを戻す
+ */
+function useDialogStack(onClose: () => void, returnFocus?: () => HTMLElement | null) {
   const onCloseRef = useRef(onClose)
   const returnFocusRef = useRef(returnFocus)
   useLayoutEffect(() => {
@@ -97,11 +83,49 @@ export function Modal({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [id])
+}
+
+export function Modal({
+  title,
+  onClose,
+  children,
+  className,
+  returnFocus,
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  /** 枠に足すクラス（既存のソースから追加は、スマホで画面全体にする。v30 15.1） */
+  className?: string
+  /**
+   * 閉じたときにフォーカスを戻す先（v35）。省略すると、開いたときにフォーカスがあった要素へ戻す。
+   * 「テーマを追加」から続けて開いた「トピックを追加」のように、開いた元の要素がもう無いときに渡す
+   */
+  returnFocus?: () => HTMLElement | null
+}) {
+  const titleId = useId()
+  useDialogStack(onClose, returnFocus)
 
   return (
     <div className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={className ? `modal ${className}` : 'modal'} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId}>{title}</h2>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 下から出るシート（Muse の仕様書 v16 20.3。Figma「試作-スマホの追加メニュー」）。スマホの丸い「＋」から開く。
+ * 幕を押す・Esc・戻るで閉じる。上につまみ（36×4）
+ */
+export function BottomSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  useDialogStack(onClose)
+  return (
+    <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={label}>
+        <div className="sheet-handle" aria-hidden="true" />
         {children}
       </div>
     </div>
