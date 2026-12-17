@@ -55,19 +55,25 @@ export function SearchPage() {
 
   return (
     <main className="search-page">
+      {/* 検索欄（Figma「試作-検索」）: 高さ 46・枠 藍・角丸 10、虫めがね 18px 藍、案内 16px。入力があれば右に × */}
       <label className="search-box">
         <span className="search-box-icon">
-          <Icon name="search" size={16} />
+          <Icon name="search18" size={18} />
         </span>
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ソース・テーマ・トピックを検索"
+          placeholder="タイトル・メモ・テーマ名で探す"
           aria-label="検索"
           autoFocus
           enterKeyHint="search"
         />
+        {hasQuery && (
+          <button type="button" className="search-clear" aria-label="検索語を消す" onClick={() => setQuery('')}>
+            <Icon name="close18" size={16} />
+          </button>
+        )}
       </label>
 
       <div className="filter-toggle-row">
@@ -88,6 +94,13 @@ export function SearchPage() {
 
       {filterOpen && (
         <div className="filter-panel" id={panelId}>
+          {/* 枠の上に「絞り込み」13px Bold と、右に藍の「クリア」（Figma「試作-検索」） */}
+          <div className="filter-panel-head">
+            <span className="filter-panel-title">絞り込み</span>
+            <button type="button" className="filter-clear" onClick={clear}>
+              クリア
+            </button>
+          </div>
           <p className="filter-label">テーマ（複数選べます）</p>
           <div className="chips">
             {themes.map((t) => {
@@ -100,15 +113,16 @@ export function SearchPage() {
                   aria-pressed={on}
                   onClick={() => toggleTheme(t.id)}
                 >
-                  {/* チップでは★を文字の前に（12px。v33 追補7） */}
-                  {t.favorite && <PinMark size={12} />}
+                  {/* 選んだら先頭にチェック、色の点 8px → 6px → テーマ名（Figma「試作-検索」） */}
+                  {on && <Icon name="check" size={12} className="chip-check" />}
+                  <span className="group-dot" style={{ background: t.color }} aria-hidden="true" />
                   {t.name}
                 </button>
               )
             })}
           </div>
           <p className="filter-label">
-            {liveThemeIds.length > 0 ? 'トピック（選んだテーマの中から、複数選べます）' : 'トピック（複数選べます）'}
+            {liveThemeIds.length > 0 ? 'トピック（選んだテーマの中から）' : 'トピック（複数選べます）'}
           </p>
           {topicChips.length === 0 ? (
             <p className="filter-empty">トピックがありません</p>
@@ -125,16 +139,13 @@ export function SearchPage() {
                     title={`${theme.name} ＞ ${topic.name}`}
                     onClick={() => toggleTopic(topic.id)}
                   >
-                    {topic.favorite && <PinMark size={12} />}
+                    {on && <Icon name="check" size={12} className="chip-check" />}
                     {topic.name}
                   </button>
                 )
               })}
             </div>
           )}
-          <button type="button" className="filter-clear" onClick={clear}>
-            クリア
-          </button>
         </div>
       )}
 
@@ -154,8 +165,12 @@ export function SearchPage() {
                 <section key={theme.id} className="search-group" style={themeStyle(theme.color)}>
                   {/* お気に入りのテーマはグループ名のすぐ右に★（v33 追補7） */}
                   <h2 className="search-group-title">
+                    <span className="group-square" aria-hidden="true" />
                     {theme.name}
                     {theme.favorite && <PinMark size={14} />}
+                    <span className="count num" aria-label={`${hits.length}件`}>
+                      {hits.length}
+                    </span>
                   </h2>
                   <ul className="source-list">
                     {hits.map(({ source, topics }) => (
@@ -164,6 +179,7 @@ export function SearchPage() {
                         source={source}
                         topicNames={topics.map((t) => t.name)}
                         menu={{ kind: 'memberships', topics }}
+                        highlight={query}
                       />
                     ))}
                   </ul>

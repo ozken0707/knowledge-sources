@@ -44,6 +44,8 @@ export function SourceRow({
   source,
   topicNames,
   location,
+  locationColor,
+  highlight,
   menu,
   faded = false,
 }: {
@@ -51,6 +53,10 @@ export function SourceRow({
   topicNames?: string[]
   /** 「テーマ › トピック」（最近開いたソース。v30 16.3。In Progress のソースは v35 でテーマ見出しにしたので使わない）。PC はタイトルの横、スマホはタイトルの下 */
   location?: string
+  /** 場所の前に出す色の点（テーマの色。最近開いたソースの2行目。Figma「試作-検索（検索語が空）」） */
+  locationColor?: string
+  /** 検索語。タイトルの一致した部分に黄色の地を敷く（Figma「試作-検索」） */
+  highlight?: string
   menu: RowMenu
   /** In Progress のソースの画面で、状態を In Progress 以外に変えた行（状態の表示以外を薄くする。v30 16.2） */
   faded?: boolean
@@ -97,7 +103,13 @@ export function SourceRow({
 
   const single = entrances.length === 1 ? entrances[0] : null
   const memo = source.memo && <MemoButton title={source.title} memo={source.memo} />
-  const place = location && <span className="source-location">{location}</span>
+  const place = location && (
+    <span className="source-location">
+      {locationColor && <span className="location-dot" style={{ background: locationColor }} aria-hidden="true" />}
+      {location}
+    </span>
+  )
+  const titleText = highlight ? highlightText(source.title, highlight) : source.title
   const topics = topicNames && topicNames.length > 0 && (
     <span className="source-topics">
       {topicNames.map((name, i) => (
@@ -118,7 +130,7 @@ export function SourceRow({
       <>
         {action.kind === 'url' ? (
           <a className="source-title" href={action.href} target="_blank" rel="noopener noreferrer" onClick={opened}>
-            {source.title}
+            {titleText}
           </a>
         ) : action.kind === 'app' || action.kind === 'macPath' ? (
           // アプリのリンクと、Mac でのパス（ショートカット「ファイルを開く」経由）は、そのまま開く（v14 5.2）
@@ -128,7 +140,7 @@ export function SourceRow({
             title={action.kind === 'macPath' ? 'ショートカット「ファイルを開く」で開きます' : undefined}
             onClick={opened}
           >
-            {source.title}
+            {titleText}
           </a>
         ) : (
           // 文中の要素として折り返す（ボタン要素だと、折り返したときにメモの印が次の行へ押し出されるため）
@@ -149,7 +161,7 @@ export function SourceRow({
             }}
             title="押すと行き先をコピーします"
           >
-            {source.title}
+            {titleText}
           </a>
         )}
         {memo}
@@ -177,7 +189,7 @@ export function SourceRow({
             <>
               {/* ▾ だけが次の行に送られないよう、タイトルの最後の1文字とつなげる */}
               <span className="source-title">
-                {titleHead}
+                {highlight ? highlightText(titleHead, highlight) : titleHead}
                 <span className="nowrap">
                   {titleTail}
                   <Icon name="chevronDown" size={12} className="entrance-caret" />
@@ -262,6 +274,12 @@ export function SourceRow({
             onSelect: () => void changeStatus(s),
           }))}
         />
+        {/* 未所属の画面では、状態の右に藍の「トピックに入れる」を出す（Figma「試作-未所属」） */}
+        {menu.kind === 'orphan' && (
+          <button type="button" className="insert-link" onClick={() => setModal('insert')} disabled={pending}>
+            トピックに入れる
+          </button>
+        )}
         <MoreMenu label={`「${source.title}」のメニュー`} items={moreItems} />
       </div>
 
@@ -284,4 +302,26 @@ export function SourceRow({
       )}
     </li>
   )
+}
+
+/** 文字列の中の検索語（大文字・小文字は区別しない）を <mark> で囲む。見つからなければそのまま */
+function highlightText(text: string, query: string): ReactNode {
+  const q = query.trim().toLowerCase()
+  if (!q) return text
+  const lower = text.toLowerCase()
+  if (lower.length !== text.length) return text
+  const parts: ReactNode[] = []
+  let from = 0
+  for (let i = lower.indexOf(q); i >= 0; i = lower.indexOf(q, from)) {
+    if (i > from) parts.push(text.slice(from, i))
+    parts.push(
+      <mark key={i} className="hit">
+        {text.slice(i, i + q.length)}
+      </mark>,
+    )
+    from = i + q.length
+  }
+  if (parts.length === 0) return text
+  if (from < text.length) parts.push(text.slice(from))
+  return parts
 }

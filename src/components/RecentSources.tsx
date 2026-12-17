@@ -1,6 +1,7 @@
 import { useLoadedData } from '../data/DataContext'
 import { RECENT_SHOWN, useRecent } from '../lib/recent'
-import { locationLabel, rowMenuOf } from '../lib/sourceViews'
+import { locationLabel, membershipsOfSource, rowMenuOf } from '../lib/sourceViews'
+import { Icon } from './Icons'
 import { SourceRow } from './SourceRow'
 
 /**
@@ -19,6 +20,7 @@ export function RecentSources() {
   return (
     <section className="recent-sources">
       <h2 className="recent-title">
+        <Icon name="history" size={16} className="recent-icon" />
         最近開いたソース<span className="recent-note">この端末</span>
       </h2>
       <ul className="source-list">
@@ -27,6 +29,7 @@ export function RecentSources() {
             key={s.id}
             source={s}
             location={locationLabel(data, s.id)}
+            locationColor={membershipsOfSource(data, s.id)[0]?.theme.color}
             menu={rowMenuOf(data, s.id)}
           />
         ))}

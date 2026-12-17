@@ -1685,3 +1685,79 @@ input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='
 }
 .theme-title-editor { position: relative; padding-left: 4px; }
 .theme-title-editor::before { content: ''; position: absolute; left: 0; top: 4px; height: 36px; width: 4px; border-radius: 2px; background: var(--theme-color); }
+/*
+ * In Progress・未所属の画面（v39 単位12d。Figma「試作-In Progress のソース」「試作-未所属」）:
+ * 題名 22px Bold の前にアイコン（In Progress は 地 #EEF0FB・角丸 6 の 24px 四方に時計 14px 藍、未所属は受け箱 22px #4B4F57）→ 10px。
+ * 件数は数字だけ 13px #6B7079。題名の下 8px に説明 12px #6B7079。
+ * In Progress のグループ見出しは 色の四角 10px（角丸 2）→ 8px → テーマ名 17px Bold（縦線ではなく四角）。
+ * 未所属の行は 破線 #D9D9DE・角丸 8 の枠の中。行の右に藍の「トピックに入れる」13px Medium。枠の下 14px に補足 12px
+ */
+.theme-head.plain .theme-title.page-icon-title { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; }
+.page-title-icon.progress-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+.page-title-icon.plain-icon { color: var(--fg-mid); }
+.theme-head.plain .count.num { font-size: 13px; color: var(--muted); }
+.page-lead { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+.page-lead + .progress-group { margin-top: 22px; }
+.page-lead + .source-list { margin-top: 20px; }
+.progress-group-title { gap: 8px; font-size: 17px; }
+.progress-group-title::before { content: none; }
+.group-square { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--theme-color); }
+.group-inbox { color: var(--muted); }
+.progress-group-title > .count { font-size: 12px; color: var(--muted); }
+.source-list.orphan-list { padding: 0 16px; border: 1px dashed #d9d9de; border-radius: 8px; }
+.source-list.orphan-list > .source-row:last-child { border-bottom: 0; }
+.insert-link { flex: none; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--accent); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.insert-link:active:not(:disabled) { background: var(--accent-soft); }
+.page-foot { margin: 14px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .insert-link:hover:not(:disabled) { background: var(--accent-soft); }
+}
+@media (max-width: 767px) {
+  .theme-head.plain .theme-title.page-icon-title { font-size: 20px; gap: 8px; }
+  .progress-group-title { font-size: 16px; }
+  .source-list.orphan-list { padding: 0 12px; }
+  .insert-link { padding: 0 4px; font-size: 12px; }
+}
+/*
+ * 検索画面（v39 単位12d。Figma「試作-検索」「試作-検索（検索語が空）」「試作-スマホの検索」）:
+ * 検索欄 高さ 46・枠 #5E6AD2・角丸 10・内側 左 14、虫めがね 18px 藍 → 12px → 16px（案内 #757575）。右に × 16px。
+ * 絞り込みの枠は 角丸 10・枠 #E3E3E7・内側 16px。上に「絞り込み」13px Bold と右に「クリア」12px 藍。
+ * チップは 高さ 28・角丸 14・枠なし・12px #3A3E45、テーマは色の点 8px → 6px。選ぶと 地 #EEF0FB・#4650B8 Medium・先頭にチェック 12px。
+ * 件数 13px → 見出し（色の四角 10px → 8px → 15px Bold → 件数 12px）。一致した文字は 地 #FFF0B8。
+ * 最近開いたソースは 履歴の印 16px → 8px → 15px Bold、行は2行（題名 14px／色の点 8px → 6px → 「テーマ › トピック」12px）
+ */
+.search-page .search-box { height: 46px; padding: 0 12px 0 14px; gap: 12px; border-color: var(--accent); border-radius: 10px; color: var(--accent); }
+.search-page .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(94 106 210 / 0.12); }
+.search-page .search-box input { font-size: 16px; line-height: 24px; }
+.search-page .search-box input::placeholder { color: var(--placeholder); }
+.search-page .search-box input::-webkit-search-cancel-button { display: none; }
+.search-clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
+.search-clear:active { background: var(--surface-6); }
+.filter-panel { margin-top: 12px; padding: 14px 16px 16px; border-color: var(--line-6); }
+.filter-panel-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.filter-panel-title { font-size: 13px; font-weight: 700; color: var(--heading); }
+.filter-panel .filter-clear { display: inline; margin: 0; font-size: 12px; }
+.filter-panel .filter-label { margin: 0 0 6px; color: var(--muted); }
+.filter-panel .chips + .filter-label, .filter-panel .filter-empty + .filter-label { margin-top: 10px; }
+.filter-panel .chips { gap: 4px; }
+.filter-panel .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 14px; background: none; color: var(--fg); }
+.filter-panel .chip .group-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.filter-panel .chip.selected { background: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
+.chip-check { color: var(--accent-text); }
+.search-results { margin-top: 20px; }
+.search-count + .search-group { margin-top: 10px; }
+.search-group-title { display: flex; align-items: center; gap: 8px; padding-left: 0; font-size: 15px; line-height: 23px; }
+.search-group-title::before { content: none; }
+.search-group-title > .fav-star { margin-left: 0; }
+.search-group-title > .count { font-size: 12px; font-weight: 400; color: var(--muted); }
+mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); color: inherit; }
+.recent-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.recent-icon { color: var(--fg-mid); }
+.recent-note { margin-left: 0; font-size: 12px; }
+.search-page .recent-sources { margin-top: 22px; }
+.recent-sources .source-location { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; white-space: normal; }
+.location-dot { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+@media (max-width: 767px) {
+  .search-page .search-box { height: 44px; }
+  .search-group-title { font-size: 15px; }
+}

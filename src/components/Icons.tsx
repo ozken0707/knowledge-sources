@@ -33,7 +33,9 @@ import plus from '../assets/icons/plus.svg'
 import plusAccent from '../assets/icons/plus-accent.svg'
 import plusFab from '../assets/icons/plus-fab.svg'
 import plusWhite from '../assets/icons/plus-white.svg'
+import history from '../assets/icons/history.svg'
 import search from '../assets/icons/search.svg'
+import search18 from '../assets/icons/search-18.svg'
 import search22 from '../assets/icons/search-22.svg'
 import statusDone from '../assets/icons/status-done.svg'
 import statusProgress from '../assets/icons/status-progress.svg'
@@ -79,6 +81,8 @@ const SRC = {
   plusFab,
   plusWhite,
   search,
+  search18,
+  history,
   search22,
   statusDone,
   statusProgress,

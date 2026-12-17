@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { PinMark } from '../components/Icons'
+import { Icon, PinMark } from '../components/Icons'
 import { SourceRow } from '../components/SourceRow'
 import { useLoadedData } from '../data/DataContext'
 import { inProgressGroups } from '../lib/sourceViews'
-import { STATUS_COLORS } from '../lib/types'
 import { themeStyle } from '../lib/themeColors'
 
 /**
@@ -26,12 +25,18 @@ export function InProgressPage() {
     <main className="theme-page progress-page">
       <div className="theme-head plain">
         {/* 見出しの前に状態色の点（トップのリンクと同じ見せ方。v32） */}
-        <h1 className="theme-title progress-title">
-          <span className="status-dot" style={{ color: STATUS_COLORS.using }} aria-hidden="true" />
+        {/* 藍の淡い地の角丸 24px の中に時計 14px → 10px → 題名、件数は数字だけ（Figma「試作-In Progress のソース」） */}
+        <h1 className="theme-title page-icon-title">
+          <span className="page-title-icon progress-icon" aria-hidden="true">
+            <Icon name="statusProgress" size={14} />
+          </span>
           In Progress のソース
         </h1>
-        <span className="count">{sources.length}件</span>
+        <span className="count num" aria-label={`${sources.length}件`}>
+          {sources.length}
+        </span>
       </div>
+      {sources.length > 0 && <p className="page-lead">状態を変えたソースは、この画面を開き直すまで薄く残ります。</p>}
       {sources.length === 0 ? (
         <p className="empty">In Progress のソースはありません。</p>
       ) : (
@@ -42,9 +47,12 @@ export function InProgressPage() {
             style={theme ? themeStyle(theme.color) : undefined}
           >
             <h2 className="progress-group-title">
+              {theme ? <span className="group-square" aria-hidden="true" /> : <Icon name="inbox" size={14} className="group-inbox" />}
               <span className="progress-group-name">{theme ? theme.name : '未所属'}</span>
               {theme?.favorite && <PinMark size={14} />}
-              <span className="count">{rows.length}件</span>
+              <span className="count num" aria-label={`${rows.length}件`}>
+                {rows.length}
+              </span>
             </h2>
             <ul className="source-list">
               {rows.map(({ source, topics }) => (
