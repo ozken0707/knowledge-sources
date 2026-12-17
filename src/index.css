@@ -1394,3 +1394,25 @@ button.danger:active:not(:disabled) { background-color: #842222; }
   .sheet { animation: sheet-in var(--dur-sheet) var(--ease-out) backwards; }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } }
+
+/* =====================================================================
+ * ドロワーとシートの閉じる動き（v39 単位10。Muse の仕様書 v16 20.2）
+ * 閉じる長さを開くより短くしたのは仕様書どおり（本人の実機確認待ち。違和感があれば開く長さにそろえる）
+ * ===================================================================== */
+:root { --ease-in: cubic-bezier(0.4, 0, 1, 1); }
+.drawer-layer { display: contents; }
+/* ドロワー: 200ms で左へ戻し、幕も 200ms で消す。閉じている途中は押せない */
+.drawer-layer.closing .sidebar.drawer { animation: drawer-out 200ms var(--ease-in) forwards; }
+.drawer-layer.closing .drawer-scrim { animation: fade-out 200ms var(--ease-in) forwards; }
+.drawer-layer.closing > * { pointer-events: none; }
+@keyframes drawer-out { to { transform: translateX(-100%); } }
+/* シート: 複製を 220ms で下へ戻し、幕も 220ms で消す */
+.sheet-ghost { pointer-events: none; animation: fade-out 220ms var(--ease-in) forwards !important; }
+.sheet-ghost > .sheet, .sheet-ghost > .modal { animation: sheet-out 220ms var(--ease-in) forwards !important; }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+/* 追加メニュー → フォーム: 幕は消さずにメニューだけを消し、フォームの幕は出し直さない */
+.sheet-ghost.handoff { background: transparent !important; animation: none !important; }
+.scrim-kept { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-layer.closing .sidebar.drawer, .drawer-layer.closing .drawer-scrim { animation: none; }
+}

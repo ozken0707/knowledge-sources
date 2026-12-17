@@ -86,6 +86,77 @@ function useDialogStack(onClose: () => void, returnFocus?: () => HTMLElement | n
   }, [id])
 }
 
+/**
+ * スマホの下から出るシートの閉じる動き（v39 単位10。Muse の仕様書 v16 20.2）。
+ * 閉じた瞬間の見た目を複製して body に置き、220ms で下へ戻して幕も消す（どの閉じ方でも同じ。×・幕・Esc・戻る・保存の成功）。
+ * - 複製は押せない（閉じている途中は幕を押せない）
+ * - 同じ描画で次のシートが開いたら（追加メニュー → フォーム）、幕は消さずにメニューだけを消し、フォームの幕は出し直さない
+ * - 閉じている途中にもう一度開いたら、閉じる動きをやめてそのまま開く
+ * - PC 幅・「動きを減らす」のときは何もしない（すぐ消える）
+ */
+const SHEET_OUT_MS = 220
+type Ghost = { el: HTMLElement; source: HTMLElement; fresh: boolean; timer: number }
+const ghosts: Ghost[] = []
+
+function removeGhost(g: Ghost) {
+  window.clearTimeout(g.timer)
+  g.el.remove()
+  const i = ghosts.indexOf(g)
+  if (i >= 0) ghosts.splice(i, 1)
+}
+
+function sheetMotionOn() {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(max-width: 767px)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+function useSheetExit(enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!enabled || !el) return
+    // 開くとき: 同じ描画で閉じたシートがあれば幕を引き継ぐ。前から閉じかけていたものは消してそのまま開く
+    for (const g of [...ghosts]) {
+      if (g.source === el) continue
+      if (!g.fresh) removeGhost(g)
+      else g.el.classList.add('handoff')
+      el.classList.add('scrim-kept')
+    }
+    return () => {
+      if (!sheetMotionOn()) return
+      const clone = el.cloneNode(true) as HTMLElement
+      // 入力中の値は属性に無いので写す
+      const from = el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select')
+      clone.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select').forEach((c, i) => {
+        if (from[i]) c.value = from[i].value
+      })
+      clone.classList.remove('scrim-kept')
+      clone.classList.add('sheet-ghost')
+      clone.setAttribute('aria-hidden', 'true')
+      clone.inert = true
+      clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
+      const g: Ghost = { el: clone, source: el, fresh: true, timer: 0 }
+      ghosts.push(g)
+      // 本当に閉じた（要素が外れた）ときだけ出す。開発時の二重実行では要素が残る
+      queueMicrotask(() => {
+        if (el.isConnected) {
+          removeGhost(g)
+          return
+        }
+        document.body.appendChild(clone)
+        g.timer = window.setTimeout(() => removeGhost(g), SHEET_OUT_MS + 40)
+      })
+      window.setTimeout(() => {
+        g.fresh = false
+      }, 0)
+    }
+  }, [enabled])
+  return ref
+}
+
 export function Modal({
   title,
   onClose,
@@ -112,10 +183,13 @@ export function Modal({
 }) {
   const titleId = useId()
   useDialogStack(onClose, returnFocus)
+  // 既存のソースから追加（画面全体）は下から出るシートではないので、閉じる動きを付けない
+  const exitRef = useSheetExit(sheet && !className?.includes('picker-modal'))
 
   const classes = ['modal', className, sheet && 'as-sheet'].filter(Boolean).join(' ')
   return (
     <div
+      ref={exitRef}
       className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}${sheet ? ' as-sheet-backdrop' : ''}`}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -142,8 +216,9 @@ export function Modal({
  */
 export function BottomSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   useDialogStack(onClose)
+  const exitRef = useSheetExit(true)
   return (
-    <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={exitRef} className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={label}>
         <div className="sheet-handle" aria-hidden="true" />
         {children}

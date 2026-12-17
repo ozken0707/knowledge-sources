@@ -130,12 +130,37 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
   }
   // スマホ幅のドロワー。開閉は覚えない（毎回閉じた状態から始める）
   const [drawerOpen, setDrawerOpen] = useState(false)
+  /*
+   * 閉じる動き（v39 単位10。Muse の仕様書 v16 20.2）: 200ms で左へ戻し、幕も 200ms で消す。閉じている途中は幕を押せない。
+   * 途中でもう一度開いたら、閉じる動きをやめてそのまま開く。「動きを減らす」のときはすぐ消す
+   */
+  const [drawerClosing, setDrawerClosing] = useState(false)
+  const drawerTimer = useRef(0)
+  const openDrawer = () => {
+    window.clearTimeout(drawerTimer.current)
+    setDrawerClosing(false)
+    setDrawerOpen(true)
+  }
+  const closeDrawer = useCallback(() => {
+    window.clearTimeout(drawerTimer.current)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDrawerClosing(false)
+      setDrawerOpen(false)
+      return
+    }
+    setDrawerClosing(true)
+    drawerTimer.current = window.setTimeout(() => {
+      setDrawerOpen(false)
+      setDrawerClosing(false)
+    }, 200)
+  }, [])
+  useEffect(() => () => window.clearTimeout(drawerTimer.current), [])
   useEffect(() => {
-    if (!drawerOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false)
+    if (!drawerOpen || drawerClosing) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeDrawer()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [drawerOpen])
+  }, [drawerOpen, drawerClosing, closeDrawer])
   // 「/」で検索画面へ（上部バーの「ソースを検索」欄の「/」の印。Muse の仕様書 v16 12.1）。入力中・モーダルの中では効かせない
   useEffect(() => {
     if (!sidebar) return
@@ -162,9 +187,9 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
               type="button"
               className="header-icon-button drawer-open"
               aria-label="メニューを開く"
-              aria-expanded={drawerOpen}
+              aria-expanded={drawerOpen && !drawerClosing}
               aria-controls="drawer"
-              onClick={() => setDrawerOpen(true)}
+              onClick={openDrawer}
             >
               <Icon name="menu22" size={22} />
             </button>
@@ -227,10 +252,10 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
       <div className="app-body">
         {showSidebar && <Sidebar variant="sidebar" route={route} onClose={() => toggleSidebar(false)} />}
         {sidebar && drawerOpen && (
-          <>
-            <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-            <Sidebar variant="drawer" route={route} onClose={() => setDrawerOpen(false)} />
-          </>
+          <div className={drawerClosing ? 'drawer-layer closing' : 'drawer-layer'}>
+            <div className="drawer-scrim" onClick={closeDrawer} aria-hidden="true" />
+            <Sidebar variant="drawer" route={route} onClose={closeDrawer} />
+          </div>
         )}
         <div className="app-main">
           <div className="app-column">{children}</div>
