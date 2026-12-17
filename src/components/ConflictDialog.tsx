@@ -15,16 +15,17 @@ export function ConflictDialog({
   onChoose: (choice: 'mine' | 'theirs') => void
 }) {
   return (
-    <Modal title="ほかの画面で変更されています" onClose={() => {}} className="conflict-dialog" closable={false}>
+    <Modal title="ほかの端末で変更されています" onClose={() => {}} className="conflict-dialog" closable={false}>
       <p className="confirm-message">{message}</p>
       {!canKeepMine && <p className="hint">参照先が無くなっているため、この変更はそのままでは保存できません。</p>}
       <div className="modal-actions">
-        <button type="button" className={canKeepMine ? undefined : 'primary'} onClick={() => onChoose('theirs')}>
-          ほかの画面の変更を残す
+        {/* どちらも同じ重さのボタン（灰色の地 #F2F2F4。Figma「試作-競合」）。どちらかを勧めない */}
+        <button type="button" className={canKeepMine ? 'choice-button' : 'primary'} onClick={() => onChoose('theirs')}>
+          ほかの端末の変更を残す
         </button>
         {canKeepMine && (
-          <button type="button" className="primary" onClick={() => onChoose('mine')}>
-            自分の変更で上書きする
+          <button type="button" className="choice-button" onClick={() => onChoose('mine')}>
+            この画面の変更で上書き
           </button>
         )}
       </div>

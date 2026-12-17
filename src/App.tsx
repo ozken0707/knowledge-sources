@@ -31,12 +31,46 @@ const config = {
   appId: import.meta.env.VITE_GOOGLE_APP_ID as string | undefined,
 }
 
+/**
+ * 読み込み中（v39 単位12e。Figma「試作-読み込み中」）: 中身の形をした灰色の骨組み（#EDEDF0、明滅はしない）。
+ * 見出し帯・絞り込み欄・トピック見出しと行3つ×2。300ms たっても終わらないときだけフェードで出す（.wait）
+ */
+function LoadingSkeleton() {
+  const rows = [270, 370, 213]
+  return (
+    <main className="theme-page skeleton wait" aria-busy="true">
+      <p className="visually-hidden" role="status">
+        読み込み中…
+      </p>
+      <div className="skeleton-band" aria-hidden="true">
+        <span className="sk sk-title" />
+        <span className="sk sk-counts" />
+      </div>
+      <div aria-hidden="true">
+        <span className="sk sk-filter" />
+        {[0, 1].map((g) => (
+          <div key={g} className="sk-group">
+            <span className="sk sk-heading" />
+            {rows.map((w, i) => (
+              <div key={i} className="sk-row">
+                <span className="sk sk-icon" />
+                <span className="sk sk-line" style={{ width: w }} />
+                <span className="sk sk-badge" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </main>
+  )
+}
+
 function Routes() {
   const route = useRoute()
   const { loadState, reload } = useData()
 
   // 「読み込み中…」は 300ms たっても終わらないときだけフェードで出す（v22。CSS の .wait）
-  if (loadState.kind === 'loading') return <p className="status-message wait">読み込み中…</p>
+  if (loadState.kind === 'loading') return <LoadingSkeleton />
   if (loadState.kind === 'error') {
     // 失敗を空表示にしない。理由を出して再試行できるようにする（仕様書 3.1）
     return (
@@ -296,11 +330,19 @@ function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void 
         triggerLabel={`アカウント（${email}）のメニュー`}
         triggerClassName="account-button"
         disabled={exporting}
+        listClassName="account-menu"
+        // 上に「ログイン中」とメールアドレス、下に線（Figma「試作-アカウントメニュー」）
+        header={
+          <>
+            <span className="menu-header-label">ログイン中</span>
+            <span className="menu-header-email">{email}</span>
+          </>
+        }
         items={[
-          { label: 'データを書き出す（JSON）', onSelect: () => void exportJson() },
+          { label: 'データを書き出す（JSON）', icon: <Icon name="download" size={16} />, onSelect: () => void exportJson() },
           // 書き出しの下に置く（v14。画面案 D-アカウントメニュー）
-          { label: 'データを読み込む（JSON）', onSelect: () => importer.current?.open() },
-          { label: 'ログアウト', onSelect: onLogout },
+          { label: 'データを読み込む（JSON）', icon: <Icon name="upload" size={16} />, onSelect: () => importer.current?.open() },
+          { label: 'ログアウト', icon: <Icon name="logout" size={16} />, onSelect: onLogout, separatorBefore: true },
         ]}
       />
       <ImportData ref={importer} />
@@ -323,10 +365,18 @@ function ReloginDialog({ email, onSignIn }: { email: string; onSignIn: () => Pro
     }
   }
   return (
-    <Modal title="ログインの有効期限が切れました" onClose={() => {}} closable={false}>
-      <p>入力中の内容はそのまま残っています。もう一度ログインすると、続きから保存します。</p>
-      <p className="hint">{email} でログインしてください。</p>
-      {error && <p className="form-error">{error}</p>}
+    <Modal title="ログインの有効期限が切れました" onClose={() => {}} closable={false} className="relogin-dialog">
+      {/* 藍の淡い地 36px（角丸 10）の中に鍵 18px → 12px → 本文 14px と、アカウントの案内 12px（Figma「試作-再ログイン」） */}
+      <div className="relogin-body">
+        <span className="relogin-icon" aria-hidden="true">
+          <Icon name="lock" size={18} />
+        </span>
+        <div>
+          <p className="relogin-text">入力中の内容はそのまま残っています。もう一度ログインすると、続きから保存します。</p>
+          <p className="relogin-account">{email} でログインしてください。</p>
+          {error && <p className="form-error">{error}</p>}
+        </div>
+      </div>
       <div className="modal-actions">
         <button type="button" className="primary" onClick={signIn} disabled={busy}>
           {busy ? 'ログイン中…' : 'もう一度ログイン'}

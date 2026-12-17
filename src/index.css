@@ -1761,3 +1761,66 @@ mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); colo
   .search-page .search-box { height: 44px; }
   .search-group-title { font-size: 15px; }
 }
+/*
+ * アカウントメニュー（v39 単位12e。Figma「試作-アカウントメニュー」）: 幅 250・角丸 10・内側 5px・影 0 8px 12px 14%。
+ * 上に「ログイン中」12px #6B7079 とメールアドレス 13px Medium（高さ 57、下に線 #EFEFF2）。
+ * 項目は 高さ 36・アイコン 16px（左 12）→ 10px → 14px #2A2D33。ログアウトの上に線
+ */
+.menu-list.account-menu { width: 250px; padding: 5px; border-color: var(--line-5); border-radius: 10px; box-shadow: 0 8px 12px rgb(20 20 30 / 0.14); }
+.menu-list.account-menu .menu-header { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid #efeff2; }
+.menu-header-label { font-size: 12px; line-height: 18px; color: var(--muted); }
+.menu-header-email { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--heading); overflow: hidden; text-overflow: ellipsis; }
+.account .menu-list.account-menu .menu-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 6px; font-size: 14px; color: var(--fg-strong-button); }
+.menu-list.account-menu .menu-item .icon { color: var(--muted); }
+.menu-list.account-menu .menu-separated { margin-top: 4px; padding-top: 4px; border-top: 1px solid #efeff2; }
+/* データの読み込み（Figma「試作-データの読み込み」）: 件数の箱3つ（地 #F4F4F6・角丸 8・内側 8px 12px、見出し 12px #6B7079、数 18px）、赤の帯 */
+.import-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; font-weight: 400; }
+.import-counts > div { padding: 8px 12px; border-radius: 8px; background: #f4f4f6; }
+.import-counts dt { font-size: 12px; line-height: 18px; color: var(--muted); }
+.import-counts dd { margin: 2px 0 0; font-size: 18px; line-height: 26px; color: var(--heading); font-variant-numeric: tabular-nums; }
+.import-warning { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 8px; background: #fbeaea; font-size: 13px; font-weight: 500; color: var(--danger); }
+/* 競合（Figma「試作-競合」）: ボタンはどちらも 地 #F2F2F4・14px Medium #1F2023 */
+.modal .modal-actions > .choice-button { height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--surface-6); color: var(--heading); font-size: 14px; font-weight: 500; }
+.modal .modal-actions > .choice-button:active { background: #e6e6ea; }
+/* 再ログイン（Figma「試作-再ログイン」）: 幅 440 */
+.modal.relogin-dialog { max-width: 440px; }
+.relogin-body { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 18px; }
+.relogin-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.relogin-text { margin: 0; font-size: 14px; line-height: 24.5px; color: var(--fg); }
+.relogin-account { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+/*
+ * ログイン（Figma「試作-ログイン」）: 地 #F6F6F8、白いカード 幅 420・角丸 16・枠 #EBEBEE・内側 52px 36px 40px。
+ * 扉 72px → 名前 26px Bold → 説明 14px #4B4F57 → 色の点 8px（角丸 2、間 6px）→ ボタン 高さ 44・幅いっぱい → 補足 12px 2行
+ */
+.login { background: var(--surface-3); }
+.login-card { width: 100%; max-width: 420px; padding: 52px 36px 40px; border: 1px solid var(--line-3, #ebebee); border-radius: 16px; background: var(--bg); }
+.login-card .login-icon { width: 72px; height: 72px; margin: 0 auto 18px; }
+.login-card h1 { font-size: 26px; line-height: 1.4; }
+.login-card .login-lead { margin: 10px 0 18px; font-size: 14px; color: var(--fg-mid); }
+.login-dots { display: flex; justify-content: center; gap: 6px; margin: 0 0 20px; }
+.login-dots > span { width: 8px; height: 8px; border-radius: 2px; }
+.login-card .login-button { width: 100%; height: 44px; padding: 0 20px; }
+.login-card .login-note { margin-top: 14px; line-height: 18px; }
+/*
+ * 読み込み中（Figma「試作-読み込み中」）: 灰色の骨組み #EDEDF0。見出し帯は 地 #F4F4F6、題名 220×20、件数 180×10。
+ * 絞り込み欄 330×32 角丸 8、トピック見出し 縦線＋128×14、行は 高さ 41（アイコン 14、線 10、バッジ 76×18 角丸 9）
+ */
+.skeleton .sk { display: block; background: #ededf0; border-radius: 6px; }
+.skeleton-band { position: relative; padding: 22px 0 18px; border-image: linear-gradient(#f4f4f6, #f4f4f6) fill 0 / 0 / 0 100vmax; }
+.skeleton-band::after { content: ''; position: absolute; left: -100vmax; right: -100vmax; bottom: 0; height: 1px; background: #ebebee; }
+.theme-page.skeleton { overflow-x: clip; }
+.theme-page.skeleton > .skeleton-band:nth-child(2) { margin-top: 0; }
+.sk-title { width: 220px; height: 20px; }
+.sk-counts { width: 180px; height: 10px; margin-top: 12px; }
+.sk-filter { width: min(330px, 100%); height: 32px; margin-top: 16px; border-radius: 8px !important; }
+.sk-group { margin-top: 26px; }
+.sk-heading { width: 140px; height: 14px; margin-bottom: 8px; }
+.sk-row { display: flex; align-items: center; gap: 12px; height: 41px; padding: 0 12px; border-top: 1px solid var(--line-1, #f0f0f3); }
+.sk-row:last-child { border-bottom: 1px solid var(--line-1, #f0f0f3); }
+.sk-icon { flex: none; width: 14px; height: 14px; border-radius: 3px !important; }
+.sk-line { max-width: 60%; height: 10px; }
+.sk-badge { width: 76px; height: 18px; margin-left: auto; border-radius: 9px !important; }
+@media (max-width: 767px) {
+  .login-card { padding: 40px 24px 32px; }
+  .sk-badge { width: 60px; }
+}

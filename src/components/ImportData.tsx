@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { useData } from '../data/DataContext'
 import { parseDataFile } from '../data/validate'
 import type { DataFile } from '../lib/types'
+import { Icon } from './Icons'
 import { ConfirmDialog, Modal } from './Modal'
 
 export interface ImportDataHandle {
@@ -79,14 +80,27 @@ export const ImportData = forwardRef<ImportDataHandle>(function ImportData(_, re
           message={
             <>
               <p>「{state.fileName}」を読み込みます。</p>
-              <p className="import-counts">
-                テーマ {state.data.themes.length}件 ・ トピック {state.data.topics.length}件 ・ ソース {state.data.sources.length}件
-              </p>
+              {/* 件数は3つの箱（地 #F4F4F6・角丸 8、見出し 12px・数 18px。Figma「試作-データの読み込み」） */}
+              <dl className="import-counts">
+                <div>
+                  <dt>テーマ</dt>
+                  <dd>{state.data.themes.length}</dd>
+                </div>
+                <div>
+                  <dt>トピック</dt>
+                  <dd>{state.data.topics.length}</dd>
+                </div>
+                <div>
+                  <dt>ソース</dt>
+                  <dd>{state.data.sources.length}</dd>
+                </div>
+              </dl>
               {state.migrated && <p className="hint">古い形式のファイルなので、今の形式に変換して取り込みます。</p>}
               {/* 旧パレットの色は新しい8色に読み替える（v39。Muse の仕様書 v16 5.4） */}
               {state.recolored && <p className="hint">テーマの色を新しい8色に読み替えて取り込みます（あとで色を変更できます）。</p>}
-              <p>
-                <strong>今のデータは置き換わります。</strong>
+              <p className="import-warning">
+                <Icon name="warning" size={16} />
+                今のデータは置き換わります。
               </p>
             </>
           }

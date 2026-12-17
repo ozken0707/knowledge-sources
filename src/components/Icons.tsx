@@ -33,7 +33,10 @@ import plus from '../assets/icons/plus.svg'
 import plusAccent from '../assets/icons/plus-accent.svg'
 import plusFab from '../assets/icons/plus-fab.svg'
 import plusWhite from '../assets/icons/plus-white.svg'
+import download from '../assets/icons/download.svg'
 import history from '../assets/icons/history.svg'
+import lock from '../assets/icons/lock.svg'
+import logout from '../assets/icons/logout.svg'
 import search from '../assets/icons/search.svg'
 import search18 from '../assets/icons/search-18.svg'
 import search22 from '../assets/icons/search-22.svg'
@@ -83,6 +86,9 @@ const SRC = {
   search,
   search18,
   history,
+  download,
+  lock,
+  logout,
   search22,
   statusDone,
   statusProgress,

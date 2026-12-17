@@ -32,6 +32,7 @@ export function Menu({
   disabled = false,
   listClassName,
   offsetX = 0,
+  header,
 }: {
   trigger: ReactNode
   /** 読み上げ用の名前 */
@@ -44,6 +45,8 @@ export function Menu({
   listClassName?: string
   /** 左そろえのとき、ボタンの左端からずらす量（窓口のポップアップは -12px。Figma で枠の左端がタイトルの 12px 左） */
   offsetX?: number
+  /** 項目の上に出す、押せない見出し（アカウントメニューの「ログイン中／メールアドレス」。v39 単位12e） */
+  header?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [style, setStyle] = useState<CSSProperties | null>(null)
@@ -153,6 +156,11 @@ export function Menu({
           id={menuId}
           style={style ?? { visibility: 'hidden', left: 0, top: 0 }}
         >
+          {header && (
+            <li role="presentation" className="menu-header">
+              {header}
+            </li>
+          )}
           {items.map((item, i) => (
             <li key={i} role="none" className={item.separatorBefore ? 'menu-separated' : undefined}>
               <button

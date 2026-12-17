@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { DriveFileInfo } from '../lib/googleDrive'
 import { MAIN_FILE_NAME } from '../lib/googleDrive'
 import { preloadGoogleAuth } from '../lib/auth'
+import { THEME_COLORS } from '../lib/types'
 
 const formatTime = (iso: string) => new Date(iso).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
 
@@ -23,15 +24,26 @@ export function LoginScreen({ appName, appIcon, onSignIn }: { appName: string; a
   }
   return (
     <main className="login">
-      {/* タイトルの上に扉のアイコン（88px、中央。v15。画面案 D-ログイン） */}
-      <img className="login-icon" src={appIcon} width={88} height={88} alt="" />
-      <h1>{appName}</h1>
-      <p className="login-lead">知識のソースを、テーマとトピックで整理する</p>
-      <button type="button" className="primary login-button" onClick={signIn} disabled={busy}>
-        {busy ? 'ログイン中…' : 'Google でログイン'}
-      </button>
-      <p className="login-note">データは自分の Google Drive に保存されます</p>
-      {error && <p className="form-error">{error}</p>}
+      {/* 白いカード（幅 420・角丸 16・枠 #EBEBEE）の中に、扉 → 名前 → 説明 → テーマの8色のうち6色の点 → ボタン → 補足2行（Figma「試作-ログイン」） */}
+      <div className="login-card">
+        <img className="login-icon" src={appIcon} width={88} height={88} alt="" />
+        <h1>{appName}</h1>
+        <p className="login-lead">知識のソースを、テーマとトピックで整理する</p>
+        <p className="login-dots" aria-hidden="true">
+          {THEME_COLORS.slice(0, 6).map((c) => (
+            <span key={c.value} style={{ background: c.value }} />
+          ))}
+        </p>
+        <button type="button" className="primary login-button" onClick={signIn} disabled={busy}>
+          {busy ? 'ログイン中…' : 'Google でログイン'}
+        </button>
+        <p className="login-note">
+          データは自分の Google Drive に保存されます。
+          <br />
+          アプリが読めるのは、このアプリで作ったファイルだけです。
+        </p>
+        {error && <p className="form-error">{error}</p>}
+      </div>
     </main>
   )
 }
