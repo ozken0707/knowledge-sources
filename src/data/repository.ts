@@ -26,7 +26,11 @@ export interface Repository {
   setFavorite(target: 'theme' | 'topic', id: string, favorite: boolean): Promise<DataFile>
 
   addSource(input: SourceInput): Promise<DataFile>
-  updateSource(id: string, input: SourceInput): Promise<DataFile>
+  /**
+   * ソースの編集。before はフォームを開いた時点の値。渡すと、本人が変えた項目だけを最新に当て、ほかの端末や Muse が
+   * 直接書いたほかの項目の変更は残す。本人が変えた項目を相手も変えていたら ConflictError（急ぎ4点 2）
+   */
+  updateSource(id: string, input: SourceInput, before?: SourceInput): Promise<DataFile>
   deleteSource(id: string): Promise<DataFile>
   setSourceStatus(id: string, status: SourceStatus): Promise<DataFile>
 

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useData, useLoadedData } from '../data/DataContext'
-import { OperationError } from '../data/operations'
+import { currentSourceInput, OperationError, type SourceInput } from '../data/operations'
 import {
   changeDraftDestination,
   checkDrafts,
@@ -86,6 +86,11 @@ export function SourceForm({
   })
   const [status, setStatus] = useState<SourceStatus>(source?.status ?? 'unused')
   const [memo, setMemo] = useState(source?.memo ?? '')
+  // 編集: フォームを開いた時点の値。保存のときは、ここから変えた項目だけを最新に当てる（急ぎ4点 2。
+  // 開いている間にほかの端末や Muse がほかの項目を変えても、上書きしない）
+  const [before] = useState<SourceInput | null>(() =>
+    source && data.sources.some((s) => s.id === source.id) ? currentSourceInput(data, source.id) : null,
+  )
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
   // 選んでいたトピックが見つからなくなった（別の端末で削除など）。選択から外して知らせる（v35 18.1）
@@ -154,7 +159,7 @@ export function SourceForm({
     setBusy(true)
     setErrors({})
     try {
-      await save((repo) => (source ? repo.updateSource(source.id, input) : repo.addSource(input)))
+      await save((repo) => (source ? repo.updateSource(source.id, input, before ?? undefined) : repo.addSource(input)))
       onClose()
     } catch (err) {
       // 失敗しても入力は消さない。「保存できませんでした」と理由を短く出す

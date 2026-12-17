@@ -6,7 +6,7 @@
 import { DriveHttpError, type DriveApi, type DriveFileInfo } from '../lib/googleDrive'
 import type { DataFile, SourceStatus } from '../lib/types'
 import { decideAfterConflict } from './conflict'
-import { applyOperation, createInitialData, withEntranceIds, type Operation, type SourceInput } from './operations'
+import { applyOperation, createInitialData, sourceEditConflicts, withEntranceIds, type Operation, type SourceInput } from './operations'
 import { AuthError, ConflictError, DataFileError, type Repository } from './repository'
 import { parseDataFile } from './validate'
 
@@ -121,6 +121,16 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => Promi
     return enqueue(async () => {
       const id = requireFile()
       if (!base || !etag) await refresh()
+      // ソースの編集: フォームを開いたあとに、手元の基準（base）がすでに相手の変更を含んでいることがある（画面に戻ったときの読み直しなど）。
+      // その場合も、本人が変えた項目を相手も変えていたら黙って上書きせず、どちらを残すか選ばせる（急ぎ4点 2）
+      if (!force && sourceEditConflicts(base!, op)) {
+        const latestData = base!
+        throw new ConflictError(
+          'ほかの端末で、同じ項目が先に変更されていました。どちらの変更を残しますか？',
+          () => run(op, true),
+          async () => clone(latestData),
+        )
+      }
       let next = applyOperation(base!, op, now()) // 入力の不備はここで止まり、保存しない
 
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -199,7 +209,8 @@ export function createDriveRepository(api: DriveApi, onUnauthorized: () => Promi
     setFavorite: (target, id, favorite) => run({ type: 'setFavorite', target, id, favorite }),
     // 新しい窓口の id は操作を作るときに付ける（競合で当て直しても同じ id になるように。v25）
     addSource: (input: SourceInput) => run({ type: 'addSource', id: newId(), input: withEntranceIds(input, newId) }),
-    updateSource: (id, input) => run({ type: 'updateSource', id, input: withEntranceIds(input, newId) }),
+    // before（フォームを開いた時点の値）があれば、変えた項目だけを最新に当てる（急ぎ4点 2）
+    updateSource: (id, input, before) => run({ type: 'updateSource', id, input: withEntranceIds(input, newId), before }),
     deleteSource: (id) => run({ type: 'deleteSource', id }),
     setSourceStatus: (id, status: SourceStatus) => run({ type: 'setSourceStatus', id, status }),
     restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),

@@ -15,6 +15,10 @@ export function createMemoryRepository(): Repository {
   const delay = Number(params.get('delay')) || 150
   const fail = params.has('fail')
   // 画面確認用: ?conflict で、テーマ・トピックの追加をそれぞれ最初の1回だけ「ほかの端末と重なった」にする（v35。競合の確認が重なったモーダルの一番上に出るかを見るため）
+  // 画面確認用: ?failreload で、最初の読み込みのあとの読み込み（画面に戻ったとき・再試行）を失敗させる（急ぎ4点 1。読み込みの失敗でフォームが消えないかを見るため）
+  // （開発時は最初の読み込みが2回走るため、起動から2秒たってからの読み込みだけを失敗させる）
+  const failReload = params.has('failreload')
+  const startedAt = Date.now()
   const conflictOnce = params.has('conflict') ? new Set<Operation['type']>(['addTheme', 'addTopic']) : new Set<Operation['type']>()
 
   const run = (op: Operation): Promise<DataFile> => {
@@ -34,7 +38,13 @@ export function createMemoryRepository(): Repository {
   const id = () => crypto.randomUUID()
 
   return {
-    loadAll: async () => structuredClone(data),
+    loadAll: async () => {
+      if (failReload && Date.now() - startedAt > 2000) {
+        await new Promise((r) => setTimeout(r, delay))
+        throw new TypeError('Failed to fetch')
+      }
+      return structuredClone(data)
+    },
     addTheme: (name, color) => run({ type: 'addTheme', id: id(), name, color }),
     renameTheme: (themeId, name) => run({ type: 'renameTheme', id: themeId, name }),
     setThemeColor: (themeId, color) => run({ type: 'setThemeColor', id: themeId, color }),
@@ -44,7 +54,7 @@ export function createMemoryRepository(): Repository {
     deleteTopic: (topicId) => run({ type: 'deleteTopic', id: topicId }),
     setFavorite: (target, id, favorite) => run({ type: 'setFavorite', target, id, favorite }),
     addSource: (input: SourceInput) => run({ type: 'addSource', id: id(), input: withEntranceIds(input, id) }),
-    updateSource: (sourceId, input) => run({ type: 'updateSource', id: sourceId, input: withEntranceIds(input, id) }),
+    updateSource: (sourceId, input, before) => run({ type: 'updateSource', id: sourceId, input: withEntranceIds(input, id), before }),
     deleteSource: (sourceId) => run({ type: 'deleteSource', id: sourceId }),
     setSourceStatus: (sourceId, status: SourceStatus) => run({ type: 'setSourceStatus', id: sourceId, status }),
     restoreDeleted: (snapshot) => run({ type: 'restoreDeleted', snapshot }),

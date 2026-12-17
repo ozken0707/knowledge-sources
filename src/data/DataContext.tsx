@@ -122,6 +122,10 @@ export function DataProvider({
   dataRef.current = data
   const [conflict, setConflict] = useState<PendingConflict | null>(null)
   const saving = useRef(0)
+  // 表示中にデータファイルの異常が分かった（読み直し・保存のとき）。保存を止める理由。読み直せたら消す（急ぎ4点 1・仕様書 4.5）
+  const invalidRef = useRef<string[] | null>(null)
+  // 読み込みの失敗を画面下の通知で知らせるため（showToast は reload より後で定義する）
+  const showToastRef = useRef<((t: Omit<Toast, 'id'>) => void) | null>(null)
   // 画面下の通知。消えるときは leaving に移してフェードで消す（150ms）
   const [toast, setToast] = useState<Toast | null>(null)
   const [leaving, setLeaving] = useState<Toast | null>(null)
@@ -150,16 +154,36 @@ export function DataProvider({
     [requestLogin],
   )
 
+  /**
+   * 読み込み直す。まだ何も表示していない（最初の読み込み）ときの失敗は、全画面で理由と再試行を出す（仕様書 3.1・4.5）。
+   * すでに表示しているときの失敗（画面に戻ったときの読み直しなど）は、画面とフォームの入力をそのまま残し、画面下の通知で知らせる（急ぎ4点 1）。
+   * データファイルの異常なら、保存も止める（invalid。消えた入力を守るため全画面にはしない）
+   */
   const reload = useCallback(async () => {
     try {
       const d = await withLogin(() => repository.loadAll())
+      invalidRef.current = null
       setData(d)
       setLoadState({ kind: 'ready' })
     } catch (e) {
+      if (dataRef.current) {
+        if (e instanceof DataFileError) invalidRef.current = e.messages
+        showToastRef.current?.({
+          kind: 'error',
+          text:
+            e instanceof DataFileError
+              ? `データファイルに問題があるため、保存を止めています（${e.messages.join(' / ')}）`
+              : `最新を読み込めませんでした（${e instanceof Error ? e.message : String(e)}）`,
+          action: { label: '再試行', run: () => void reloadRef.current?.() },
+        })
+        return
+      }
       if (e instanceof DataFileError) setLoadState({ kind: 'invalid', messages: e.messages })
       else setLoadState({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
     }
   }, [repository, withLogin])
+  const reloadRef = useRef(reload)
+  reloadRef.current = reload
 
   useEffect(() => {
     void reload()
@@ -205,6 +229,7 @@ export function DataProvider({
     leavingTimer.current = window.setTimeout(() => setLeaving(null), 200)
   }
 
+  showToastRef.current = showToast
   const showNotice = useCallback((text: string) => showToast({ kind: 'info', text }), [showToast])
 
   const notifyCopy = useCallback(
@@ -272,13 +297,18 @@ export function DataProvider({
     async (fn: (repo: Repository) => Promise<DataFile>, options?: { flash?: boolean }) => {
       saving.current++
       try {
+        // データファイルの異常が分かっている間は保存しない（仕様書 4.5）。フォームは入力を残したまま理由を出す（急ぎ4点 1）
+        if (invalidRef.current) {
+          throw new OperationError(`データファイルに問題があるため、保存を止めています（${invalidRef.current.join(' / ')}）`)
+        }
         let d: DataFile
         try {
           d = await withLogin(() => fn(repository))
         } catch (e) {
           if (e instanceof DataFileError) {
-            setLoadState({ kind: 'invalid', messages: e.messages })
-            throw e
+            // 全画面のエラーに切り替えると、開いているフォームの入力が消える。保存を止めて、理由は呼び出し側（フォーム・通知）に出す
+            invalidRef.current = e.messages
+            throw new OperationError(`データファイルに問題があるため、保存を止めています（${e.messages.join(' / ')}）`)
           }
           if (!(e instanceof ConflictError)) throw e
           // 相手が同じ要素を変更していた: どちらを残すか本人に選ばせる（仕様書 4.3）

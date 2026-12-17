@@ -1,6 +1,6 @@
 // 競合を検知した（保存が 412 になった）あとの判断（仕様書 4.3）。I/O を持たない純粋関数。
 import type { DataFile } from '../lib/types'
-import { applyOperation, isAlreadyDeleted, OperationError, touchedElements, type Operation } from './operations'
+import { applyOperation, isAlreadyDeleted, OperationError, sourceEditConflicts, touchedElements, type Operation } from './operations'
 
 export type ConflictDecision =
   /** 相手は別の要素を変えただけ。最新に自分の1操作を当てたもの（これを保存し直す） */
@@ -38,7 +38,11 @@ export function decideAfterConflict(base: DataFile, latest: DataFile, op: Operat
     }
   }
 
-  if (touchedElements(base, op) !== touchedElements(latest, op)) {
+  // ソースの編集でフォームを開いた時点の値があるときは、本人が変えた項目を相手も変えていたときだけ選ばせる（急ぎ4点 2）。
+  // それ以外の項目の相手の変更は、applyOperation が残したまま当てている
+  const sameElementChanged =
+    op.type === 'updateSource' && op.before ? sourceEditConflicts(latest, op) : touchedElements(base, op) !== touchedElements(latest, op)
+  if (sameElementChanged) {
     return {
       kind: 'ask',
       reason: 'changed',

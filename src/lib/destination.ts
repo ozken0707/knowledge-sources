@@ -7,7 +7,7 @@ export const OPEN_FILE_SHORTCUT = 'ファイルを開く'
 export type DestinationAction =
   /** http(s) の URL。新しいタブで開く */
   | { kind: 'url'; href: string }
-  /** obsidian:// などアプリのリンク。そのまま開く */
+  /** 決まったアプリのリンク（obsidian:// など。OPENABLE_APP_SCHEMES）。そのまま開く */
   | { kind: 'app'; href: string }
   /** Mac のパス。Mac ではショートカット経由で開く */
   | { kind: 'macPath'; href: string }
@@ -15,8 +15,14 @@ export type DestinationAction =
   | { kind: 'copy' }
 
 const HTTP = /^https?:\/\//i
-/** `://` を含むカスタムスキーム（http(s) 以外）。スキームは英字で始まり英数字と + - . だけ */
+/** `://` を含むカスタムスキーム（http(s) 以外）。スキームは英字で始まり英数字と + - . だけ。窓口名の初期値に使うだけで、開いてよいかの判定には使わない */
 const APP_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i
+/**
+ * 開いてよいアプリのスキーム（急ぎ4点 3。許可リスト）。これ以外の `xxx://`（javascript:// や data: など）は開かず、コピーにする。
+ * shortcuts:// は Mac のパスを開くショートカット（アプリ自身が作る）。足すときは仕様書に書いてから
+ */
+export const OPENABLE_APP_SCHEMES = ['obsidian', 'notion', 'shortcuts'] as const
+const OPENABLE_APP = new RegExp(`^(?:${OPENABLE_APP_SCHEMES.join('|')}):\\/\\/`, 'i')
 
 export function shortcutUrl(path: string): string {
   // Apple の書き方（input=text のとき、text の値がショートカットの入力になる）。2026-12-04 本人決定
@@ -26,7 +32,7 @@ export function shortcutUrl(path: string): string {
 export function destinationAction(destination: string, onMac: boolean): DestinationAction {
   const d = destination.trim()
   if (HTTP.test(d)) return { kind: 'url', href: d }
-  if (APP_SCHEME.test(d)) return { kind: 'app', href: d }
+  if (OPENABLE_APP.test(d)) return { kind: 'app', href: d }
   if (d.startsWith('/') && onMac) return { kind: 'macPath', href: shortcutUrl(d) }
   return { kind: 'copy' }
 }

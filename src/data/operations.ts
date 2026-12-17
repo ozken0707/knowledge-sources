@@ -44,7 +44,11 @@ export type Operation =
   /** お気に入りに入れる・外す（v33。Muse の仕様書 v9 17章 追補7）。ほかの変更と同じく更新日時も変える */
   | { type: 'setFavorite'; target: 'theme' | 'topic'; id: string; favorite: boolean }
   | { type: 'addSource'; id: string; input: SourceInput }
-  | { type: 'updateSource'; id: string; input: SourceInput }
+  /**
+   * ソースの編集。before はフォームを開いた時点の値（急ぎ4点 2）。before があれば、本人が変えた項目だけを最新に当てる
+   * （ほかの端末や Muse が直接書いた、ほかの項目の変更は残す）。before が無ければ入力どおりに丸ごと置き換える（古い呼び方）
+   */
+  | { type: 'updateSource'; id: string; input: SourceInput; before?: SourceInput }
   | { type: 'deleteSource'; id: string }
   | { type: 'setSourceStatus'; id: string; status: SourceStatus }
   /** 削除の取り消し（仕様書 v14 5.6）。削除の直前に控えた要素を、同じ id・同じ中身で戻す */
@@ -258,6 +262,108 @@ function replaceEntrances(data: DataFile, sourceId: string, entrances: Normalize
   return kept
 }
 
+/** 保存されているソースを、フォームの入力と同じ形で取り出す（変えた項目だけを当てるときの「最新」） */
+export function currentSourceInput(data: DataFile, sourceId: string): SourceInput {
+  const s = findSource(data, sourceId)
+  return {
+    title: s.title,
+    memo: s.memo,
+    status: s.status,
+    topicIds: data.sourceTopics.filter((st) => st.sourceId === sourceId).map((st) => st.topicId),
+    entrances: data.sourceEntrances
+      .filter((e) => e.sourceId === sourceId)
+      .map((e) => ({ id: e.id, name: e.name, destination: e.destination, kind: e.kind })),
+  }
+}
+
+/** 比べるための整形（前後の空白・空のメモ）。保存のときの整形（normalizeSourceInput）と同じ考え */
+const cleanTitle = (t: string) => t.trim()
+const cleanMemo = (m: string | null) => (m?.trim() ? m.trim() : null)
+const cleanEntrance = (e: EntranceInput) => ({ name: e.name.trim(), destination: e.destination.trim(), kind: e.kind })
+const sameEntrance = (a: EntranceInput, b: EntranceInput) => {
+  const x = cleanEntrance(a)
+  const y = cleanEntrance(b)
+  return x.name === y.name && x.destination === y.destination && x.kind === y.kind
+}
+
+/**
+ * 本人が変えた項目だけを最新に当てる（急ぎ4点 2）。before はフォームを開いた時点、mine は保存する入力、current は最新。
+ * - タイトル・メモ・状態: 本人が変えたものだけ mine、ほかは最新のまま
+ * - 所属トピック: 本人が足したものを足し、外したものを外す。ほかの所属は最新のまま
+ * - 窓口: id で対応させ、本人が変えた欄（名前・行き先・種類）だけを当てる。本人が消した窓口は消し、足した窓口は後ろに足す。
+ *   ほかで足された窓口は残す。本人が変えた窓口がほかで消されていたら、本人の変更として戻す（重なりは先に sourceEditConflicts で確認する）
+ */
+export function mergeSourceEdit(current: SourceInput, before: SourceInput, mine: SourceInput): SourceInput {
+  const title = cleanTitle(mine.title) !== cleanTitle(before.title) ? mine.title : current.title
+  const memo = cleanMemo(mine.memo) !== cleanMemo(before.memo) ? mine.memo : current.memo
+  const status = mine.status !== before.status ? mine.status : current.status
+
+  const added = mine.topicIds.filter((id) => !before.topicIds.includes(id))
+  const removed = new Set(before.topicIds.filter((id) => !mine.topicIds.includes(id)))
+  const topicIds = [...new Set([...current.topicIds.filter((id) => !removed.has(id)), ...added])]
+
+  const beforeById = new Map(before.entrances.filter((e) => e.id).map((e) => [e.id!, e]))
+  const mineById = new Map(mine.entrances.filter((e) => e.id).map((e) => [e.id!, e]))
+  const entrances: EntranceInput[] = []
+  const placed = new Set<string>()
+  for (const c of current.entrances) {
+    const b = c.id ? beforeById.get(c.id) : undefined
+    if (!b) {
+      entrances.push(c) // ほかで足された窓口
+      continue
+    }
+    const m = mineById.get(c.id!)
+    if (!m) continue // 本人が消した
+    placed.add(c.id!)
+    const bc = cleanEntrance(b)
+    const mc = cleanEntrance(m)
+    entrances.push({
+      id: c.id,
+      name: mc.name !== bc.name ? m.name : c.name,
+      destination: mc.destination !== bc.destination ? m.destination : c.destination,
+      kind: mc.kind !== bc.kind ? m.kind : c.kind,
+    })
+  }
+  for (const m of mine.entrances) {
+    if (m.id && placed.has(m.id)) continue
+    const b = m.id ? beforeById.get(m.id) : undefined
+    // 新しい窓口、または本人が変えたのにほかで消されていた窓口（変えていなければ、消されたままにする）
+    if (!b || !sameEntrance(b, m)) entrances.push(m)
+  }
+  return { title, memo, status, topicIds, entrances }
+}
+
+/**
+ * 本人が変えた項目を、ほかの端末・Muse も（別の値に）変えていたか（急ぎ4点 2・仕様書 4.3 の「同じ要素」を項目ごとに見る）。
+ * true なら黙って当てず、どちらを残すか本人に選ばせる。所属トピックは足す・外すだけなので重ならない
+ */
+export function sourceEditConflicts(data: DataFile, op: Operation): boolean {
+  if (op.type !== 'updateSource' || !op.before) return false
+  if (!data.sources.some((s) => s.id === op.id)) return false // 消えていたら applyOperation が参照切れとして扱う
+  const current = currentSourceInput(data, op.id)
+  const { before, input: mine } = op
+  const both = <T,>(b: T, m: T, c: T) => m !== b && c !== b && c !== m
+  if (both(cleanTitle(before.title), cleanTitle(mine.title), cleanTitle(current.title))) return true
+  if (both(cleanMemo(before.memo), cleanMemo(mine.memo), cleanMemo(current.memo))) return true
+  if (both(before.status, mine.status, current.status)) return true
+  const currentById = new Map(current.entrances.map((e) => [e.id, e]))
+  const mineById = new Map(mine.entrances.filter((e) => e.id).map((e) => [e.id!, e]))
+  for (const b of before.entrances) {
+    const c = currentById.get(b.id)
+    const m = mineById.get(b.id!)
+    const theirsChanged = !c || !sameEntrance(b, c)
+    const mineChanged = !m || !sameEntrance(b, m)
+    if (!theirsChanged || !mineChanged) continue
+    if (!c && !m) continue // 両方で消した
+    if (c && m) {
+      const [bc, cc, mc] = [cleanEntrance(b), cleanEntrance(c), cleanEntrance(m)]
+      if (!both(bc.name, mc.name, cc.name) && !both(bc.destination, mc.destination, cc.destination) && !both(bc.kind, mc.kind, cc.kind)) continue
+    }
+    return true // 同じ欄を別の値に変えた／片方が変え、片方が消した
+  }
+  return false
+}
+
 /**
  * 操作を1つ当てた新しいデータを返す（元のデータは変えない）。
  * 参照先が無い・入力が不正な場合は OperationError を投げ、参照切れを書き込まない（4.3）。
@@ -341,7 +447,7 @@ export function applyOperation(data: DataFile, op: Operation, now: string): Data
     }
     case 'updateSource': {
       findSource(data, op.id)
-      const input = normalizeSourceInput(data, op.input)
+      const input = normalizeSourceInput(data, op.before ? mergeSourceEdit(currentSourceInput(data, op.id), op.before, op.input) : op.input)
       const { topicIds, entrances, ...fields } = input
       d.sources = data.sources.map((s) => (s.id === op.id ? { ...s, ...fields, updatedAt: now } : s))
       d.sourceEntrances = replaceEntrances(data, op.id, entrances, now)

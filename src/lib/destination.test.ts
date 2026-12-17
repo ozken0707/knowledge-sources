@@ -17,6 +17,27 @@ describe('行き先のタップ動作（v14 5.2）', () => {
       'shortcuts://run-shortcut?name=%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E9%96%8B%E3%81%8F&input=text&text=%2FUsers%2Fme%2Fa%20b%26c.pdf',
     )
   })
+  it('開いてよいスキームは許可リストだけ。javascript: や data: は開かずコピー（急ぎ4点 3）', () => {
+    for (const bad of [
+      'javascript://%0Aalert(1)',
+      'JavaScript://%0Aalert(1)',
+      '  javascript://%0Aalert(1)',
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'data://text/html,x',
+      'vbscript://x',
+      'file:///etc/passwd',
+      'blob://x',
+      'zotero://select/items/1', // 許可リストに無いアプリは、開かずコピー
+    ]) {
+      expect(destinationAction(bad, true)).toEqual({ kind: 'copy' })
+      expect(destinationAction(bad, false)).toEqual({ kind: 'copy' })
+    }
+    expect(destinationAction('OBSIDIAN://open?vault=x', false).kind).toBe('app')
+    expect(destinationAction('shortcuts://run-shortcut?name=x', false).kind).toBe('app')
+    // http(s) の判定もそのまま（https を装った別のスキームは通らない）
+    expect(destinationAction('https-evil://x', false)).toEqual({ kind: 'copy' })
+  })
   it('それ以外はコピー', () => {
     expect(destinationAction('本棚・右の段', true)).toEqual({ kind: 'copy' })
     expect(destinationAction('C:\\Users\\me', true)).toEqual({ kind: 'copy' })

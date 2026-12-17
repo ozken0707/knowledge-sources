@@ -1,5 +1,4 @@
 import react from '@vitejs/plugin-react'
-import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -43,9 +42,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
-        globIgnores: ['**/verify*'],
         navigateFallback: `${BASE}index.html`,
-        navigateFallbackDenylist: [/verify\.html$/],
         cleanupOutdatedCaches: true,
         // 書体（Noto Sans JP の分割ファイル）は先に保存しない（globPatterns に woff・woff2 を入れない）。
         // 画面で使われて読み込まれたものだけを、ここで端末にキャッシュする（v29。Muse の仕様書 v9 12.12）。
@@ -64,13 +61,4 @@ export default defineConfig({
       },
     }),
   ],
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        // 実装開始前の検証用ページ（指示書 1〜3）。検証が終わったら削除する
-        verify: resolve(import.meta.dirname, 'verify.html'),
-      },
-    },
-  },
 })
