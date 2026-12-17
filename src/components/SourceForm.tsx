@@ -15,18 +15,36 @@ import { initialThemeForNewTopic, locationLabel, sameDestinationSources } from '
 import { KIND_LABELS, SOURCE_KINDS, STATUS_CHOICES, STATUS_LABELS, type Source, type SourceKind, type SourceStatus } from '../lib/types'
 import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
-import { Menu } from './Menu'
-import { PinMark } from './Icons'
-import { FormActions, Modal } from './Modal'
-import { StatusLabel } from './StatusLabel'
+import { Icon, PinMark } from './Icons'
+import { KindIcon } from './KindIcon'
+import { FieldError, FormActions, FormBanner, Modal } from './Modal'
 
 type Field = 'title' | 'topicIds' | 'status'
 type Errors = Partial<Record<Field | 'form', string>> & { entrances?: Record<string, DraftErrors> }
 
 /** 選択肢を丸い札で並べる（画面案 D-ソース追加） */
-function Chip({ selected, favorite = false, onClick, children }: { selected: boolean; favorite?: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({
+  selected,
+  favorite = false,
+  kind,
+  onClick,
+  children,
+}: {
+  selected: boolean
+  favorite?: boolean
+  /** 種類のチップ（Figma: 種類のアイコン 14px → 5px → 12px、選ぶと 地 #EEF0FB・文字 #4650B8 Medium） */
+  kind?: SourceKind
+  onClick: () => void
+  children: React.ReactNode
+}) {
   return (
-    <button type="button" className={`choice${selected ? ' selected' : ''}${favorite ? ' has-star' : ''}`} aria-pressed={selected} onClick={onClick}>
+    <button
+      type="button"
+      className={`choice${kind ? ' kind-choice' : ''}${selected ? ' selected' : ''}${favorite ? ' has-star' : ''}`}
+      aria-pressed={selected}
+      onClick={onClick}
+    >
+      {kind && <KindIcon kind={kind} size={14} decorative />}
       {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
       {favorite && <PinMark size={12} />}
       {children}
@@ -94,10 +112,13 @@ export function SourceForm({
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
   // 選んでいたトピックが見つからなくなった（別の端末で削除など）。選択から外して知らせる（v35 18.1）
-  const [lostTopics, setLostTopics] = useState(false)
+  // 知らせにトピック名を出すため、開いた時点の名前を控える（Figma「試作-選んでいたトピックが消えたフォーム」）
+  const [topicNames] = useState(() => new Map(data.topics.map((t) => [t.id, t.name])))
+  const [lostTopics, setLostTopics] = useState<string[] | null>(null)
   if (topicIds.some((id) => !data.topics.some((t) => t.id === id))) {
+    const lost = topicIds.filter((id) => !data.topics.some((t) => t.id === id))
     setTopicIds(topicIds.filter((id) => data.topics.some((t) => t.id === id)))
-    setLostTopics(true)
+    setLostTopics(lost.map((id) => topicNames.get(id)).filter((n): n is string => !!n))
   }
 
   const hasTopics = data.topics.length > 0
@@ -132,12 +153,12 @@ export function SourceForm({
 
   const toggleTopic = (id: string) => {
     setTopicIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
-    setLostTopics(false)
+    setLostTopics(null)
   }
   // フォームの中で作ったトピックは、選んだ状態にする（既存の選択に加わる）
   const addCreatedTopic = (id: string) => {
     setTopicIds((ids) => (ids.includes(id) ? ids : [...ids, id]))
-    setLostTopics(false)
+    setLostTopics(null)
     setErrors((e) => (e.topicIds ? { ...e, topicIds: undefined } : e))
   }
 
@@ -221,9 +242,13 @@ export function SourceForm({
     return (
       <>
         <div className="field">
-          <label className="field">
-            <span className="field-label">行き先</span>
+          <label className="field-label" htmlFor={`destination-${d.key}`}>
+            行き先
+          </label>
+          {/* 行き先の欄の右に「GoogleDriveから選ぶ」（Figma「試作-ソースの追加フォーム」。スマホは欄の下） */}
+          <div className="destination-row">
             <input
+              id={`destination-${d.key}`}
               value={d.destination}
               onChange={(e) => {
                 updateDraft(d.key, (x) => changeDraftDestination(x, e.target.value))
@@ -232,7 +257,6 @@ export function SourceForm({
               placeholder="URL やパス"
               aria-invalid={!!err.destination}
             />
-          </label>
           {/* API キーなどが無いときは出さない（v14 5.3） */}
           {pickDriveItem && (
             <button
@@ -241,19 +265,24 @@ export function SourceForm({
               onClick={() => void pickFromDrive(d.key)}
               disabled={picking !== null || busy}
             >
+              <Icon name="cloud" size={16} />
               {picking === d.key ? '開いています…' : 'GoogleDriveから選ぶ'}
             </button>
           )}
-          {err.destination && <span className="form-error">{err.destination}</span>}
+          </div>
+          {err.destination && <FieldError>{err.destination}</FieldError>}
           {sameDestination(d)}
         </div>
 
         <fieldset className="field">
-          <legend className="field-label">種類</legend>
+          <legend className="field-label">
+            種類<span className="field-note">（行き先から推定）</span>
+          </legend>
           <div className="choices">
             {SOURCE_KINDS.map((k) => (
               <Chip
                 key={k}
+                kind={k}
                 selected={d.kind === k}
                 onClick={() => {
                   updateDraft(d.key, (x) => ({ ...x, kind: k }))
@@ -264,15 +293,24 @@ export function SourceForm({
               </Chip>
             ))}
           </div>
-          {err.kind && <span className="form-error">{err.kind}</span>}
+          {err.kind && <FieldError>{err.kind}</FieldError>}
         </fieldset>
       </>
     )
   }
 
   return (
-    <Modal title={source ? 'ソースを編集' : 'ソースを追加'} onClose={busy ? () => {} : onClose} sheet>
+    <Modal title={source ? 'ソースを編集' : 'ソースを追加'} onClose={busy ? () => {} : onClose} className="source-form" sheet>
       <form onSubmit={submit} noValidate>
+        {/* 保存の失敗・トピックが消えた知らせは、フォームのいちばん上の帯（Figma「試作-フォームの保存失敗」ほか） */}
+        {errors.form && <FormBanner tone="danger">{errors.form}</FormBanner>}
+        {lostTopics && (
+          <FormBanner tone="warning">
+            {lostTopics.length > 0
+              ? `選んでいたトピック${lostTopics.map((n) => `「${n}」`).join('')}が、ほかの端末で削除されました。選び直してから保存してください。`
+              : '選んでいたトピックが、ほかの端末で削除されました。選び直してから保存してください。'}
+          </FormBanner>
+        )}
         {notice && <p className="form-notice">{notice}</p>}
         <label className="field">
           <span className="field-label">タイトル</span>
@@ -283,13 +321,15 @@ export function SourceForm({
             autoFocus
             aria-invalid={!!errors.title}
           />
-          {errors.title && <span className="form-error">{errors.title}</span>}
+          {errors.title && <FieldError>{errors.title}</FieldError>}
         </label>
 
         {multi ? (
           // 窓口が2つ以上: 窓口ごとの枠（Figma「複数窓口-フォーム-窓口2つ以上」）
           <div className="field entrances">
-            <span className="field-label">窓口</span>
+            <span className="field-label">
+              窓口<span className="field-note">（作った順）</span>
+            </span>
             {drafts.map((d) => (
               <div key={d.key} className="entrance-box">
                 <div className="entrance-name-row">
@@ -304,7 +344,7 @@ export function SourceForm({
                       placeholder="窓口の名前"
                       aria-invalid={!!errors.entrances?.[d.key]?.name}
                     />
-                    {errors.entrances?.[d.key]?.name && <span className="form-error">{errors.entrances[d.key].name}</span>}
+                    {errors.entrances?.[d.key]?.name && <FieldError>{errors.entrances[d.key].name}</FieldError>}
                   </label>
                   <button
                     type="button"
@@ -342,6 +382,7 @@ export function SourceForm({
                   <div key={theme.id} className="topic-group">
                     <div className="topic-group-name">
                       <span className="mini-bar" style={{ background: theme.color }} aria-hidden="true" />
+                      <span className="group-dot" style={{ background: theme.color }} aria-hidden="true" />
                       {theme.name}
                       {/* お気に入りのテーマは見出しの名前のすぐ右に★（12px。v34 追補7の直し） */}
                       {theme.favorite && <PinMark size={12} />}
@@ -360,8 +401,7 @@ export function SourceForm({
           ) : (
             <p className="topic-choices-empty">トピックがまだありません</p>
           )}
-          {lostTopics && <span className="form-error">選んでいたトピックが見つからなくなりました</span>}
-          {errors.topicIds && <span className="form-error">{errors.topicIds}</span>}
+          {errors.topicIds && <FieldError>{errors.topicIds}</FieldError>}
           <AddTopicLinks
             initialThemeId={() => initialThemeForNewTopic(data, contextThemeId, topicIds)}
             onTopicCreated={addCreatedTopic}
@@ -369,38 +409,35 @@ export function SourceForm({
           />
         </fieldset>
 
-        {/* 状態は一覧のプルダウンと同じ見た目（色の点＋英語。v14 5.3） */}
+        {/* 状態は3つの切り替え（Figma「試作-ソースの追加フォーム」: 地 #F2F2F4・角丸 8 の中に、選んだものだけ白の板） */}
         <div className="field">
           <span className="field-label" id="source-status-label">
             状態
           </span>
-          <div className="status-field">
-            <Menu
-              trigger={
-                <>
-                  <StatusLabel status={status} />
-                  <span className="caret" aria-hidden="true">▾</span>
-                </>
-              }
-              triggerLabel={`状態: ${STATUS_LABELS[status]}`}
-              triggerClassName="status-button"
-              align="left"
-              items={STATUS_CHOICES.map((s) => ({
-                label: <StatusLabel status={s} />,
-                current: s === status,
-                onSelect: () => setStatus(s),
-              }))}
-            />
+          <div className="segmented" role="radiogroup" aria-labelledby="source-status-label">
+            {STATUS_CHOICES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={s === status}
+                className={s === status ? 'segment selected' : 'segment'}
+                onClick={() => setStatus(s)}
+              >
+                {STATUS_LABELS[s]}
+              </button>
+            ))}
           </div>
-          {errors.status && <span className="form-error">{errors.status}</span>}
+          {errors.status && <FieldError>{errors.status}</FieldError>}
         </div>
 
         <label className="field">
-          <span className="field-label">一言メモ（任意）</span>
+          <span className="field-label">
+            一言メモ<span className="field-note">（任意）</span>
+          </span>
           <textarea value={memo} onChange={(e) => setMemo(e.target.value)} rows={2} placeholder="メモ" />
         </label>
 
-        {errors.form && <p className="form-error">{errors.form}</p>}
         <FormActions busy={busy} onCancel={onClose} />
       </form>
     </Modal>
@@ -411,7 +448,8 @@ export function SourceForm({
 function AddEntranceButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="add-entrance" onClick={onClick}>
-      ＋ 窓口を追加
+      <Icon name="plus14" size={14} />
+      窓口を追加
     </button>
   )
 }

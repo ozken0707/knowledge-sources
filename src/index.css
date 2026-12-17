@@ -1571,3 +1571,83 @@ button.danger:active { background-color: #842222; border-color: #842222; }
 .field-error { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; line-height: 18px; color: var(--danger); }
 .field-error > .icon { flex: none; }
 input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--danger); }
+/*
+ * ソースのフォーム（v39 単位12b。Figma「試作-ソースの追加フォーム」ほか）: 幅 620px。題名の帯（高さ 65）の下に線 #EBEBEE。
+ * 見出し 13px Medium #1F2023（補足は Regular #6B7079）→ 6px → 欄。欄は 高さ 38・枠 #E3E3E7・角丸 8・14px、案内文 #757575。
+ * 行き先の右に「GoogleDriveから選ぶ」（雲 16px → 6px → 13px #3A3E45、枠なし）。種類のチップは 高さ 32・角丸 16・アイコン 14 → 5px → 12px。
+ * トピックは 左にテーマ（色の点 8px 角丸 2 → 6px → 12px #4B4F57）・右 180px からチップ。状態は 3つの切り替え
+ */
+.modal.source-form { max-width: 620px; }
+.modal.source-form > .modal-head { margin: 0 -20px 17px; padding: 19px 20px 19px; border-bottom: 1px solid var(--line-3, #ebebee); }
+.modal .field-label { color: var(--heading); line-height: 20px; }
+.field-note { font-weight: 400; color: var(--muted); }
+.modal .field input, .modal .field select, .modal .field textarea { border-color: var(--line-6); font-size: 14px; line-height: 21px; }
+.modal .field input, .modal .field select { height: 38px; }
+.modal .field input::placeholder, .modal .field textarea::placeholder { color: var(--placeholder); }
+.modal .field textarea { min-height: 60px; }
+.destination-row { display: flex; align-items: center; gap: 8px; }
+.destination-row > input { flex: 1; min-width: 0; }
+.drive-pick-button {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; height: 38px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: none; color: var(--fg); font-size: 13px; font-weight: 400;
+}
+.drive-pick-button .icon { color: var(--muted); }
+.drive-pick-button:active:not(:disabled) { background-color: #ebebef; }
+.add-entrance { display: inline-flex; align-items: center; gap: 4px; line-height: 20px; }
+.choice.kind-choice { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 10px; border-radius: 16px; font-size: 12px; line-height: 18px; }
+.choice.kind-choice .kind-icon { margin: 0; color: var(--muted); }
+.choice.kind-choice.selected { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-text); }
+.choice.kind-choice.selected .kind-icon { color: var(--accent-text); }
+.source-form .topic-group { display: grid; grid-template-columns: 160px 1fr; align-items: start; }
+.source-form .topic-group + .topic-group { margin-top: 8px; }
+.source-form .topic-group-name { gap: 6px; margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--fg-mid); }
+.source-form .topic-group-name .mini-bar { display: none; }
+.source-form .group-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.segmented { display: flex; height: 38px; padding: 3px; border-radius: 8px; background: var(--surface-6); }
+.segment { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--fg-mid); font-size: 13px; line-height: 20px; }
+.segment.selected { background: var(--bg); color: var(--heading); font-weight: 500; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08); }
+@media (max-width: 767px) {
+  .modal.source-form.as-sheet > .modal-head { margin: 11px 0 18px; padding: 0; border-bottom: 0; }
+  .modal.as-sheet .field input, .modal.as-sheet .field select { height: 44px; border-radius: 10px; font-size: 16px; }
+  .modal.as-sheet .field textarea { font-size: 16px; border-radius: 10px; }
+  .destination-row { flex-direction: column; align-items: stretch; }
+  .destination-row .drive-pick-button { align-self: flex-start; height: 40px; }
+  .choice.kind-choice { height: 28px; border-radius: 14px; }
+  .source-form .topic-group { grid-template-columns: 1fr; gap: 4px; }
+  .source-form .topic-group-name { margin-top: 0; }
+}
+/* フォームの上の帯（v39 単位12b）: 角丸 8・内側 11px 14px・13px／20px。失敗は赤、注意は黄 */
+.form-banner { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; padding: 11px 14px; border-radius: 8px; font-size: 13px; line-height: 20px; }
+.form-banner > .icon { flex: none; margin-top: 2px; }
+.form-banner p { margin: 0; overflow-wrap: anywhere; }
+.form-banner strong { font-weight: 700; }
+.form-banner.danger { background: #fbeaea; color: var(--danger); }
+.form-banner.warning { background: #fdf3dc; color: #7a5300; }
+.form-banner.warning > .icon { color: #b07a00; }
+/* 共有から開いたとき（Figma「試作-共有から開いたフォーム」）: 地 #EEF0FB・13px #4650B8・角丸 8 */
+.modal .form-notice { margin: 0 0 14px; padding: 7px 12px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; line-height: 20px; color: var(--accent-text); }
+/*
+ * 同じ行き先の知らせ（Figma「試作-共有から開いたフォーム」）: 地 #FFF8E6・枠 #F3DFA2・角丸 8・内側 10px 12px。
+ * 見出し 13px Medium #7A5300、元のソース 12px #4B4F57。ボタンは 地 #EBEBEF・12px（トピック未選択では押せない）
+ */
+.modal .same-destination-item { padding: 10px 12px; border: 1px solid #f3dfa2; border-radius: 8px; background: #fff8e6; }
+.modal .same-destination-title { color: #7a5300; }
+.modal .same-destination-source { color: var(--fg-mid); }
+.modal .same-destination-button { height: 30px; border: 0; background: #ebebef; color: var(--fg); }
+.modal .same-destination-button:disabled { color: var(--placeholder); }
+/* 窓口が2つ以上（Figma「試作-窓口が2つのフォーム」）: 枠の中の「名前」「行き先」の見出しは出さず、名前の欄は Medium */
+.entrance-box .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.entrance-box .entrance-name-row input { font-weight: 500; }
+.entrance-box { padding: 12px; border-color: var(--line-6); border-radius: 10px; }
+/* 保存中（Figma「試作-フォームの保存中」）: 回る印 14px（藍の円弧）→ 6px →「保存中…」13px、ボタンは押せない地 #EBEBEF */
+.saving { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: spin 800ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.modal .modal-actions > button:disabled { background: #ebebef; border-color: #ebebef; color: var(--placeholder); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2400ms; }
+}
+.modal .field input[aria-invalid='true'], .modal .field textarea[aria-invalid='true'], .modal .field select[aria-invalid='true'] { border-color: var(--danger); }
+@media (max-width: 767px) {
+  .destination-row > input { flex: none; width: 100%; }
+}

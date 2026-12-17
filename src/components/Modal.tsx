@@ -230,6 +230,35 @@ export function BottomSheet({ label, onClose, children }: { label: string; onClo
   )
 }
 
+/** 欄の下の誤り（Figma: 警告の印 14px → 6px → 12px #B03030） */
+export function FieldError({ children }: { children: ReactNode }) {
+  return (
+    <span className="form-error field-error">
+      <Icon name="warning" size={14} />
+      {children}
+    </span>
+  )
+}
+
+/**
+ * フォームのいちばん上の帯（Figma「試作-フォームの保存失敗」「試作-選んでいたトピックが消えたフォーム」）。
+ * 失敗は 地 #FBEAEA・文字 #B03030（最初の一文は Bold）、注意は 地 #FDF3DC・文字 #7A5300。警告の印 16px → 10px → 13px
+ */
+export function FormBanner({ tone, children }: { tone: 'danger' | 'warning'; children: string }) {
+  const i = children.indexOf('。')
+  const head = tone === 'danger' && i >= 0 ? children.slice(0, i + 1) : ''
+  const rest = head ? children.slice(i + 1) : children
+  return (
+    <div className={`form-banner ${tone}`} role={tone === 'danger' ? 'alert' : 'status'}>
+      <Icon name="warning" size={16} />
+      <p>
+        {head && <strong>{head}</strong>}
+        {rest}
+      </p>
+    </div>
+  )
+}
+
 /**
  * フォームの下のボタン。保存を押した直後に小さく「保存中…」を出す（仕様書 v8 5.3）。
  * モーダルを閉じるのは保存に成功してから（呼び出し側）
@@ -261,6 +290,7 @@ export function FormActions({
       </button>
       {busy && (
         <span className="saving" role="status">
+          <span className="spinner" aria-hidden="true" />
           保存中…
         </span>
       )}
