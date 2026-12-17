@@ -16,7 +16,7 @@ import { KIND_LABELS, SOURCE_KINDS, STATUS_CHOICES, STATUS_LABELS, type Source, 
 import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
 import { Menu } from './Menu'
-import { FavoriteStar } from './Icons'
+import { PinMark } from './Icons'
 import { FormActions, Modal } from './Modal'
 import { StatusLabel } from './StatusLabel'
 
@@ -28,7 +28,7 @@ function Chip({ selected, favorite = false, onClick, children }: { selected: boo
   return (
     <button type="button" className={`choice${selected ? ' selected' : ''}${favorite ? ' has-star' : ''}`} aria-pressed={selected} onClick={onClick}>
       {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
-      {favorite && <FavoriteStar size={12} />}
+      {favorite && <PinMark size={12} />}
       {children}
     </button>
   )
@@ -344,7 +344,7 @@ export function SourceForm({
                       <span className="mini-bar" style={{ background: theme.color }} aria-hidden="true" />
                       {theme.name}
                       {/* お気に入りのテーマは見出しの名前のすぐ右に★（12px。v34 追補7の直し） */}
-                      {theme.favorite && <FavoriteStar size={12} />}
+                      {theme.favorite && <PinMark size={12} />}
                     </div>
                     <div className="choices">
                       {topics.map((t) => (

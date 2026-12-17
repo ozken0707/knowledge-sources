@@ -3,7 +3,7 @@ import { useData, useLoadedData } from '../data/DataContext'
 import { existingCandidates, hasManyEntrances } from '../lib/sourceViews'
 import { entrancesOfSource, topicsOfTheme } from '../lib/selectors'
 import { errorText } from './errorText'
-import { FavoriteStar, SearchIcon } from './Icons'
+import { Icon, PinMark } from './Icons'
 import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { Modal } from './Modal'
 import { StatusLabel } from './StatusLabel'
@@ -73,7 +73,7 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
               disabled={busy}
             >
               {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
-              {t.favorite && <FavoriteStar size={12} />}
+              {t.favorite && <PinMark size={12} />}
               {t.name}
             </button>
           ))}
@@ -81,7 +81,7 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
         {liveTarget && anyCandidate && (
           <label className="search-box picker-filter">
             <span className="search-box-icon">
-              <SearchIcon size={14} />
+              <Icon name="search" size={16} />
             </span>
             <input
               type="search"
@@ -108,7 +108,7 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
               <h3 className="picker-group-title">
                 {g.label}
                 {/* お気に入りのテーマはグループ名のすぐ右に★（12px。v34 追補7の直し）。未所属のグループには付けない */}
-                {g.themeId !== null && data.themes.find((t) => t.id === g.themeId)?.favorite && <FavoriteStar size={12} />}
+                {g.themeId !== null && data.themes.find((t) => t.id === g.themeId)?.favorite && <PinMark size={12} />}
               </h3>
               <ul className="picker-list">
                 {g.rows.map(({ source, topicNames }) => {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FilterField } from '../components/FilterField'
-import { FavoriteStar } from '../components/Icons'
+import { PinMark } from '../components/Icons'
 import { MoreMenu, PlusIcon } from '../components/Menu'
 import { ConfirmDialog } from '../components/Modal'
 import { ThemeForm } from '../components/ThemeForm'
@@ -36,7 +36,7 @@ export function TopPage() {
 
   return (
     <main className="top-page">
-      {allThemes.length > 0 && <FilterField value={filter} onChange={setFilter} label="この画面を絞り込む（テーマ名）" />}
+      {allThemes.length > 0 && <FilterField value={filter} onChange={setFilter} label="テーマ名で絞り込む" />}
       {/* 絞り込み欄のすぐ下に1行のリンクだけ。0件なら出さない（v30。Muse の仕様書 v9 16.2。Figma「全体2-In Progressへのリンク-トップ」） */}
       {inProgress > 0 && (
         <a className="progress-link" href={paths.inProgress}>
@@ -70,7 +70,7 @@ export function TopPage() {
                   {/* お気に入りは名前のすぐ右に★（16px。v33 追補7） */}
                   <span className="theme-name">
                     {theme.name}
-                    {theme.favorite && <FavoriteStar size={16} />}
+                    {theme.favorite && <PinMark size={16} />}
                   </span>
                   {/* PC は1行、スマホは2行（区切りの「・」はスマホでは出さない。v21） */}
                   <span className="counts">

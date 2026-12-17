@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FavoriteStar } from '../components/Icons'
+import { PinMark } from '../components/Icons'
 import { SourceRow } from '../components/SourceRow'
 import { useLoadedData } from '../data/DataContext'
 import { inProgressGroups } from '../lib/sourceViews'
@@ -43,7 +43,7 @@ export function InProgressPage() {
           >
             <h2 className="progress-group-title">
               <span className="progress-group-name">{theme ? theme.name : '未所属'}</span>
-              {theme?.favorite && <FavoriteStar size={14} />}
+              {theme?.favorite && <PinMark size={14} />}
               <span className="count">{rows.length}件</span>
             </h2>
             <ul className="source-list">

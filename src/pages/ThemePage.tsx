@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AddExistingModal } from '../components/AddExistingModal'
 import { Menu, MoreMenu, PlusIcon } from '../components/Menu'
 import { FilterField } from '../components/FilterField'
-import { FavoriteStar } from '../components/Icons'
+import { PinMark } from '../components/Icons'
 import { ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
@@ -55,7 +55,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
         <FilterField
           value={filterText}
           onChange={(text) => setFilter({ themeId, text })}
-          label="この画面を絞り込む（トピック・ソース名）"
+          label="トピック・ソース名で絞り込む"
         />
       )}
       <div className="theme-head">
@@ -90,24 +90,26 @@ export function ThemePage({ themeId }: { themeId: string }) {
                 {/* お気に入りは名前のすぐ右に★（14px。v33 追補7） */}
                 <h2 className="topic-title">
                   {topic.name}
-                  {topic.favorite && <FavoriteStar size={14} />}
+                  {topic.favorite && <PinMark size={14} />}
                 </h2>
                 <span className="count">{total}件</span>
                 {/* 追加の2つを上、削除を一番下。削除には目的語を付ける（v30 15.1・15.2） */}
-                <MoreMenu
-                  label={`「${topic.name}」のメニュー`}
-                  items={[
-                    { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
-                    { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
-                    { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
-                    // お気に入りは「名前変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7）
-                    {
-                      label: topic.favorite ? 'お気に入りから外す' : 'お気に入りに入れる',
-                      onSelect: () => void saveListChange(topic.id, (repo) => repo.setFavorite('topic', topic.id, !topic.favorite)),
-                    },
-                    { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
-                  ]}
-                />
+                <div className="topic-head-actions">
+                  <MoreMenu
+                    label={`「${topic.name}」のメニュー`}
+                    items={[
+                      { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
+                      { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
+                      { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
+                      // お気に入りは「名前変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7）
+                      {
+                        label: topic.favorite ? 'お気に入りから外す' : 'お気に入りに入れる',
+                        onSelect: () => void saveListChange(topic.id, (repo) => repo.setFavorite('topic', topic.id, !topic.favorite)),
+                      },
+                      { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
+                    ]}
+                  />
+                </div>
               </div>
               {sources.length > 0 ? (
                 <ul className="source-list">

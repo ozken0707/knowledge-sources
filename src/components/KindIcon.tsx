@@ -8,11 +8,11 @@ import { KIND_LABELS, type SourceKind } from '../lib/types'
  * - その他: 点線の枠 18px（角丸 4px・線 1.5px）。Figma「D-種類アイコン-公式マーク版」（node 2163:2）
  * 色は文字色（.kind-icon で #787774）。種類名はツールチップ（title）と読み上げ用の名前（aria-label）で出す
  */
-export function KindIcon({ kind, size = 24, decorative = false }: { kind: SourceKind; size?: number; decorative?: boolean }) {
+export function KindIcon({ kind, size = 16, decorative = false }: { kind: SourceKind; size?: number; decorative?: boolean }) {
   const label = KIND_LABELS[kind]
   const a11y = decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label, title: label }
   return (
-    <span className="kind-icon" style={size === 24 ? undefined : { width: size, height: size, flexBasis: size }} {...a11y}>
+    <span className="kind-icon" style={{ width: size, height: size, flexBasis: size }} {...a11y}>
       <IconSize.Provider value={size}>{ICONS[kind]}</IconSize.Provider>
     </span>
   )
@@ -22,11 +22,11 @@ export function KindIcon({ kind, size = 24, decorative = false }: { kind: Source
  * 窓口が2つ以上のソースの頭に置く複数窓口アイコン（v25 13.3。同梱の icon-multi-entrance.svg＝案D1 のまま。v28 で 2026-12-07 23:38 版に更新＝台の線を 4〜20 に短くし、全体を 0.5px 右へ。Figma node 2229:2 と同じ）。
  * 色は currentColor で、種類アイコンと同じく #787774（.kind-icon）
  */
-export function MultiEntranceIcon() {
+export function MultiEntranceIcon({ size = 16 }: { size?: number }) {
   return (
-    <span className="kind-icon" role="img" aria-label="窓口が複数" title="窓口が複数">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-        <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <span className="kind-icon" role="img" aria-label="窓口が複数" title="窓口が複数" style={{ width: size, height: size, flexBasis: size }}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <g stroke="currentColor" strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 20.5V8A5 5 0 0 0 11.35 4.59" />
           <path d="M4 20.5V11.5a5 5 0 0 1 10 0V20.5" />
           <path d="M4 20.5h16" />
@@ -37,8 +37,14 @@ export function MultiEntranceIcon() {
   )
 }
 
+/**
+ * 線の太さ（v39）。画面案 E の線アイコンは表示の大きさによらず線 1.33px（16px の枠で 1.333）。
+ * 24 の座標系で描いているので、表示の大きさに合わせて座標系での太さを変える
+ */
+const strokeFor = (size: number) => (1.333 * 24) / size
+
 /** 表示する大きさ（一覧は 24px、窓口のポップアップは PC 18px／スマホ 20px。v25）。線の図形は枠ごと、公式マークは 20/24 の比で縮める */
-const IconSize = createContext(24)
+const IconSize = createContext(16)
 
 // Figma の各グループ（24px の枠の中の位置）をそのまま translate で置いた。座標は Figma の書き出しのまま
 const line = {
@@ -53,7 +59,7 @@ function Line({ x, y, children }: { x: number; y: number; children: ReactNode })
   const size = useContext(IconSize)
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <g transform={`translate(${x} ${y})`} {...line}>
+      <g transform={`translate(${x} ${y})`} {...line} strokeWidth={strokeFor(size)}>
         {children}
       </g>
     </svg>
@@ -121,7 +127,7 @@ function OtherIcon() {
   const size = useContext(IconSize)
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="3.25" {...line} strokeLinecap="butt" strokeDasharray="2.5 2.5" />
+      <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="3.25" {...line} strokeWidth={strokeFor(size)} strokeLinecap="butt" strokeDasharray="2.5 2.5" />
     </svg>
   )
 }

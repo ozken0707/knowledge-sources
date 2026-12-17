@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { useData } from '../data/DataContext'
-import { APP_ICON } from '../lib/appIcon'
 import { paths, type Route } from '../lib/router'
-import { sortedThemes } from '../lib/selectors'
-import { FavoriteStar } from './Icons'
+import { orphanSources, sortedThemes, themeCounts } from '../lib/selectors'
+import { Icon, PinMark } from './Icons'
 import { ThemeForm } from './ThemeForm'
 
 /**
- * 左のサイドバー（仕様書 v11 5.5。画面案 D-サイドバー）。
- * - variant 'sidebar': PC 幅（768px 以上）。右上の「«」で閉じる
- * - variant 'drawer': スマホ幅（768px 未満）。☰ から開くドロワー。行を押したら閉じる。
- *   「トップ」の行は置かない（ヘッダーのアイコンとアプリ名でトップへ戻れるため。v18 で削除）
- * 左上にアプリのアイコンだけを出す（名前は出さない。v16 5.5）。データを読み込めていない間は、一覧と追加ボタンを出さない
+ * 左のテーマ一覧（Figma 画面案 E「試作-テーマ画面」の左、「試作-スマホのドロワー」。v39）。
+ * - variant 'sidebar': PC 幅（768px 以上）。上部バーの下に置く。右上の「«」で閉じる（上部バーの ☰ で開く）
+ * - variant 'drawer': スマホ幅（768px 未満）。☰ から開くドロワー。行を押したら閉じる。右上の「×」で閉じる
+ * 見出し「テーマ」→ テーマ（色の四角・名前・ピン・ソース数）→ 未所属（ある場合）→「＋ テーマを追加」。
+ * 「トップ」の行とアプリのアイコンは置かない（Muse の仕様書 v16 v10 の変更点）。データを読み込めていない間は、一覧と追加ボタンを出さない
  */
 export function Sidebar({
   variant,
@@ -29,11 +28,12 @@ export function Sidebar({
   const drawer = variant === 'drawer'
   // ドロワーは移動したら閉じる（同じ画面の行を押したときも閉じる）
   const onNavigate = drawer ? onClose : undefined
+  const orphans = ready ? orphanSources(data).length : 0
 
   return (
     <aside className={drawer ? 'sidebar drawer' : 'sidebar'} id={drawer ? 'drawer' : undefined} aria-label={drawer ? 'メニュー' : 'サイドバー'}>
       <div className="sidebar-head">
-        <img className="sidebar-icon" src={APP_ICON} width={26} height={26} alt="" />
+        <span className="sidebar-heading">テーマ</span>
         <button
           type="button"
           className="sidebar-toggle"
@@ -41,13 +41,13 @@ export function Sidebar({
           title={drawer ? 'メニューを閉じる' : 'サイドバーを閉じる'}
           onClick={onClose}
         >
-          «
+          {drawer ? <Icon name="close20" size={20} /> : <Icon name="collapse" size={16} />}
         </button>
       </div>
-      <nav aria-label="テーマ">
-        <ul className="sidebar-themes">
-          {ready &&
-            sortedThemes(data).map((theme) => {
+      {ready && (
+        <nav aria-label="テーマ">
+          <ul className="sidebar-themes">
+            {sortedThemes(data).map((theme) => {
               const current = theme.id === currentThemeId
               return (
                 <li key={theme.id}>
@@ -57,21 +57,37 @@ export function Sidebar({
                     aria-current={current ? 'page' : undefined}
                     onClick={onNavigate}
                   >
-                    <span className="sidebar-bar" style={{ background: theme.color }} aria-hidden="true" />
+                    <span className="sidebar-dot" style={{ background: theme.color }} aria-hidden="true" />
                     <span className="sidebar-theme-name">
                       {theme.name}
-                      {theme.favorite && <FavoriteStar size={12} />}
+                      {/* ピンは名前のすぐ右（12px・間 6px。17章） */}
+                      {theme.favorite && <PinMark size={12} />}
                     </span>
+                    <span className="sidebar-count">{themeCounts(data, theme.id).sources}</span>
                   </a>
                 </li>
               )
             })}
-        </ul>
-      </nav>
+          </ul>
+          {orphans > 0 && (
+            <a
+              className={`sidebar-theme sidebar-orphans${route.name === 'orphans' ? ' current' : ''}`}
+              href={paths.orphans}
+              aria-current={route.name === 'orphans' ? 'page' : undefined}
+              onClick={onNavigate}
+            >
+              <Icon name={drawer ? 'inbox15' : 'inbox'} size={drawer ? 15 : 14} className="sidebar-inbox" />
+              <span className="sidebar-theme-name">未所属</span>
+              <span className="sidebar-count">{orphans}</span>
+            </a>
+          )}
+        </nav>
+      )}
       {ready && (
         <>
           <button type="button" className="sidebar-add" onClick={() => setAdding(true)}>
-            ＋ テーマを追加
+            <Icon name="plusAccent" size={16} />
+            テーマを追加
           </button>
           {adding && <ThemeForm mode="add" onClose={() => setAdding(false)} />}
         </>

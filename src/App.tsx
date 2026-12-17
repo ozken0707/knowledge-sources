@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { SearchIcon } from './components/Icons'
+import { Icon } from './components/Icons'
 import { ImportData, type ImportDataHandle } from './components/ImportData'
 import { Menu } from './components/Menu'
 import { Modal } from './components/Modal'
@@ -136,78 +136,104 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [drawerOpen])
+  // 「/」で検索画面へ（上部バーの「ソースを検索」欄の「/」の印。Muse の仕様書 v16 12.1）。入力中・モーダルの中では効かせない
+  useEffect(() => {
+    if (!sidebar) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (document.querySelector('.modal-backdrop')) return
+      e.preventDefault()
+      location.hash = paths.search
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sidebar])
   const showSidebar = sidebar && sidebarOpen
+  const onSearch = route.name === 'search'
   return (
     <div className={`app page-${route.name}${showSidebar ? ' with-sidebar' : ''}`}>
-      {showSidebar && <Sidebar variant="sidebar" route={route} onClose={() => toggleSidebar(false)} />}
-      {sidebar && drawerOpen && (
-        <>
-          <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-          <Sidebar variant="drawer" route={route} onClose={() => setDrawerOpen(false)} />
-        </>
-      )}
-      <div className="app-main">
-        <div className="app-column">
-          {updated && (
-            <div className="update-banner" role="status">
-              新しい版に更新しました
-              <button type="button" className="small" onClick={() => setUpdated(false)}>
-                閉じる
-              </button>
-            </div>
+      {/* 上部バー（Figma の部品「上部バー」。高さ 53px・下に線）。全画面・全幅で共通（アプリ名 18px Bold） */}
+      <header className="app-header">
+        <div className="app-header-start">
+          {sidebar && (
+            <button
+              type="button"
+              className="header-icon-button drawer-open"
+              aria-label="メニューを開く"
+              aria-expanded={drawerOpen}
+              aria-controls="drawer"
+              onClick={() => setDrawerOpen(true)}
+            >
+              <Icon name="menu22" size={22} />
+            </button>
           )}
-          {/* ヘッダーは全画面・全幅で共通（アプリ名 18px・太さ 700。仕様書 v11 5.4） */}
-          <header className="app-header">
-            <div className="app-header-start">
-              {sidebar && (
-                <button
-                  type="button"
-                  className="header-icon-button drawer-open"
-                  aria-label="メニューを開く"
-                  aria-expanded={drawerOpen}
-                  aria-controls="drawer"
-                  onClick={() => setDrawerOpen(true)}
-                >
-                  ☰
-                </button>
-              )}
-              {/* PC 幅のサイドバーの開閉（v18）。スマホの ☰ と同じ見た目で、開いているときも閉じているときも出す */}
-              {sidebar && (
-                <button
-                  type="button"
-                  className="header-icon-button sidebar-open"
-                  aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-                  title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-                  aria-expanded={sidebarOpen}
-                  onClick={() => toggleSidebar(!sidebarOpen)}
-                >
-                  ☰
-                </button>
-              )}
-              {/* アプリ名の左に扉のアイコン（26px）。アイコンとアプリ名を押すとトップへ戻る（押せる範囲は 44px 四方以上。v16 5.5） */}
-              <a href={paths.top} className="app-title" title="トップへ">
-                <img className="app-icon" src={APP_ICON} width={26} height={26} alt="" />
-                {APP_NAME}
-              </a>
-            </div>
-            <div className="app-header-end">
-              {/* 検索画面への入口。PC・スマホとも同じ位置（アカウントの左。仕様書 v13 11.1） */}
-              {sidebar && (
-                <a
-                  href={paths.search}
-                  className={`header-icon-button header-search${route.name === 'search' ? ' current' : ''}`}
-                  aria-label="検索"
-                  title="検索"
-                  aria-current={route.name === 'search' ? 'page' : undefined}
-                >
-                  <SearchIcon />
-                </a>
-              )}
-              {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
-              <div className="account">{account}</div>
-            </div>
-          </header>
-          {children}
+          {/* PC 幅のサイドバーの開閉。開いているときも閉じているときも出す */}
+          {sidebar && (
+            <button
+              type="button"
+              className="header-icon-button sidebar-open"
+              aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+              title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+              aria-expanded={sidebarOpen}
+              onClick={() => toggleSidebar(!sidebarOpen)}
+            >
+              <Icon name="menu" size={20} />
+            </button>
+          )}
+          {/* アプリ名の左に扉のアイコン（26px）。アイコンとアプリ名を押すとトップへ戻る（押せる範囲は 44px 四方以上。v16 5.5） */}
+          <a href={paths.top} className="app-title" title="トップへ">
+            <img className="app-icon" src={APP_ICON} width={26} height={26} alt="" />
+            {APP_NAME}
+          </a>
+        </div>
+        {/* 全体の検索の入口: PC は「ソースを検索」欄と「/」の印、スマホは虫眼鏡のアイコン（Muse の仕様書 v16 12.1。Figma 画面案 E） */}
+        {sidebar && (
+          <a
+            href={paths.search}
+            className={`header-search-field${onSearch ? ' current' : ''}`}
+            aria-current={onSearch ? 'page' : undefined}
+          >
+            <Icon name="search" size={16} />
+            <span className="header-search-text">ソースを検索</span>
+            <kbd className="header-search-key">/</kbd>
+          </a>
+        )}
+        <div className="app-header-end">
+          {sidebar && (
+            <a
+              href={paths.search}
+              className={`header-icon-button header-search${onSearch ? ' current' : ''}`}
+              aria-label="検索"
+              title="検索"
+              aria-current={onSearch ? 'page' : undefined}
+            >
+              <Icon name="search22" size={22} />
+            </a>
+          )}
+          {/* ログイン中のアカウントを常に表示する（仕様書 4.5） */}
+          <div className="account">{account}</div>
+        </div>
+      </header>
+      {updated && (
+        <div className="update-banner" role="status">
+          新しい版に更新しました
+          <button type="button" className="small" onClick={() => setUpdated(false)}>
+            閉じる
+          </button>
+        </div>
+      )}
+      <div className="app-body">
+        {showSidebar && <Sidebar variant="sidebar" route={route} onClose={() => toggleSidebar(false)} />}
+        {sidebar && drawerOpen && (
+          <>
+            <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+            <Sidebar variant="drawer" route={route} onClose={() => setDrawerOpen(false)} />
+          </>
+        )}
+        <div className="app-main">
+          <div className="app-column">{children}</div>
         </div>
       </div>
     </div>
@@ -239,9 +265,7 @@ function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void 
         trigger={
           <>
             {exporting ? <span className="account-email">書き出し中…</span> : <EmailText email={email} />}
-            <span className="caret" aria-hidden="true">
-              ▾
-            </span>
+            <Icon name="chevronDown" size={14} className="caret" />
           </>
         }
         triggerLabel={`アカウント（${email}）のメニュー`}

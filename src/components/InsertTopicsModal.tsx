@@ -5,7 +5,7 @@ import { initialThemeForNewTopic } from '../lib/sourceViews'
 import type { Source } from '../lib/types'
 import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
-import { FavoriteStar } from './Icons'
+import { PinMark } from './Icons'
 import { FormActions, Modal } from './Modal'
 
 /**
@@ -53,7 +53,7 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
                     <span className="mini-bar" style={{ background: theme.color }} aria-hidden="true" />
                     {theme.name}
                     {/* お気に入りのテーマは見出しの名前のすぐ右に★（12px。v34 追補7の直し） */}
-                    {theme.favorite && <FavoriteStar size={12} />}
+                    {theme.favorite && <PinMark size={12} />}
                   </div>
                   <div className="choices">
                     {topics.map((t) => {
@@ -67,7 +67,7 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
                           onClick={() => toggle(t.id)}
                         >
                           {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
-                          {t.favorite && <FavoriteStar size={12} />}
+                          {t.favorite && <PinMark size={12} />}
                           {t.name}
                         </button>
                       )

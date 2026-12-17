@@ -1,12 +1,64 @@
-// 小さな線のアイコン（色は文字色を使う）
+// 線のアイコン（Figma 画面案 E「試作の線アイコン（部品）」。v39）。
+// SVG は Figma から書き出したまま src/assets/icons/ に置き、形だけを CSS の mask で使う（色は文字色。.icon）。
+// 押している間・選択中のチップなどで色を変えられるようにするため（Figma の書き出しは色が固定）
+import chevronDown from '../assets/icons/chevron-down.svg'
+import chevronDownWhite from '../assets/icons/chevron-down-white.svg'
+import close20 from '../assets/icons/close-20.svg'
+import collapse from '../assets/icons/collapse.svg'
+import filter from '../assets/icons/filter.svg'
+import inbox from '../assets/icons/inbox.svg'
+import inbox15 from '../assets/icons/inbox-15.svg'
+import menu from '../assets/icons/menu.svg'
+import menu22 from '../assets/icons/menu-22.svg'
+import more from '../assets/icons/more.svg'
+import more18 from '../assets/icons/more-18.svg'
+import pin from '../assets/icons/pin.svg'
+import plus from '../assets/icons/plus.svg'
+import plusAccent from '../assets/icons/plus-accent.svg'
+import plusFab from '../assets/icons/plus-fab.svg'
+import plusWhite from '../assets/icons/plus-white.svg'
+import search from '../assets/icons/search.svg'
+import search22 from '../assets/icons/search-22.svg'
+import statusDone from '../assets/icons/status-done.svg'
+import statusProgress from '../assets/icons/status-progress.svg'
 
-/** 検索（虫めがね）。ヘッダーの検索アイコンと検索欄の頭に使う */
-export function SearchIcon({ size = 16 }: { size?: number }) {
+/**
+ * アイコンの名前と Figma の部品の対応:
+ * menu=icon/01（20）、menu22=icon/79（スマホ 22）、search=icon/03（16）、search22=icon/80（スマホ 22）、chevronDown=icon/04（14）、
+ * collapse=icon/05（16）、close20=icon/85（ドロワー 20）、inbox=icon/06（14）、inbox15=icon/17（ドロワー 15）、plusAccent=icon/07（16）、plusWhite=icon/12（16）、more=icon/20（16）、more18=icon/83（スマホ 18）、
+ * filter=icon/88（15）、statusProgress=icon/26（12）、statusDone=icon/23（12）、pin=icon/28（15）、plus=icon/51（15）、plusFab=icon/81（24）
+ */
+const SRC = {
+  chevronDown,
+  chevronDownWhite,
+  close20,
+  collapse,
+  filter,
+  inbox,
+  inbox15,
+  menu,
+  menu22,
+  more,
+  more18,
+  pin,
+  plus,
+  plusAccent,
+  plusFab,
+  plusWhite,
+  search,
+  search22,
+  statusDone,
+  statusProgress,
+} as const
+export type IconName = keyof typeof SRC
+
+export function Icon({ name, size, className }: { name: IconName; size: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none">
-      <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
+    <span
+      className={className ? `icon ${className}` : 'icon'}
+      aria-hidden="true"
+      style={{ width: size, height: size, ['--icon' as string]: `url("${SRC[name]}")` }}
+    />
   )
 }
 
@@ -22,21 +74,18 @@ export function MemoIcon() {
 }
 
 /**
- * お気に入りの★（v33。Muse の仕様書 v9 17章 追補7。Figma「追補7 お気に入りの★」の「決定-A 丸 金」）。
- * 形は同梱の SVG（追補7/icon-favorite-star.svg。角を丸めた星、currentColor）。色は CSS の .fav-star（金 #C9A227、選択中のチップでは白）。
- * 大きさ: トップのテーマ名 16px、トピック見出し 14px、サイドバー・チップ 12px（検索結果のグループ名はトピック見出しと同じ 14px）。
- * 読み上げでは「お気に入り」と読む
+ * ピン留めの印（Muse の仕様書 v16 17章、2026-12-17 本人決定で★から変更。Figma の部品 icon/28＝Lucide の pin の塗り）。
+ * 色は墨 #3A3E45（.pin-mark。選択中の藍のチップでは白）。金色は使わない。
+ * 大きさ: トップのテーマ名 16px、トピック見出し 14px、サイドバー・チップ・テーマの見出し 12px。アイコンの箱は正方形のまま置く。
+ * 読み上げでは「ピン留め」と読む
  */
-export function FavoriteStar({ size }: { size: 12 | 14 | 16 }) {
+export function PinMark({ size }: { size: 12 | 14 | 16 }) {
   return (
-    <svg className={`fav-star fav-star-${size}`} width={size} height={size} viewBox="0 0 24 24" fill="none" role="img" aria-label="お気に入り">
-      <path
-        d="M12 4.2l2.35 4.75 5.25.77-3.8 3.7.9 5.22L12 16.17l-4.7 2.47.9-5.22-3.8-3.7 5.25-.77z"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="3.2"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span
+      className={`icon pin-mark pin-mark-${size}`}
+      role="img"
+      aria-label="ピン留め"
+      style={{ width: size, height: size, ['--icon' as string]: `url("${SRC.pin}")` }}
+    />
   )
 }

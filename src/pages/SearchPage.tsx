@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { FavoriteStar, SearchIcon } from '../components/Icons'
+import { Icon, PinMark } from '../components/Icons'
 import { RecentSources } from '../components/RecentSources'
 import { SourceRow } from '../components/SourceRow'
 import { useLoadedData } from '../data/DataContext'
@@ -57,7 +57,7 @@ export function SearchPage() {
     <main className="search-page">
       <label className="search-box">
         <span className="search-box-icon">
-          <SearchIcon size={14} />
+          <Icon name="search" size={16} />
         </span>
         <input
           type="search"
@@ -101,7 +101,7 @@ export function SearchPage() {
                   onClick={() => toggleTheme(t.id)}
                 >
                   {/* チップでは★を文字の前に（12px。v33 追補7） */}
-                  {t.favorite && <FavoriteStar size={12} />}
+                  {t.favorite && <PinMark size={12} />}
                   {t.name}
                 </button>
               )
@@ -125,7 +125,7 @@ export function SearchPage() {
                     title={`${theme.name} ＞ ${topic.name}`}
                     onClick={() => toggleTopic(topic.id)}
                   >
-                    {topic.favorite && <FavoriteStar size={12} />}
+                    {topic.favorite && <PinMark size={12} />}
                     {topic.name}
                   </button>
                 )
@@ -155,7 +155,7 @@ export function SearchPage() {
                   {/* お気に入りのテーマはグループ名のすぐ右に★（v33 追補7） */}
                   <h2 className="search-group-title">
                     {theme.name}
-                    {theme.favorite && <FavoriteStar size={14} />}
+                    {theme.favorite && <PinMark size={14} />}
                   </h2>
                   <ul className="source-list">
                     {hits.map(({ source, topics }) => (

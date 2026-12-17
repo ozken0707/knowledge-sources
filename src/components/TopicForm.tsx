@@ -5,7 +5,7 @@ import { sortedThemes } from '../lib/selectors'
 import { addedId } from '../lib/sourceViews'
 import type { Topic } from '../lib/types'
 import { errorText } from './errorText'
-import { FavoriteStar } from './Icons'
+import { PinMark } from './Icons'
 import { FormActions, Modal } from './Modal'
 
 /**
@@ -129,7 +129,7 @@ export function TopicForm({
                   }}
                 >
                   {/* お気に入りのテーマは文字の前に★（12px。追補7のチップと同じ） */}
-                  {t.favorite && <FavoriteStar size={12} />}
+                  {t.favorite && <PinMark size={12} />}
                   {t.name}
                 </button>
               )

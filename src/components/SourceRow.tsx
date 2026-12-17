@@ -5,7 +5,7 @@ import { destinationAction, isMacDevice } from '../lib/destination'
 import { recordOpened } from '../lib/recent'
 import { entrancesOfSource, isUrl, sortEntrancesByName } from '../lib/selectors'
 import { sortTopicsByName } from '../lib/sourceViews'
-import { STATUS_CHOICES, STATUS_COLORS, STATUS_LABELS, type Source, type SourceEntrance, type SourceStatus, type Topic } from '../lib/types'
+import { STATUS_CHOICES, STATUS_LABELS, type Source, type SourceEntrance, type SourceStatus, type Topic } from '../lib/types'
 import { InsertTopicsModal } from './InsertTopicsModal'
 import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { MemoButton } from './MemoButton'
@@ -112,7 +112,7 @@ export function SourceRow({
   let destinationLine: ReactNode = null
   if (single) {
     const action = destinationAction(single.destination, ON_MAC)
-    icon = <KindIcon kind={single.kind} />
+    icon = <KindIcon kind={single.kind} size={16} />
     titleLine = (
       <>
         {action.kind === 'url' ? (
@@ -158,9 +158,9 @@ export function SourceRow({
     )
     if (!isUrl(single.destination)) {
       destinationLine = (
-        <div className="source-destination" title={single.destination}>
+        <span className="source-destination" title={single.destination}>
           {single.destination}
-        </div>
+        </span>
       )
     }
   } else {
@@ -237,22 +237,16 @@ export function SourceRow({
       {icon}
       <div className="source-body">
         <div className="source-title-line">{titleLine}</div>
-        {destinationLine}
         {error && <p className="form-error">{error}</p>}
       </div>
+      {/* 行き先が URL でないときは、タイトルの右に 12px で（スマホは状態バッジの右。Figma の部品「ソース行」） */}
+      {destinationLine}
       <div className="source-side">
         {/* 「保存中…」は 300ms たっても終わらないときだけフェードで出る（CSS の .wait） */}
         {pending && <span className="saving wait">保存中…</span>}
         <Menu
-          trigger={
-            <>
-              <StatusLabel status={source.status} />
-              {/* ▾ も状態色（v17。画面案 D-状態プルダウン） */}
-              <span className="caret" aria-hidden="true" style={{ color: STATUS_COLORS[source.status] }}>
-                ▾
-              </span>
-            </>
-          }
+          // 状態バッジそのものがプルダウンのボタン（▾ は付けない。Figma の部品「ソース行」）
+          trigger={<StatusLabel status={source.status} />}
           triggerLabel={`「${source.title}」の状態: ${STATUS_LABELS[source.status]}`}
           triggerClassName="status-button"
           disabled={pending}

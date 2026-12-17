@@ -1,20 +1,35 @@
 /* デザインは D 案（仕様書 v17 5.4・5.5。v17 で Figma の数値に合わせた〔再現合わせ〕。数値は Muse の数値表 2026-12-05 確定版。画面案は docs/design/）。フォントは端末に入っているものだけを使う（外部フォントは読み込まない） */
 :root {
-  --bg: #ffffff;
-  --bg-soft: #f7f7f5; /* 行の地（チップ・帯） */
-  --line: #e9e9e7; /* 区切り線 */
-  --heading: #111111; /* 見出しの文字 */
-  --fg: #37352f; /* 本文の文字 */
-  --muted: #787774; /* 補足の文字 */
-  --accent: #5e6ad2; /* アクセント（リンクなど） */
+  /* 色は Figma 画面案 E の変数コレクション「KS 色」（v39 単位2）。名前の右は KS 色での名前 */
+  --bg: #ffffff; /* グレー/白 */
+  --bg-soft: #f4f4f6; /* グレー/面-4（タグ・行の地） */
+  --surface-1: #fafafb; /* グレー/面-1（上部バーの検索欄） */
+  --surface-3: #f6f6f8; /* グレー/面-3（左のテーマ一覧） */
+  --surface-6: #f2f2f4; /* グレー/面-6（Finished のバッジ） */
+  --line: #ebebee; /* グレー/線-3（上部バーの下の線） */
+  --line-1: #f0f0f3; /* グレー/線-1（ソース行の区切り） */
+  --line-4: #e8e8ec; /* グレー/線-4（左のテーマ一覧の右の線） */
+  --line-5: #e6e6ea; /* グレー/線-5（トピックの追加ボタンの枠） */
+  --line-6: #e3e3e7; /* グレー/線-6（入力欄・Not Started のバッジの枠） */
+  --heading: #1f2023; /* グレー/文字-強 */
+  --fg: #3a3e45; /* グレー/文字-本文 */
+  --fg-mid: #4b4f57; /* グレー/文字-中（見出し帯の数字） */
+  --fg-weak: #5b6068; /* グレー/文字-弱（Finished の文字） */
+  --fg-strong-button: #2a2d33; /* グレー/濃い文字（二番手のボタンの文字） */
+  --muted: #6b7079; /* グレー/補足・アイコン */
+  --placeholder: #757575; /* グレー/入力の例 */
+  --accent: #5e6ad2; /* アクセント/主 */
+  --accent-text: #4650b8; /* アクセント/文字（In Progress のバッジ） */
+  --accent-soft: #eef0fb; /* アクセント/薄い面 */
+  --pin: #3a3e45; /* ピン留め/印（17章） */
   --danger: #b03030;
-  --pad-x: 40px; /* 画面の左右余白（PC 40px／スマホ 24px） */
-  --content-max: 880px; /* メイン領域のコンテンツ幅の上限（v9） */
+  --pad-x: 40px; /* 画面の左右余白（PC 40px／スマホ 16px。画面案 E） */
+  --content-max: 800px; /* メイン領域のコンテンツ幅の上限（画面案 E: 880px の領域の左右 40px の内側。v39） */
   --sidebar-w: 240px;
   /* 再現合わせ（v17）: Figma「画面案 D（決定）」の余白・寸法。画面ごとに数値を直接書かず、ここでまとめる */
   --header-top: 24px; /* 画面の上端からヘッダーの行まで（PC 24px／スマホ 16px） */
   --header-pad-y: 12px; /* ヘッダーの行の上下の内側（アイコン 26px ＋上下 12px で行の高さ 50px） */
-  --header-gap: 10px; /* ヘッダーの部品同士（☰／アイコン／アプリ名、検索アイコン／メールアドレス） */
+  --header-gap: 8px; /* ヘッダーの部品同士（☰／アイコン／アプリ名、検索アイコン／メールアドレス） */
   /* ヘッダー → 最初の枠（絞り込み欄・検索窓）は全画面で PC 14px／スマホ 12px（v21。それまではトップ 7／10px、検索 16px） */
   --after-header-top: 14px; /* トップ: ヘッダー → 絞り込み欄 */
   --after-header-theme: 14px; /* テーマ: ヘッダー → 絞り込み欄 */
@@ -601,7 +616,7 @@ a.source-title.as-text { cursor: pointer; }
 /* スマホ幅（390px 基準。5.4 の文字の大きさ） */
 @media (max-width: 600px) {
   :root {
-    --pad-x: 24px;
+    --pad-x: 16px;
     --header-top: 16px;
     --after-header-top: 12px;
     --after-header-theme: 12px;
@@ -872,3 +887,227 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
   .progress-group-title { font-size: 16px; } /* v36 で PC 17 → 18px、スマホ 15 → 16px（v36 文字の大きさの統一。Muse の仕様書 v9 19章） */
   .progress-group-title > .fav-star { width: 12px; height: 12px; }
 }
+
+/* =====================================================================
+ * 画面案 E の共通部品（v39 単位2。Figma ページ「画面案 E（試作の全画面・2026-12-17）」の
+ * セクション「試作の部品（コンポーネント）」と「試作の線アイコン（部品）」）。上の古い指定より後に置いて上書きする
+ * ===================================================================== */
+
+/* 線のアイコン: Figma の SVG の形だけを mask で使い、色は文字色（Icons.tsx） */
+.icon {
+  display: inline-block; flex: none; vertical-align: middle; background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
+/* ピン留めの印: 墨 #3A3E45、名前との間 8px（左の一覧は 6px）。選択中の藍のチップでは白（17章） */
+.pin-mark { color: var(--pin); position: relative; top: -0.08em; }
+.theme-name > .pin-mark, .topic-title > .pin-mark, .search-group-title > .pin-mark, .progress-group-title > .pin-mark { margin-left: 8px; }
+.sidebar-theme-name > .pin-mark { margin-left: 6px; top: -1px; }
+.chip > .pin-mark, .choice > .pin-mark { margin-right: 4px; top: 0; }
+.chip.selected > .pin-mark, .choice.selected > .pin-mark { color: #fff; }
+.topic-group-name > .pin-mark { margin-left: 2px; top: 0; }
+.picker-group-title > .pin-mark { margin-left: 8px; }
+
+/* スマホでタップしたときの水色の光は出さない（Muse の仕様書 v16 20.2、2026-12-17 本人決定）。代わりに押している間だけ自前の押下表示 */
+* { -webkit-tap-highlight-color: transparent; }
+
+/* ---- 外枠: 上部バーが全幅、その下に左のテーマ一覧とメイン（Figma「試作-テーマ画面」） ---- */
+.app { display: block; min-height: 100vh; }
+.app-body { display: flex; align-items: flex-start; min-width: 0; }
+.app-main { flex: 1; min-width: 0; padding: 0 max(var(--pad-x), env(safe-area-inset-right)) 64px max(var(--pad-x), env(safe-area-inset-left)); }
+.app.with-sidebar .app-main { padding-left: var(--pad-x); }
+.app-column { max-width: var(--content-max); margin: 0 auto; }
+
+/* 上部バー: 高さ 53px・白・下に線 #EBEBEE。☰（20px）は左 18px、アイコン 26px、アプリ名 18px Bold（字間 -0.2px） */
+.app-header {
+  position: sticky; top: 0; z-index: 7; display: flex; align-items: center; gap: 18px;
+  height: 53px; padding: 0 24px 0 max(18px, env(safe-area-inset-left)); min-width: 0;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.app-header-start { display: flex; align-items: center; gap: 20px; flex: 0 0 248px; min-width: 0; }
+.app-title { gap: 8px; line-height: 27px; letter-spacing: -0.2px; color: var(--heading); }
+.header-icon-button {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted);
+}
+/* 全体の検索の入口（PC）: 幅 340・高さ 34、地 #FAFAFB・枠 #E3E3E7・角丸 8。虫眼鏡 16px →「ソースを検索」13px →（右端）「/」の印 */
+.header-search-field {
+  display: flex; align-items: center; gap: 8px; width: 340px; max-width: 100%; height: 34px; padding: 0 12px 0 10px; min-width: 0;
+  background: var(--surface-1); border: 1px solid var(--line-6); border-radius: 8px; color: var(--muted); font-size: 13px; line-height: 20px;
+}
+.header-search-field:hover { text-decoration: none; }
+.header-search-field.current { border-color: var(--accent); }
+.header-search-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-search-key {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18.6px; height: 16px; padding: 0 4px;
+  border: 1px solid var(--line-6); border-radius: 4px; font: inherit; font-size: 11px; line-height: 1; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.app-header-end { margin-left: auto; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.header-search { display: none; color: var(--muted); }
+.header-search svg { display: none; }
+/* メールアドレス 13px・本文の色、右に下向きの印 14px（間 8px） */
+.account, .account-button { color: var(--fg); font-size: 13px; }
+.account-button { gap: 8px; }
+.account-button .caret { color: var(--muted); }
+
+/* ---- 左のテーマ一覧（PC）: 幅 240・地 #F6F6F8・右に線 #E8E8EC。上部バーの下に固定 ---- */
+.sidebar {
+  position: sticky; top: 53px; flex: 0 0 var(--sidebar-w); width: var(--sidebar-w); height: calc(100vh - 53px); overflow-y: auto;
+  display: flex; flex-direction: column; padding: 21px 12px 24px max(12px, env(safe-area-inset-left));
+  background: var(--surface-3); border-right: 1px solid var(--line-4);
+}
+/* 見出し「テーマ」12px Bold #6B7079（左 22px）、右に「«」16px（左から 199px） */
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 17px; padding: 0 12px 0 10px; height: 18px; }
+.sidebar-heading { font-size: 12px; font-weight: 700; line-height: 18px; color: var(--muted); }
+.sidebar-toggle {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: -2px;
+  padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted);
+}
+.sidebar-themes { gap: 2px; }
+/* テーマの行: 高さ 34・角丸 6、色の四角 10px（角丸 3）→ 10px → 名前 14px →（ピン）→ 右端にソース数 12px。開いているテーマは白い地・Medium */
+.sidebar-theme {
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 12px 6px 10px; border-radius: 6px;
+  color: var(--fg); font-size: 14px; line-height: 21px;
+}
+.sidebar-theme:hover { text-decoration: none; }
+.sidebar-theme.current { background: var(--bg); color: var(--heading); font-weight: 500; }
+.sidebar-dot { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 3px; }
+.sidebar-theme-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 21px; }
+.sidebar-count { flex: none; font-size: 12px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* 未所属: テーマの最後の行の下 10px。受け箱の印 14px → 10px → 「未所属」 */
+.sidebar-orphans { margin-top: 10px; }
+.sidebar-inbox { color: var(--muted); }
+/* 「＋ テーマを追加」: ＋ 16px → 6px → 13px Medium・藍。一覧のすぐ下（下端に寄せない） */
+.sidebar-add {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px; align-self: stretch; min-height: 34px; padding: 0 10px;
+  border: 0; border-radius: 6px; background: none; color: var(--accent); font-size: 13px; font-weight: 500; text-align: left;
+}
+
+/* ---- スマホのドロワー: 幅 260・地 #F6F6F8・影 8px 0 12px 18%。見出し 12px Bold（上 29px）、右上に「×」20px。行は高さ 44・15px ---- */
+.sidebar.drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: 260px; height: auto; border-right: 0;
+  padding: max(29px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)) 10px;
+  box-shadow: 8px 0 12px rgba(20, 20, 30, 0.18);
+}
+.drawer .sidebar-head { margin-bottom: 30px; padding: 0 14px 0 12px; }
+.drawer .sidebar-themes { gap: 2px; }
+.drawer .sidebar-theme { min-height: 44px; border-radius: 8px; padding: 0 14px 0 12px; font-size: 15px; line-height: 23px; }
+.drawer .sidebar-orphans { margin-top: 8px; }
+.drawer .sidebar-add { font-size: 14px; min-height: 44px; padding: 0 12px; margin-top: 4px; }
+.drawer-scrim { background: rgba(24, 25, 32, 0.5); }
+
+/* ---- 状態バッジ（部品「状態バッジ」）: 高さ 21・角丸 10.5・12px、文字は中央 ---- */
+.status-badge {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 21px; border-radius: 10.5px;
+  font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap;
+}
+.status-badge.status-unused { padding: 0 10px; border: 1px solid var(--line-6); color: var(--muted); }
+.status-badge.status-using { padding: 0 9px 0 7px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
+.status-badge.status-done { padding: 0 9px 0 7px; background: var(--surface-6); color: var(--fg-weak); }
+.status-button { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; border-radius: 10.5px; }
+.status-field .status-button .status-badge { flex: none; }
+.menu-item .status-badge { vertical-align: middle; }
+
+/* ---- タグ（部品「タグ」）: 高さ 19・地 #F4F4F6・角丸 4・左右 6・12px #6B7079 ---- */
+.topic-chip { display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border-radius: 4px; background: var(--bg-soft); font-size: 12px; line-height: 18px; color: var(--muted); }
+
+/* ---- ボタン（部品「ボタン」）: 高さ 38・左右 16・角丸 8・14px。主は藍・Medium、副は白地・#2A2D33・枠 #DCDCE2、危険は赤 ---- */
+.modal-actions > button { height: 38px; padding: 0 16px; border-radius: 8px; font-size: 14px; line-height: 21px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 500; }
+.modal-actions > button:not(.primary):not(.danger) { background: var(--bg); border-color: #dcdce2; color: var(--fg-strong-button); }
+/* 藍の塗りボタン（「ソースを追加」「＋ 追加 ▾」、空の画面の中央のボタン。部品「ソースを追加ボタン」「追加ボタン（メニュー付き）」）: 高さ 36・角丸 8・＋ 16px → 8px → 14px Medium 白 */
+.accent-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px 0 14px;
+  border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; line-height: 21px; white-space: nowrap;
+}
+.accent-button:hover:not(:disabled) { border-color: transparent; }
+
+/* ---- トピックの追加ボタン（部品「トピックの追加ボタン」）: PC 28px／スマホ 24px 四方・枠 #E6E6EA・角丸 6・＋ 15px #6B7079 ---- */
+.plus-button { width: 28px; height: 28px; border: 1px solid var(--line-5); border-radius: 6px; color: var(--muted); }
+
+/* ---- ⋮（icon/20 16px、スマホの行は icon/83 18px） ---- */
+.more-button { width: 16px; height: 16px; color: var(--muted); }
+.more-sp { display: none; }
+
+/* ---- 絞り込み欄（トップ・テーマ画面）: 幅 360・高さ 36・枠 #E3E3E7・角丸 8、漏斗 15px（左 12px）→ 10px → 13px（案内文 #757575） ---- */
+.filter-field { width: 360px; max-width: 100%; height: 36px; padding: 0 12px; gap: 10px; border-color: var(--line-6); }
+.filter-field .search-box-icon { color: var(--muted); }
+.search-box input::placeholder { color: var(--placeholder); }
+
+/* ---- ソース行（部品「ソース行」）: 高さ 45・上に線 #F0F0F3・左 12／右 14・部品同士 10。
+ * 種類アイコン 16px → タイトル 14px（#1F2023）→ 行き先 12px →（右端）状態バッジ → 16px → ⋮ ---- */
+.source-list { border-bottom: 1px solid var(--line-1); }
+.source-row, .search-group .source-row, .recent-sources .source-row {
+  min-height: 45px; padding: 6px 14px 6px 12px; gap: 10px; border-top: 1px solid var(--line-1); border-bottom: 0;
+}
+.source-row:last-child { border-bottom: 0; }
+.kind-icon { margin-right: 0; color: var(--muted); }
+.source-body { flex: 0 1 auto; min-width: 0; }
+.source-title, .source-title-line { font-size: 14px; line-height: 21px; font-weight: 400; color: var(--heading); }
+.source-destination { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+.source-side { margin-left: auto; gap: 16px; }
+.source-topics { margin-left: 10px; vertical-align: 0; }
+
+/* ---- トピック見出し: 縦線 4×16（角丸 2）→ 8px → 名前 18px Bold → 8px → 件数 12px。右端に「＋」28px → 10px → ⋮ 16px ---- */
+.topic-head { gap: 8px; min-height: 28px; padding: 0 14px 3px 4px; }
+.topic-title { padding-left: 12px; font-size: 18px; line-height: 27px; color: var(--heading); }
+.topic-title::before { top: calc((27px - 16px) / 2); height: 16px; border-radius: 2px; }
+.topic-head > .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.topic-head-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* 数字は等幅の字形で（Figma は DM Mono。書体は Noto Sans JP に統一しているので、数字の幅だけそろえる。12.12） */
+.count, .counts, .sidebar-count { font-variant-numeric: tabular-nums; }
+
+@media (min-width: 768px) {
+  .header-icon-button.drawer-open { display: none; }
+}
+@media (max-width: 767px) {
+  .header-icon-button.sidebar-open { display: none; }
+  /* 上部バー（スマホ）: ☰ は 44px 四方（左 4px）、アイコン → アプリ名、右端に虫眼鏡 22px。「ソースを検索」欄は出さない */
+  .app-header { gap: 8px; padding: 0 max(15px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
+  .app-header-start { flex: 0 1 auto; gap: 4px; }
+  .app-title { gap: 7px; }
+  .header-icon-button.drawer-open { width: 44px; height: 44px; color: var(--heading); }
+  .header-search-field { display: none; }
+  .header-search { display: inline-flex; width: 22px; height: 22px; }
+  .app-header-end { gap: 12px; }
+  .app-header-end .account { order: -1; }
+}
+@media (max-width: 600px) {
+  /* ソース行（スマホ）: 高さ 61。タイトル 14px の下に状態バッジ（と行き先）、⋮ 18px は行の縦の中央 */
+  .source-row, .search-group .source-row, .recent-sources .source-row {
+    display: grid; grid-template-columns: 16px auto 1fr auto; grid-template-areas: 'icon title title more' 'icon status dest more';
+    column-gap: 10px; row-gap: 2px; align-items: center; min-height: 61px; padding: 7px 9px 8px 0;
+  }
+  .source-row > .kind-icon { grid-area: icon; }
+  .source-row > .source-body { grid-area: title; }
+  .source-row > .source-destination { grid-area: dest; }
+  .source-row > .source-side { display: contents; }
+  .source-side > .menu:has(> .status-button) { grid-area: status; justify-self: start; }
+  .source-side > .menu:has(> .more-button) { grid-area: more; }
+  .source-side > .saving { grid-area: dest; justify-self: end; }
+  .source-title, .source-title-line { font-size: 14px; }
+  .status-label, .status-button { font-size: 12px; }
+  .source-row .more-pc { display: none; }
+  .source-row .more-sp { display: inline-block; }
+  .source-row .more-button { width: 18px; height: 18px; }
+  .source-topics { display: inline-flex; margin: 0 0 0 8px; }
+  /* トピック見出し（スマホ）: 縦線 4×16 → 8px → 15px Bold → 件数 12px、右端に「＋」24px → 10px → ⋮ 16px */
+  .topic-head { padding: 0 10px 3px 0; }
+  .topic-title { font-size: 15px; line-height: 23px; }
+  .topic-title::before { top: calc((23px - 16px) / 2); }
+  .plus-button { width: 24px; height: 24px; }
+  /* 絞り込み欄（スマホ）: 横いっぱい・高さ 40・角丸 10。文字は iOS の入力時拡大を避けて 16px のまま（2026-12-05 本人決定） */
+  .filter-field { width: 100%; height: 40px; border-radius: 10px; }
+}
+
+/* ---- 押している間の表示（Muse の仕様書 v16 20.2）。hover は 単位9 で (hover:hover) and (pointer:fine) の中だけにする ---- */
+.source-row:active, .theme-row:active { background-color: #efeff2; }
+.header-icon-button:active, .sidebar-toggle:active, .more-button:active, .plus-button:active { background-color: #e6e6ea; }
+.sidebar-theme:active, .sidebar-add:active { background-color: #e4e4e8; }
+.menu-item:active { background-color: #ebebef; }
+.modal-actions > button:not(.primary):not(.danger):active { background-color: #ebebef; }
+button.primary:active:not(:disabled), .accent-button:active:not(:disabled) { background-color: #3f49b0; transform: translateY(1px); }
+button.danger:active:not(:disabled) { background-color: #842222; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
