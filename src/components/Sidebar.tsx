@@ -46,6 +46,8 @@ export function Sidebar({
       </div>
       {ready && (
         <nav aria-label="テーマ">
+          {/* テーマが1件も無いときの一言（Figma「試作-テーマが空のトップ」） */}
+          {data.themes.length === 0 && <p className="sidebar-empty">テーマはまだありません</p>}
           <ul className="sidebar-themes">
             {sortedThemes(data).map((theme) => {
               const current = theme.id === currentThemeId

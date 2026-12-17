@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { EmptyState } from '../components/EmptyState'
 import { FilterField } from '../components/FilterField'
-import { PinMark } from '../components/Icons'
+import { Icon, PinMark } from '../components/Icons'
+import { ImportData, type ImportDataHandle } from '../components/ImportData'
 import { MoreMenu, PlusIcon } from '../components/Menu'
 import { ConfirmDialog } from '../components/Modal'
 import { ThemeForm } from '../components/ThemeForm'
@@ -27,6 +29,7 @@ export function TopPage() {
   const data = useLoadedData()
   const { remove, isPending, rowRef, saveListChange } = useData()
   const [modal, setModal] = useState<ModalState>(null)
+  const importer = useRef<ImportDataHandle>(null)
   // 絞り込み欄はテーマ名だけに当てる（11.3）
   const [filter, setFilter] = useState('')
   const allThemes = sortedThemes(data)
@@ -54,10 +57,26 @@ export function TopPage() {
       </div>
 
       {allThemes.length === 0 ? (
-        <div className="empty-state">
-          <p className="empty-title">テーマがまだありません</p>
-          <p className="empty-hint">右上の「＋」から、最初のテーマを作れます</p>
-        </div>
+        // 中央に藍の「テーマを追加」と「JSONを取り込む」（v16 5.1。Figma「試作-テーマが空のトップ」）
+        <EmptyState
+          variant="top"
+          icon={<Icon name="layers30" size={30} />}
+          title="テーマがまだありません"
+          actions={
+            <>
+              <button type="button" className="accent-button" onClick={() => setModal({ kind: 'add' })}>
+                <Icon name="plusWhite" size={16} />
+                テーマを追加
+              </button>
+              <button type="button" className="ghost-button" onClick={() => importer.current?.open()}>
+                <Icon name="upload" size={16} />
+                JSONを取り込む
+              </button>
+            </>
+          }
+        >
+          テーマは「機械学習・深層学習」や「語学」のような大きな分類です。最初の1つを作ると、その中にトピックとソースを入れられます。
+        </EmptyState>
       ) : themes.length === 0 ? (
         <p className="empty filter-no-match">見つかりませんでした</p>
       ) : (
@@ -105,6 +124,7 @@ export function TopPage() {
         </a>
       )}
 
+      <ImportData ref={importer} />
       {modal?.kind === 'add' && <ThemeForm mode="add" onClose={() => setModal(null)} />}
       {modal?.kind === 'rename' && <ThemeForm mode="rename" theme={modal.theme} onClose={() => setModal(null)} />}
       {modal?.kind === 'color' && <ThemeForm mode="color" theme={modal.theme} onClose={() => setModal(null)} />}

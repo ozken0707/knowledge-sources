@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AddExistingModal } from '../components/AddExistingModal'
 import { Menu, MoreMenu } from '../components/Menu'
+import { EmptyState } from '../components/EmptyState'
 import { FilterField } from '../components/FilterField'
 import { Icon, PinMark } from '../components/Icons'
 import { ConfirmDialog } from '../components/Modal'
@@ -92,9 +93,12 @@ export function ThemePage({ themeId }: { themeId: string }) {
               <span>
                 ソース<span className="num">{counts.sources}</span>
               </span>
-              <span className="in-progress">
-                進行中<span className="num">{counts.inProgress}</span>
-              </span>
+              {/* 進行中が0件のときは出さない（Figma「試作-トピックが無いテーマ」） */}
+              {counts.inProgress > 0 && (
+                <span className="in-progress">
+                  進行中<span className="num">{counts.inProgress}</span>
+                </span>
+              )}
             </p>
           </div>
           <Menu
@@ -133,10 +137,20 @@ export function ThemePage({ themeId }: { themeId: string }) {
       </header>
 
       {allTopics.length === 0 ? (
-        <div className="empty-state">
-          <p className="empty-title">トピックがまだありません</p>
-          <p className="empty-hint">右上の「＋」から、トピックを作れます</p>
-        </div>
+        // 右上のメニューへの案内はせず、中央にボタンを置く（見落としやすいため。v16 5.2、2026-12-17 本人決定）
+        <EmptyState
+          variant="theme"
+          icon={<Icon name="layers24" size={24} />}
+          title="トピックがまだありません"
+          actions={
+            <button type="button" className="accent-button" onClick={requestTopic}>
+              <Icon name="plusWhite" size={16} />
+              トピックを追加
+            </button>
+          }
+        >
+          トピックを1つ作ると、その中にソースを入れられます。
+        </EmptyState>
       ) : topics.length === 0 ? (
         <p className="empty filter-no-match">見つかりませんでした</p>
       ) : (

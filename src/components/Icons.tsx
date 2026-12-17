@@ -9,6 +9,8 @@ import filter from '../assets/icons/filter.svg'
 import inbox from '../assets/icons/inbox.svg'
 import inbox15 from '../assets/icons/inbox-15.svg'
 import layers from '../assets/icons/layers.svg'
+import layers24 from '../assets/icons/layers-24.svg'
+import layers30 from '../assets/icons/layers-30.svg'
 import menu from '../assets/icons/menu.svg'
 import menu22 from '../assets/icons/menu-22.svg'
 import more from '../assets/icons/more.svg'
@@ -22,12 +24,13 @@ import search from '../assets/icons/search.svg'
 import search22 from '../assets/icons/search-22.svg'
 import statusDone from '../assets/icons/status-done.svg'
 import statusProgress from '../assets/icons/status-progress.svg'
+import upload from '../assets/icons/upload.svg'
 
 /**
  * アイコンの名前と Figma の部品の対応:
  * menu=icon/01（20）、menu22=icon/79（スマホ 22）、search=icon/03（16）、search22=icon/80（スマホ 22）、chevronDown=icon/04（14）、
  * collapse=icon/05（16）、close20=icon/85（ドロワー 20）、inbox=icon/06（14）、inbox15=icon/17（ドロワー 15）、plusAccent=icon/07（16）、plusWhite=icon/12（16）、more=icon/20（16）、more18=icon/83（スマホ 18）、
- * filter=icon/88（15）、statusProgress=icon/26（12）、statusDone=icon/23（12）、pin=icon/28（15）、plus=icon/51（15）、layers=icon/52（15、既存のソースから追加）、plusFab=icon/81（24）
+ * filter=icon/88（15）、statusProgress=icon/26（12）、statusDone=icon/23（12）、pin=icon/28（15）、plus=icon/51（15）、layers=icon/52（15、既存のソースから追加）、layers24=icon/30・layers30=icon/18（空の画面）、upload=icon/19（JSONを取り込む）、plusFab=icon/81（24）
  */
 const SRC = {
   chevronDown,
@@ -38,6 +41,8 @@ const SRC = {
   inbox,
   inbox15,
   layers,
+  layers24,
+  layers30,
   menu,
   menu22,
   more,
@@ -51,6 +56,7 @@ const SRC = {
   search22,
   statusDone,
   statusProgress,
+  upload,
 } as const
 export type IconName = keyof typeof SRC
 
