@@ -59,16 +59,19 @@
   /* アニメーション（v22 5.8）。動き方はすべて --ease-out、動かすのは不透明度・transform・色だけ */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms; /* ポップアップ・待ちの表示・「見つかりません」・保存中の薄い表示 */
-  --dur-base: 180ms; /* 画面下の通知が出る・ドロワー */
-  --dur-hover: 100ms; /* 行のホバー、選択チップ・色見本の切り替え */
+  --dur-base: 200ms; /* 画面下の通知が出る（20.2） */
+  --dur-drawer: 240ms; /* スマホのドロワーが開く（20.2） */
+  --dur-sheet: 280ms; /* スマホの下のシートが開く（20.2） */
+  --ease-dialog: cubic-bezier(0.2, 0.8, 0.2, 1); /* ダイアログ（20.2） */
+  --dur-hover: 120ms; /* 行のホバー、選択チップ・色見本の切り替え */
   --dur-color: 150ms; /* 状態の点と文字の色 */
-  --dur-modal: 150ms; /* フォーム・確認（幕のフェード＋枠 0.98→1） */
+  --dur-modal: 160ms; /* フォーム・確認（幕のフェード＋枠 0.98→1） */
   --dur-page: 150ms; /* 画面遷移（中身のフェード） */
-  --dur-toast-out: 150ms; /* 画面下の通知が消える */
-  --dur-flash: 800ms; /* 変わった行の地の藍 8% が消える */
+  --dur-toast-out: 160ms; /* 画面下の通知が消える */
+  --dur-flash: 1600ms; /* 変わった行の地 #FFF0B8 が消える（20.2） */
   --wait-delay: 300ms; /* 「読み込み中…」「保存中…」・保存中の薄い表示は、これを超えたときだけ */
   --typing-delay: 200ms; /* 検索の「見つかりません」は、入力が止まってから */
-  --flash-bg: rgb(94 106 210 / 0.08); /* 変わった行の地（藍 8%） */
+  --flash-bg: #fff0b8; /* 変わった行の地（20.2） */
   --scroll-behavior: smooth; /* 変わった行までのスクロール（「動きを減らす」設定では auto） */
   --orphan-title-top: 36px; /* 未所属: ヘッダー → 題名（スマホ 20px。スマホの画面案は無いので v16 の値のまま） */
   --search-row-pad-y: 7px; /* 検索結果の行の上下（スマホ 10px） */
@@ -777,6 +780,7 @@ a.source-title.as-text { cursor: pointer; }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes zoom-in { from { transform: scale(0.98); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes row-flash { from { background-color: var(--flash-bg); } }
 
 /* 行のホバー、選択チップ・色見本の切り替え: 地・枠・文字の色（100ms） */
@@ -788,7 +792,8 @@ button, .chip, .choice, .menu-item, .sidebar-theme, .theme-name, a.source-title,
 .status-label, .status-button .caret { transition: color var(--dur-color) var(--ease-out); }
 
 /* ポップアップ（⋮・状態・アカウント・「＋」のメニュー、メモのカード）: フェードで出る（120ms）。閉じるときは即時 */
-.menu-list, .memo-card { animation: fade-in var(--dur-fast) var(--ease-out); }
+/* 20.2: 120ms、透明度と上へ4px（下から4pxずれた位置から上がる）。閉じるときは動きなし */
+.menu-list, .memo-card { animation: pop-in var(--dur-fast) var(--ease-out); }
 /* 「読み込み中…」「保存中…」: 300ms たっても終わらないときだけフェードで出る */
 .wait { animation: fade-in var(--dur-fast) var(--ease-out) var(--wait-delay) both; }
 /* 検索の「見つかりません」: 入力が止まって 200ms 後にフェードで出る（打つたびに要素を作り直す） */
@@ -796,10 +801,10 @@ button, .chip, .choice, .menu-item, .sidebar-theme, .theme-name, a.source-title,
 
 /* フォーム・確認: 幕のフェード＋枠 0.98→1（150ms）。閉じるときは即時。入力欄へのフォーカスは待たずにすぐ移る */
 .modal-backdrop { animation: fade-in var(--dur-modal) var(--ease-out); }
-.modal { animation: zoom-in var(--dur-modal) var(--ease-out) backwards; }
+.modal { animation: zoom-in var(--dur-modal) var(--ease-dialog) backwards; }
 /* スマホのドロワー: 左からスライド＋幕のフェード（180ms）。閉じるときは即時 */
-.sidebar.drawer { animation: drawer-in var(--dur-base) var(--ease-out); }
-.drawer-scrim { animation: fade-in var(--dur-base) var(--ease-out); }
+.sidebar.drawer { animation: drawer-in var(--dur-drawer) var(--ease-out); }
+.drawer-scrim { animation: fade-in var(--dur-drawer) var(--ease-out); }
 
 /* 一覧で変えたもの（状態の変更・削除）: 保存が 300ms を超えたら不透明度 60%、保存できたら 120ms で戻す */
 .source-row, .theme-row, .topic-section { transition: opacity var(--dur-fast) var(--ease-out); }
@@ -831,6 +836,8 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
   .toast { animation-name: fade-in; }
   .modal { animation: none; }
   .sidebar.drawer { animation-name: fade-in; }
+  .sheet, .modal.as-sheet { animation: none; }
+  .menu-list, .memo-card { animation-name: fade-in; }
 }
 
 /*
@@ -1383,6 +1390,7 @@ button.danger:active:not(:disabled) { background-color: #842222; }
   .picker-modal.as-sheet .picker-actions { padding: 12px 16px calc(29px + env(safe-area-inset-bottom)); }
   .picker-modal.as-sheet .picker-actions .modal-actions { position: static; margin: 0; padding: 0; border: 0; }
   /* シートは下から出る（20.2 の値は単位9で揃える） */
-  .modal.as-sheet:not(.picker-modal) { animation: sheet-in var(--dur-modal) var(--ease-out) backwards; }
+  .modal.as-sheet:not(.picker-modal) { animation: sheet-in var(--dur-sheet) var(--ease-out) backwards; }
+  .sheet { animation: sheet-in var(--dur-sheet) var(--ease-out) backwards; }
 }
-@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } }

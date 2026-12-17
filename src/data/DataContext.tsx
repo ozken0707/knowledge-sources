@@ -91,7 +91,7 @@ const isFullyVisible = (el: HTMLElement) => {
   return r.top >= 0 && r.bottom <= window.innerHeight
 }
 
-/** 行を光らせる（地の藍 8% が 800ms で消える。CSS の .row-flash） */
+/** 行を光らせる（地の #FFF0B8 が 1600ms で消える。CSS の .row-flash） */
 function flashElement(el: HTMLElement) {
   el.classList.remove('row-flash')
   void el.offsetWidth // 続けて光らせるときも、はじめから動かす
