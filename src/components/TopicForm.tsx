@@ -67,7 +67,7 @@ export function TopicForm({
 
   if (themes.length === 0) {
     return (
-      <Modal title={topic ? 'トピックの名前を変更' : 'トピックを追加'} onClose={close} className={topic ? undefined : 'small-modal'} returnFocus={returnFocus}>
+      <Modal title={topic ? 'トピックの名前を変更' : 'トピックを追加'} onClose={close} className={topic ? undefined : 'small-modal'} returnFocus={returnFocus} sheet>
         <p className="confirm-message">先にテーマを作ってください。</p>
         <div className="modal-actions">
           <button type="button" onClick={onClose}>
@@ -88,7 +88,7 @@ export function TopicForm({
 
   if (topic) {
     return (
-      <Modal title="トピックの名前を変更" onClose={close}>
+      <Modal title="トピックの名前を変更" onClose={close} sheet>
         <form onSubmit={submit} noValidate>
           {nameField}
           <label className="field">
@@ -110,7 +110,7 @@ export function TopicForm({
   }
 
   return (
-    <Modal title="トピックを追加" onClose={close} className="small-modal" returnFocus={returnFocus}>
+    <Modal title="トピックを追加" onClose={close} className="small-modal" returnFocus={returnFocus} sheet>
       <form onSubmit={submit} noValidate>
         <fieldset className="field">
           <legend className="field-label">テーマ</legend>

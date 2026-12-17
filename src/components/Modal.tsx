@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { errorText } from './errorText'
+import { Icon } from './Icons'
 
 /**
  * 開いているモーダルの重なり（v35。Muse の仕様書 v9 18.1 の実装上の注意）。
@@ -91,6 +92,7 @@ export function Modal({
   children,
   className,
   returnFocus,
+  sheet = false,
 }: {
   title: string
   onClose: () => void
@@ -102,14 +104,32 @@ export function Modal({
    * 「テーマを追加」から続けて開いた「トピックを追加」のように、開いた元の要素がもう無いときに渡す
    */
   returnFocus?: () => HTMLElement | null
+  /**
+   * スマホで下から出るシートにする（v39 単位8。Figma「試作-スマホのソース追加」）。上につまみ、左上に「×」、
+   * 下のボタンは画面下に固定。PC はこれまでどおり中央のモーダル。確認ダイアログには付けない
+   */
+  sheet?: boolean
 }) {
   const titleId = useId()
   useDialogStack(onClose, returnFocus)
 
+  const classes = ['modal', className, sheet && 'as-sheet'].filter(Boolean).join(' ')
   return (
-    <div className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={className ? `modal ${className}` : 'modal'} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <h2 id={titleId}>{title}</h2>
+    <div
+      className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}${sheet ? ' as-sheet-backdrop' : ''}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className={classes} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        {sheet ? (
+          <div className="modal-head">
+            <button type="button" className="modal-close" aria-label="閉じる" onClick={onClose}>
+              <Icon name="close20" size={20} />
+            </button>
+            <h2 id={titleId}>{title}</h2>
+          </div>
+        ) : (
+          <h2 id={titleId}>{title}</h2>
+        )}
         {children}
       </div>
     </div>

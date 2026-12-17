@@ -38,7 +38,7 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
   }
 
   return (
-    <Modal title="トピックに入れる" onClose={busy ? () => {} : onClose} className="insert-modal">
+    <Modal title="トピックに入れる" onClose={busy ? () => {} : onClose} className="insert-modal" sheet>
       <p className="modal-subject">「{source.title}」</p>
       <fieldset className="field">
         <legend className="field-label">入れるトピック（複数選べます）</legend>

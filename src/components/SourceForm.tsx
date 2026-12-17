@@ -271,7 +271,7 @@ export function SourceForm({
   }
 
   return (
-    <Modal title={source ? 'ソースを編集' : 'ソースを追加'} onClose={busy ? () => {} : onClose}>
+    <Modal title={source ? 'ソースを編集' : 'ソースを追加'} onClose={busy ? () => {} : onClose} sheet>
       <form onSubmit={submit} noValidate>
         {notice && <p className="form-notice">{notice}</p>}
         <label className="field">

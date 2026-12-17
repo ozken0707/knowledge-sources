@@ -61,7 +61,7 @@ export function ThemeForm({
 
   const title = mode === 'add' ? 'テーマを追加' : mode === 'rename' ? 'テーマの名前を変更' : 'テーマの色を変更'
   return (
-    <Modal title={title} onClose={busy ? () => {} : onClose}>
+    <Modal title={title} onClose={busy ? () => {} : onClose} sheet>
       <form onSubmit={submit} noValidate>
         {showName && (
           <label className="field">

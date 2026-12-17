@@ -56,7 +56,7 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
   }
 
   return (
-    <Modal title="既存のソースから追加" onClose={busy ? () => {} : onClose} className="picker-modal">
+    <Modal title="既存のソースから追加" onClose={busy ? () => {} : onClose} className="picker-modal" sheet>
       <div className="picker-head">
         <p className="picker-label" id="picker-target-label">
           追加先のトピック
