@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useData, useLoadedData } from '../data/DataContext'
 import { existingCandidates, hasManyEntrances } from '../lib/sourceViews'
+import { themeStyle } from '../lib/themeColors'
 import { entrancesOfSource, topicsOfTheme } from '../lib/selectors'
 import { errorText } from './errorText'
 import { Icon, PinMark } from './Icons'
@@ -57,6 +58,8 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
 
   return (
     <Modal title="既存のソースから追加" onClose={busy ? () => {} : onClose} className="picker-modal" sheet>
+      {/* 題名の下にテーマ名（13px #6B7079。Figma「試作-既存のソースから追加」） */}
+      <p className="modal-subject picker-subject">{data.themes.find((t) => t.id === themeId)?.name}</p>
       <div className="picker-head">
         <p className="picker-label" id="picker-target-label">
           追加先のトピック
@@ -106,6 +109,12 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
           groups.map((g) => (
             <section key={g.themeId ?? 'orphans'} className="picker-group">
               <h3 className="picker-group-title">
+                {/* テーマは色の点（10px）、未所属は受け箱のアイコン（14px） */}
+                {g.themeId === null ? (
+                  <Icon name="inbox" size={14} />
+                ) : (
+                  <span className="picker-group-dot" style={themeStyle(data.themes.find((t) => t.id === g.themeId)?.color ?? '')} />
+                )}
                 {g.label}
                 {/* お気に入りのテーマはグループ名のすぐ右に★（12px。v34 追補7の直し）。未所属のグループには付けない */}
                 {g.themeId !== null && data.themes.find((t) => t.id === g.themeId)?.favorite && <PinMark size={12} />}

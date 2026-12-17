@@ -7,6 +7,7 @@ import { entrancesOfSource, isUrl, sortEntrancesByName } from '../lib/selectors'
 import { sortTopicsByName } from '../lib/sourceViews'
 import { STATUS_CHOICES, STATUS_LABELS, type Source, type SourceEntrance, type SourceStatus, type Topic } from '../lib/types'
 import { InsertTopicsModal } from './InsertTopicsModal'
+import { Icon } from './Icons'
 import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { MemoButton } from './MemoButton'
 import { Menu, MoreMenu, type MenuItem } from './Menu'
@@ -179,9 +180,7 @@ export function SourceRow({
                 {titleHead}
                 <span className="nowrap">
                   {titleTail}
-                  <span className="caret entrance-caret" aria-hidden="true">
-                    ▾
-                  </span>
+                  <Icon name="chevronDown" size={12} className="entrance-caret" />
                 </span>
               </span>
             </>
@@ -208,21 +207,28 @@ export function SourceRow({
     )
   }
 
-  const moreItems: MenuItem[] = [{ label: '編集', onSelect: () => setModal('edit') }]
+  const moreItems: MenuItem[] = [{ label: '編集', icon: <Icon name="menuEdit" size={15} />, onSelect: () => setModal('edit') }]
   if (menu.kind === 'topic') {
-    moreItems.push({ label: 'このトピックから外す', onSelect: () => void unlink(source.id, menu.topic) })
+    moreItems.push({ label: 'このトピックから外す', icon: <Icon name="menuPin" size={15} />, onSelect: () => void unlink(source.id, menu.topic) })
   } else if (menu.kind === 'orphan') {
-    moreItems.push({ label: 'トピックに入れる', onSelect: () => setModal('insert') })
+    moreItems.push({ label: 'トピックに入れる', icon: <Icon name="plus" size={15} />, onSelect: () => setModal('insert') })
   } else if (menu.topics.length === 1) {
     const topic = menu.topics[0]
-    moreItems.push({ label: `「${topic.name}」から外す`, onSelect: () => void unlink(source.id, topic) })
+    moreItems.push({ label: `「${topic.name}」から外す`, icon: <Icon name="menuPin" size={15} />, onSelect: () => void unlink(source.id, topic) })
   } else if (menu.topics.length >= 2) {
     moreItems.push({
       label: 'トピックから外す',
+      icon: <Icon name="menuPin" size={15} />,
       submenu: sortTopicsByName(menu.topics).map((topic) => ({ label: topic.name, onSelect: () => void unlink(source.id, topic) })),
     })
   }
-  moreItems.push({ label: 'ソースを削除', onSelect: () => setModal('delete'), danger: true })
+  moreItems.push({
+    label: 'ソースを削除',
+    icon: <Icon name="menuDelete" size={15} />,
+    onSelect: () => setModal('delete'),
+    danger: true,
+    separatorBefore: true,
+  })
 
   // 変わった行を光らせる鍵: ソースの id と、トピックの中の行なら所属（ソース × トピック）の鍵（v30。追加された所属の行だけを光らせる）
   const linkTopics = menu.kind === 'topic' ? [menu.topic] : menu.kind === 'memberships' && !location ? menu.topics : []
@@ -270,6 +276,7 @@ export function SourceRow({
           title="ソースを削除しますか"
           message={<p>「{source.title}」を削除します。所属しているすべてのトピックから消えます。</p>}
           confirmLabel="削除"
+          note="削除した直後の5秒間は「元に戻す」で戻せます。"
           // 押したらすぐ閉じる。保存中は行が薄くなり、失敗は画面下の通知で知らせる（v22）
           onConfirm={async () => void remove({ kind: 'source', id: source.id })}
           onClose={() => setModal(null)}

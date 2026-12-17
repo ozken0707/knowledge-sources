@@ -5,7 +5,7 @@ import { sortedThemes } from '../lib/selectors'
 import { addedId } from '../lib/sourceViews'
 import type { Topic } from '../lib/types'
 import { errorText } from './errorText'
-import { PinMark } from './Icons'
+import { Icon, PinMark } from './Icons'
 import { FormActions, Modal } from './Modal'
 
 /**
@@ -58,7 +58,8 @@ export function TopicForm({
       if (createdId) onCreated?.(createdId)
     } catch (err) {
       // 失敗しても入力は消さず、モーダルも閉じない
-      setErrors(err instanceof OperationError && err.field === 'name' ? { name: err.message, form: errorText(err) } : { form: errorText(err) })
+      // 名前の重複は欄の下に（Figma「試作-フォームの上でトピックを追加」）。それ以外の失敗はボタンの上に
+      setErrors(err instanceof OperationError && err.field === 'name' ? { name: err.message } : { form: errorText(err) })
       setBusy(false)
     }
   }
@@ -80,9 +81,14 @@ export function TopicForm({
 
   const nameField = (
     <label className="field">
-      <span className="field-label">名前</span>
+      <span className="field-label">{topic ? '名前' : 'トピック名'}</span>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="トピック名" autoFocus aria-invalid={!!errors.name} />
-      {errors.name && !errors.form && <span className="form-error">{errors.name}</span>}
+      {errors.name && !errors.form && (
+        <span className="form-error field-error">
+          <Icon name="warning" size={14} />
+          {errors.name}
+        </span>
+      )}
     </label>
   )
 
@@ -139,7 +145,7 @@ export function TopicForm({
         </fieldset>
         {nameField}
         {errors.form && <p className="form-error">{errors.form}</p>}
-        <FormActions busy={busy} onCancel={onClose} submitLabel="追加" />
+        <FormActions busy={busy} onCancel={onClose} submitLabel="作成" />
       </form>
     </Modal>
   )

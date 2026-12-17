@@ -1444,3 +1444,130 @@ button.danger:active:not(:disabled) { background-color: #842222; }
 }
 .toast:hover .toast-bar { animation-play-state: paused; }
 @keyframes toast-countdown { to { transform: scaleX(0); } }
+
+/* =====================================================================
+ * ダイアログの共通の形（v39 単位12a。Figma「試作-削除の確認」「試作-トピックに入れる」ほか）
+ * 白・角丸 14・影 0 12px 40px 25%。題名 17px Bold（上 16px・左右 20px）、右上に「×」18px #6B7079。
+ * 下のボタンは、上に線 #EBEBEE・地 #FAFAFB の帯（内側 12px 20px）に右寄せ。キャンセルは枠なし #3A3E45 → 24px → 主ボタン
+ * ===================================================================== */
+.modal, .modal.small-modal { padding: 0 20px; border-radius: 14px; box-shadow: 0 12px 40px rgba(20, 20, 30, 0.25); overflow: hidden; }
+.modal > .modal-head, .modal.small-modal > .modal-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding-top: 16px; }
+.modal .modal-head h2, .modal.small-modal .modal-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 26px; color: var(--heading); }
+.modal-close {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin: -1px -5px 0 0;
+  padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted);
+}
+.modal-close:active { background-color: #e6e6ea; }
+@media (hover: hover) and (pointer: fine) {
+  .modal-close:hover { background-color: var(--surface-6); }
+}
+.modal-close .close-sp { display: none; }
+.modal .modal-actions, .small-modal .modal-actions, .picker-actions .modal-actions {
+  justify-content: flex-end; gap: 12px; margin: 24px -20px 0; padding: 12px 20px; border-top: 1px solid var(--line-3, #ebebee);
+  background: var(--surface-1, #fafafb);
+}
+.modal .modal-actions > button:not(.primary):not(.danger) { padding: 0 12px; border-color: transparent; background: none; color: var(--fg); }
+.modal .modal-actions > .saving { order: -1; margin-right: auto; }
+.modal .form-error + .modal-actions { margin-top: 12px; }
+/* 確認: 幅 440px。本文 14px／24.5px #3A3E45 → 7px → 補足 12px #6B7079 → 18px → 帯 */
+.modal:has(.confirm-message) { max-width: 440px; }
+.modal:has(.confirm-message) > .modal-head { margin-bottom: 18px; }
+.confirm-message, .confirm-message p { line-height: 24.5px; color: var(--fg); }
+.confirm-note { margin: 7px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+.modal .confirm-message ~ .modal-actions { margin-top: 18px; }
+button.danger:active { background-color: #842222; border-color: #842222; }
+@media (max-width: 767px) {
+  /* スマホのシート: 左に「×」20px → 16px → 題名（単位8） */
+  .modal.as-sheet > .modal-head, .modal.small-modal.as-sheet > .modal-head { align-items: center; gap: 16px; padding-top: 0; }
+  .modal.as-sheet .modal-close { order: -1; margin: 0 0 0 -2px; }
+  .modal.as-sheet .modal-close .close-sp { display: inline-block; }
+  .modal.as-sheet .modal-close .close-pc { display: none; }
+  .modal.as-sheet .modal-actions { justify-content: stretch; background: var(--bg); }
+  .modal.as-sheet { overflow-y: auto; }
+}
+/* ダイアログは縦の中央（Figma）。入りきらないときは上から並べてスクロール */
+.modal-backdrop > .modal { margin-block: auto; }
+@media (max-width: 767px) {
+  .modal-backdrop > .modal.as-sheet { margin-block: 0; }
+}
+/*
+ * 「⋮」メニュー（v39 単位12a。Figma「試作-ソース行のメニュー」「試作-テーマのメニュー」「試作-トピックのメニューとお気に入り」）:
+ * 白・枠 #E6E6EA・角丸 10・影 0 8px 12px 14%・内側 5px。項目は 高さ 34・左右 12・アイコン 15〜16（#6B7079）→ 10px → 14px #2A2D33。
+ * 削除は区切り線（#EFEFF2）の下で、アイコンも文字も #B03030
+ */
+.more-menu.menu-list, .menu-list:has(> li > .menu-item > .icon) {
+  min-width: 210px; padding: 5px; border: 1px solid var(--line-5); border-radius: 10px; box-shadow: 0 8px 12px rgba(20, 20, 30, 0.14);
+}
+.menu-list .menu-item:has(> .icon) {
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 12px; font-size: 14px; font-weight: 400; line-height: 21px;
+  color: var(--fg-strong-button);
+}
+.menu-list .menu-item:has(> .icon) > .icon { flex: none; color: var(--muted); }
+.menu-list .menu-item.danger:has(> .icon), .menu-list .menu-item.danger:has(> .icon) > .icon { color: var(--danger); }
+.theme-head .menu-item:has(> .icon) { font-weight: 400; }
+/*
+ * 既存のソースから追加（v39 単位12a。Figma「試作-既存のソースから追加」）: 幅 566px。題名 → テーマ名 13px #6B7079 →
+ * 「追加先のトピック」13px Medium #1F2023 → チップ → 絞り込み欄 → グループ見出し（色の点 10px／未所属は受け箱 14px → 8px → 13px Bold）→ 行。
+ * 選んだ行は地 #EEF0FB・角丸 8
+ */
+.modal.picker-modal { max-width: 566px; }
+.modal.picker-modal:has(.modal-subject) > .modal-head { margin-bottom: 0; }
+.picker-subject { margin: -1px 0 12px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.picker-label { margin: 0 0 8px; font-size: 13px; font-weight: 500; line-height: 20px; color: var(--heading); }
+.picker-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; font-weight: 700; line-height: 20px; color: var(--heading); }
+.picker-group-title > .icon { color: var(--muted); }
+.picker-group-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--theme-color); }
+.picker-group + .picker-group { margin-top: 16px; }
+.picker-row { min-height: 40px; border-radius: 8px; }
+.picker-row.checked { background: var(--accent-soft); }
+.picker-row-body { font-size: 14px; }
+.picker-row-title { font-weight: 400; color: var(--fg-strong-button); }
+@media (max-width: 767px) {
+  .picker-modal.as-sheet .picker-subject { display: none; }
+  .modal.picker-modal.as-sheet:has(.modal-subject) > .modal-head { margin-bottom: 0; }
+  .picker-row-body { font-size: 15px; }
+}
+/*
+ * トピックに入れる（v39 単位12a。Figma「試作-トピックに入れる」）: 幅 540px。入れるソースは 地 #F6F6F8・角丸 8・高さ 36 の箱
+ * （種類のアイコン → 10px → 14px #2A2D33）。テーマの見出しは 色の点 10px → 8px → 13px Bold。チップ → 12px → 次の見出し
+ */
+.modal.insert-modal { max-width: 540px; }
+.modal.insert-modal:has(.modal-subject) > .modal-head { margin-bottom: 14px; }
+.insert-subject { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0 0 14px; padding: 7px 12px; border-radius: 8px; background: var(--surface-3, #f6f6f8); font-size: 14px; line-height: 21px; color: var(--fg-strong-button); }
+.insert-subject .kind-icon { margin-right: 0; }
+.group-dot { display: none; flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.insert-modal .topic-group-name { gap: 8px; margin-bottom: 4px; font-size: 13px; font-weight: 700; line-height: 20px; color: var(--heading); }
+.insert-modal .topic-group-name .mini-bar { display: none; }
+.insert-modal .group-dot { display: inline-block; }
+.insert-modal .topic-group + .topic-group { margin-top: 12px; }
+/* 選んでいないチップは枠なし（Figma のチップ。地は白、選ぶと藍の地に白） */
+.choice:not(.selected) { border-color: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .choice:not(.selected):hover { background: var(--surface-6); }
+}
+/*
+ * メモのポップアップ（v39 単位12a。Figma「試作-メモのポップアップ」）: 幅 320px・白・枠 #E6E6EA・角丸 12・影 0 8px 24px 12%・内側 14px 16px。
+ * ソース名 13px Bold #1F2023 → 6px → メモ 14px／24.5px #3A3E45。開いている間のメモの印は 地 #EEF0FB・藍
+ */
+.memo-card { width: 320px; max-width: calc(100vw - 24px); padding: 14px 16px; border: 1px solid var(--line-5); border-radius: 12px; box-shadow: 0 8px 24px rgba(20, 20, 30, 0.12); }
+.memo-card-title { font-weight: 700; line-height: 20px; color: var(--heading); }
+.memo-card-body { line-height: 24.5px; color: var(--fg); }
+.memo-button[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent); }
+/*
+ * 窓口の選択（v39 単位12a。Figma「試作-窓口の選択」）: タイトルの右に下向きの山形 12px #6B7079。開いている間はタイトルごと
+ * 地 #F2F2F4・角丸 6 の帯。ポップアップは 白・枠 #E6E6EA・角丸 10・影 0 8px 12px 14%・内側 5px、項目 14px #2A2D33
+ */
+.entrance-caret.icon { margin-left: 4px; vertical-align: -1px; color: var(--muted); }
+.entrance-button[aria-expanded='true'] { background: var(--surface-6); border-radius: 6px; box-shadow: 0 0 0 3px var(--surface-6); }
+.menu-list.entrance-list { padding: 5px; border: 1px solid var(--line-5); border-radius: 10px; box-shadow: 0 8px 12px rgba(20, 20, 30, 0.14); }
+.entrance-list .menu-item { padding: 6px 12px; min-height: 33px; color: var(--fg-strong-button); }
+.entrance-list .entrance-item .kind-icon { color: var(--muted); }
+/*
+ * トピックを追加（v39 単位12a。Figma「試作-フォームの上でトピックを追加」）: 幅 440px。見出し「テーマ」「トピック名」13px Bold #1F2023。
+ * 名前の重複は欄の枠を #B03030 にし、欄の下に 警告の印 14px → 6px → 12px #B03030。ボタンは「作成」
+ */
+.modal.small-modal { max-width: 440px; }
+.small-modal .field-label { font-size: 13px; font-weight: 700; color: var(--heading); }
+.field-error { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; line-height: 18px; color: var(--danger); }
+.field-error > .icon { flex: none; }
+input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--danger); }

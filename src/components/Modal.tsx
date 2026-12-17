@@ -164,6 +164,7 @@ export function Modal({
   className,
   returnFocus,
   sheet = false,
+  closable = true,
 }: {
   title: string
   onClose: () => void
@@ -180,6 +181,8 @@ export function Modal({
    * 下のボタンは画面下に固定。PC はこれまでどおり中央のモーダル。確認ダイアログには付けない
    */
   sheet?: boolean
+  /** 右上の「×」を出すか（v39 単位12a。Figma のダイアログは右上に「×」）。閉じられない確認（競合・再ログイン）は false */
+  closable?: boolean
 }) {
   const titleId = useId()
   useDialogStack(onClose, returnFocus)
@@ -194,16 +197,16 @@ export function Modal({
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className={classes} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        {sheet ? (
-          <div className="modal-head">
-            <button type="button" className="modal-close" aria-label="閉じる" onClick={onClose}>
-              <Icon name="close20" size={20} />
-            </button>
-            <h2 id={titleId}>{title}</h2>
-          </div>
-        ) : (
+        {/* 題名と「×」（PC は題名 → 右端に「×」18px、スマホのシートは左に「×」20px → 題名） */}
+        <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
-        )}
+          {closable && (
+            <button type="button" className="modal-close" aria-label="閉じる" onClick={onClose}>
+              <Icon name="close20" size={20} className="close-sp" />
+              <Icon name="close18" size={18} className="close-pc" />
+            </button>
+          )}
+        </div>
         {children}
       </div>
     </div>
@@ -272,7 +275,10 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   onClose,
+  note,
 }: {
+  /** 本文の下の小さな補足（12px #6B7079。Figma「試作-削除の確認」の「削除した直後の5秒間は…」） */
+  note?: ReactNode
   title: string
   message: ReactNode
   confirmLabel: string
@@ -295,6 +301,7 @@ export function ConfirmDialog({
   return (
     <Modal title={title} onClose={busy ? () => {} : onClose}>
       <div className="confirm-message">{message}</div>
+      {note && <p className="confirm-note">{note}</p>}
       {error && <p className="form-error">{error}</p>}
       <FormActions busy={busy} onCancel={onClose} submitType="button" onSubmit={run} submitLabel={confirmLabel} danger />
     </Modal>

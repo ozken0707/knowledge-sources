@@ -323,7 +323,7 @@ function ReloginDialog({ email, onSignIn }: { email: string; onSignIn: () => Pro
     }
   }
   return (
-    <Modal title="ログインの有効期限が切れました" onClose={() => {}}>
+    <Modal title="ログインの有効期限が切れました" onClose={() => {}} closable={false}>
       <p>入力中の内容はそのまま残っています。もう一度ログインすると、続きから保存します。</p>
       <p className="hint">{email} でログインしてください。</p>
       {error && <p className="form-error">{error}</p>}

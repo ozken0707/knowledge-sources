@@ -79,13 +79,20 @@ export function ThemePage({ themeId }: { themeId: string }) {
               <MoreMenu
                 label={`「${theme.name}」のメニュー`}
                 items={[
-                  { label: '名前変更', onSelect: () => setModal({ kind: 'renameTheme' }) },
-                  { label: '色の変更', onSelect: () => setModal({ kind: 'colorTheme' }) },
+                  { label: '名前変更', icon: <Icon name="menuEdit16" size={16} />, onSelect: () => setModal({ kind: 'renameTheme' }) },
+                  { label: '色の変更', icon: <Icon name="menuPalette" size={16} />, onSelect: () => setModal({ kind: 'colorTheme' }) },
                   {
                     label: theme.favorite ? 'ピン留めを外す' : 'ピン留めする',
+                    icon: <Icon name="menuPin" size={15} />,
                     onSelect: () => void saveListChange(theme.id, (repo) => repo.setFavorite('theme', theme.id, !theme.favorite)),
                   },
-                  { label: 'テーマを削除', onSelect: () => setModal({ kind: 'deleteTheme' }), danger: true },
+                  {
+                    label: 'テーマを削除',
+                    icon: <Icon name="menuDelete16" size={16} />,
+                    onSelect: () => setModal({ kind: 'deleteTheme' }),
+                    danger: true,
+                    separatorBefore: true,
+                  },
                 ]}
               />
             </div>
@@ -168,7 +175,8 @@ export function ThemePage({ themeId }: { themeId: string }) {
                   {topic.name}
                   {topic.favorite && <PinMark size={14} />}
                 </h2>
-                <span className="count">{total}件</span>
+                {/* 件数は数字だけ（Figma のトピック見出し「確率・統計 2」） */}
+                <span className="count" aria-label={`${total}件`}>{total}</span>
                 {/* 右端に小さな「＋」（常に出す。押すとこのトピックを選んだ状態でソースのフォーム）→ 10px →「⋮」（直す・消すだけ。v16 5.2・20.3） */}
                 <div className="topic-head-actions">
                   <button
@@ -182,13 +190,20 @@ export function ThemePage({ themeId }: { themeId: string }) {
                   <MoreMenu
                     label={`「${topic.name}」のメニュー`}
                     items={[
-                      { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
+                      { label: '名前変更', icon: <Icon name="menuEdit" size={15} />, onSelect: () => setModal({ kind: 'editTopic', topic }) },
                       // ピン留めは「名前変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7、v16 17章でピン留めに）
                       {
                         label: topic.favorite ? 'ピン留めを外す' : 'ピン留めする',
+                        icon: <Icon name="menuPin" size={15} />,
                         onSelect: () => void saveListChange(topic.id, (repo) => repo.setFavorite('topic', topic.id, !topic.favorite)),
                       },
-                      { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
+                      {
+                        label: 'トピックを削除',
+                        icon: <Icon name="menuDelete" size={15} />,
+                        onSelect: () => setModal({ kind: 'deleteTopic', topic }),
+                        danger: true,
+                        separatorBefore: true,
+                      },
                     ]}
                   />
                 </div>
@@ -252,6 +267,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
             </p>
           }
           confirmLabel="削除"
+          note="削除した直後の5秒間は「元に戻す」で戻せます。"
           onConfirm={async () => {
             await remove({ kind: 'theme', id: theme.id })
             // 開いていたテーマが無くなるので、トップへ戻る（「元に戻す」の通知はトップで出る）
@@ -268,6 +284,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
           title="トピックを削除しますか"
           message={<p>「{modal.topic.name}」を削除します。ソース自体は残り、このトピックへの所属だけが外れます。</p>}
           confirmLabel="削除"
+          note="削除した直後の5秒間は「元に戻す」で戻せます。"
           onConfirm={async () => void remove({ kind: 'topic', id: modal.topic.id })}
           onClose={() => setModal(null)}
         />

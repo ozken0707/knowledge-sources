@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useData, useLoadedData } from '../data/DataContext'
-import { sortedThemes, topicsOfTheme } from '../lib/selectors'
-import { initialThemeForNewTopic } from '../lib/sourceViews'
+import { entrancesOfSource, sortedThemes, topicsOfTheme } from '../lib/selectors'
+import { hasManyEntrances, initialThemeForNewTopic } from '../lib/sourceViews'
 import type { Source } from '../lib/types'
 import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
 import { PinMark } from './Icons'
+import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { FormActions, Modal } from './Modal'
 
 /**
@@ -37,11 +38,16 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
     }
   }
 
+  const single = hasManyEntrances(data, source.id) ? null : entrancesOfSource(data, source.id)[0]
+
   return (
     <Modal title="トピックに入れる" onClose={busy ? () => {} : onClose} className="insert-modal" sheet>
-      <p className="modal-subject">「{source.title}」</p>
-      <fieldset className="field">
-        <legend className="field-label">入れるトピック（複数選べます）</legend>
+      {/* 入れるソース: 地 #F6F6F8 の箱に種類のアイコンと題名（Figma「試作-トピックに入れる」） */}
+      <p className="modal-subject insert-subject">
+        {single ? <KindIcon kind={single.kind} /> : <MultiEntranceIcon />}
+        <span>{source.title}</span>
+      </p>
+      <fieldset className="field" aria-label="入れるトピック（複数選べます）">
         {data.topics.length > 0 ? (
           <div className="topic-choices">
             {sortedThemes(data).map((theme) => {
@@ -51,6 +57,7 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
                 <div key={theme.id} className="topic-group">
                   <div className="topic-group-name">
                     <span className="mini-bar" style={{ background: theme.color }} aria-hidden="true" />
+                    <span className="group-dot" style={{ background: theme.color }} aria-hidden="true" />
                     {theme.name}
                     {/* お気に入りのテーマは見出しの名前のすぐ右に★（12px。v34 追補7の直し） */}
                     {theme.favorite && <PinMark size={12} />}

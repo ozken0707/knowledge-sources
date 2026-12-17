@@ -15,7 +15,7 @@ export function ConflictDialog({
   onChoose: (choice: 'mine' | 'theirs') => void
 }) {
   return (
-    <Modal title="ほかの画面で変更されています" onClose={() => {}} className="conflict-dialog">
+    <Modal title="ほかの画面で変更されています" onClose={() => {}} className="conflict-dialog" closable={false}>
       <p className="confirm-message">{message}</p>
       {!canKeepMine && <p className="hint">参照先が無くなっているため、この変更はそのままでは保存できません。</p>}
       <div className="modal-actions">

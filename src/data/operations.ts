@@ -177,7 +177,7 @@ function checkThemeName(data: DataFile, name: string, selfId: string | null) {
 
 function checkTopicName(data: DataFile, themeId: string, name: string, selfId: string | null) {
   if (data.topics.some((t) => t.themeId === themeId && t.name === name && t.id !== selfId)) {
-    throw new OperationError(`このテーマには「${name}」という名前のトピックがすでにあります`, 'name')
+    throw new OperationError(`このテーマにはもう「${name}」があります`, 'name')
   }
 }
 
