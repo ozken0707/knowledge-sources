@@ -1209,3 +1209,100 @@ button.danger:active:not(:disabled) { background-color: #842222; }
   .empty-top { min-height: calc(100vh - 53px - 48px); padding: 0 8px 24px; }
   .theme-band-wrap + .empty-theme { margin-top: 48px; }
 }
+
+/* =====================================================================
+ * トップ画面（v39 単位6。Figma「試作-トップ」「試作-スマホのトップ」「試作-トップの絞り込み（合うテーマが無い）」、Muse の仕様書 v16 5.1）
+ * ===================================================================== */
+.sp-only { display: none; }
+.top-page { padding-top: 24px; }
+/* 続きから: 見出し 12px Bold #6B7079、右端に藍のリンク「In Progress のソース n件 ›」13px。カードは3枚並び（間 8px） */
+.continue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.continue-title { margin: 0; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--muted); }
+.continue-link { display: inline-flex; align-items: center; gap: 0; font-size: 13px; line-height: 20px; color: var(--accent); }
+.continue-link .num { margin: 0 2px 0 4px; font-variant-numeric: tabular-nums; }
+.continue-link .icon { margin-left: 3px; }
+.continue-cards { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; }
+/* カード: 高さ 57・枠 #E8E8EC・角丸 8。種類アイコン 15px（左 12）→ 8px → 名前 13px #1F2023、その下に色の四角 7px（角丸 2）＋テーマ名 11px */
+.continue-card {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 57px; padding: 8px 12px; text-align: left;
+  border: 1px solid var(--line-4); border-radius: 8px; background: var(--bg); color: var(--heading); font: inherit;
+}
+.continue-card:hover { text-decoration: none; }
+.continue-card .kind-icon { color: var(--muted); }
+.continue-text { display: flex; flex-direction: column; min-width: 0; }
+.continue-name { font-size: 13px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-theme { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 17px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.continue-dot { flex: none; width: 7px; height: 7px; border-radius: 2px; }
+/* 見出し「テーマ」22px Bold と、右端に藍の「ソースを追加」（高さ 36） */
+.top-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.continue + .top-head { margin-top: 22px; }
+.top-page > .top-head:first-child { margin-top: 0; }
+.top-title { margin: 0; font-size: 22px; font-weight: 700; line-height: 33px; color: var(--heading); }
+.top-add { padding: 0 16px 0 14px; }
+/* 絞り込み欄: 見出しの下 10px、左寄せ 360px。合うテーマが無いときは入れた語を本文の色で・枠を藍に */
+.top-page .top-filter { margin-top: 10px; }
+.top-filter input { color: var(--fg); }
+.top-filter.no-match { border-color: var(--accent); }
+/* テーマのまとまり: 2列（間 12px）、高さ 112・角丸 10・地はテーマの淡い色・内側 14px 16px */
+.theme-cards { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; }
+.theme-card {
+  display: flex; flex-direction: column; height: 100%; min-height: 112px; padding: 14px 16px 13px; border-radius: 10px;
+  background: var(--theme-soft); color: var(--heading);
+}
+.theme-card:hover { text-decoration: none; }
+.theme-card-head { display: flex; align-items: baseline; gap: 10px; }
+.theme-card .theme-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 24px; overflow-wrap: anywhere; }
+.theme-card .theme-name > .pin-mark { margin-left: 8px; top: 1px; }
+.theme-card-count { flex: none; font-size: 12px; line-height: 18px; color: var(--fg-weak); }
+.theme-card-count .num { margin-left: 4px; font-variant-numeric: tabular-nums; }
+/* トピック名のタグ: 白・高さ 23・角丸 11.5・12px 本文の色・左右 8・間 6。1行に入るぶんだけ */
+.theme-card-topics { display: flex; flex-wrap: wrap; gap: 6px; height: 23px; overflow: hidden; margin-top: 10px; }
+.theme-card-topic { display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border-radius: 11.5px; background: var(--bg); font-size: 12px; line-height: 18px; color: var(--fg); white-space: nowrap; }
+/* 進行中: 時計 12px → 4px → 「進行中 n」12px Medium テーマの文字色。0件は「進行中なし」12px #5B6068 */
+.theme-card-foot { margin-top: auto; padding-top: 9px; font-size: 12px; line-height: 18px; color: var(--fg-weak); }
+.theme-card-progress { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--theme-text); }
+.theme-card-progress .num { font-variant-numeric: tabular-nums; }
+/* 合うテーマが無いとき: 真ん中寄せの見出し 17px Bold → 説明 14px → 藍の文字ボタン */
+.top-no-match { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 36px; padding-bottom: 8px; }
+.top-no-match-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 26px; color: var(--heading); overflow-wrap: anywhere; }
+.top-no-match-hint { margin: 8px 0 0; font-size: 14px; line-height: 21px; color: var(--fg); }
+.top-no-match .text-link { margin-top: 14px; font-size: 13px; font-weight: 500; }
+/* 未所属の行: 高さ 41・点線 #D3D3DA・角丸 10。受け箱 15px → 「どのテーマにも入っていないソース n件」13px →（右端）藍「振り分ける」 */
+.orphan-row {
+  display: flex; align-items: center; gap: 10px; min-height: 41px; margin-top: 12px; padding: 0 16px;
+  border: 1px dashed #d3d3da; border-radius: 10px; color: var(--fg-mid); font-size: 13px; line-height: 20px;
+}
+.orphan-row:hover { text-decoration: none; }
+.orphan-row .icon { color: var(--muted); }
+.orphan-row-text { flex: 1; min-width: 0; }
+.orphan-row-text .num { margin-left: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orphan-row-action { flex: none; color: var(--accent); font-weight: 500; }
+.top-no-match + .orphan-row { margin-top: 36px; }
+.theme-card-progress.sp-only { display: none; }
+.theme-card:active { box-shadow: 0 1px 4px rgba(20, 20, 30, 0.08); }
+.continue-card:active, .orphan-row:active { background-color: #efeff2; }
+
+@media (max-width: 767px) {
+  .pc-only { display: none; }
+  .sp-only { display: inline; }
+  .top-page { padding-top: 15px; }
+  /* スマホ: 続きからは2枚（アイコンなし・高さ 59・角丸 10）。リンクは見出しの右に残す */
+  .continue-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .continue-cards > li:nth-child(n + 3) { display: none; }
+  .continue-card { min-height: 59px; border-radius: 10px; }
+  .continue-card .kind-icon { display: none; }
+  .continue-link { font-size: 12px; }
+  .top-head { margin-top: 17px; }
+  .top-title { font-size: 20px; line-height: 30px; }
+  .top-add { display: none; }
+  .top-page .top-filter { margin-top: 10px; }
+  /* まとまり（スマホ）: 1列（間 10px）・高さ 74・角丸 12・内側 11px 14px。名前 15px、右に「進行中 n」と「n件」 */
+  .theme-cards { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .theme-card { min-height: 74px; padding: 11px 14px 12px; border-radius: 12px; }
+  .theme-card .theme-name { font-size: 15px; line-height: 23px; }
+  .theme-card-progress.sp-only { display: inline-flex; font-size: 12px; line-height: 18px; }
+  .theme-card-count .num { margin-left: 0; }
+  .theme-card-topics { height: 21px; margin-top: 7px; gap: 5px; }
+  .theme-card-topic { height: 21px; border-radius: 10.5px; }
+  .top-no-match { margin-top: 28px; }
+}
