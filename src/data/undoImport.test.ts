@@ -61,7 +61,7 @@ describe('削除の取り消し（v14 5.6）', () => {
   it('同じ名前が先に作られていたら戻さない。消えた相手への所属は書き込まない', () => {
     const { d, ml } = base()
     const snap = snapshotForDelete(d, { kind: 'theme', id: ml })
-    const deleted = apply(d, { type: 'deleteTheme', id: ml }, { type: 'addTheme', id: 'x', name: d.themes[0].name, color: '#2B5CE6' })
+    const deleted = apply(d, { type: 'deleteTheme', id: ml }, { type: 'addTheme', id: 'x', name: d.themes[0].name, color: '#2279DC' })
     expect(() => applyOperation(deleted, { type: 'restoreDeleted', snapshot: snap }, T(30))).toThrow(OperationError)
 
     const topicSnap = snapshotForDelete(d, { kind: 'topic', id: 'tp1' })

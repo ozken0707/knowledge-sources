@@ -4,6 +4,7 @@ import { SourceRow } from '../components/SourceRow'
 import { useLoadedData } from '../data/DataContext'
 import { inProgressGroups } from '../lib/sourceViews'
 import { STATUS_COLORS } from '../lib/types'
+import { themeStyle } from '../lib/themeColors'
 
 /**
  * In Progress のソース（v30。Muse の仕様書 v9 16.2。v35 で 18.2 の形に変えた。Figma「追補8-In Progressのソース（テーマ見出し）-PC／SP」）。
@@ -38,7 +39,7 @@ export function InProgressPage() {
           <section
             key={theme?.id ?? 'orphans'}
             className={`progress-group${theme ? '' : ' is-orphans'}`}
-            style={theme ? { ['--theme-color' as string]: theme.color } : undefined}
+            style={theme ? themeStyle(theme.color) : undefined}
           >
             <h2 className="progress-group-title">
               <span className="progress-group-name">{theme ? theme.name : '未所属'}</span>

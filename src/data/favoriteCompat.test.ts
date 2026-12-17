@@ -37,7 +37,7 @@ function fakeDrive(initial: string) {
 
 const T0 = '2026-12-10T00:00:00.000Z'
 const theme = (id: string, name: string, favorite: boolean) => ({
-  id, name, color: '#7B3FD4', sortOrder: 10, createdAt: T0, updatedAt: T0, favorite,
+  id, name, color: '#925AC9', sortOrder: 10, createdAt: T0, updatedAt: T0, favorite,
 })
 const topic = (id: string, themeId: string, name: string, favorite: boolean) => ({
   id, themeId, name, sortOrder: 10, createdAt: T0, updatedAt: T0, favorite,
@@ -74,7 +74,7 @@ describe('favorite（追補7）: 項目を知らない版の保存でも消え�
   it('読み込み・名前の変更・色の変更・トピックの名前とテーマの変更・追加で、favorite が残る', async () => {
     const { drive, repo } = await open(newAppFile())
     await repo.renameTheme('th-a', 'アルゴリズム2')
-    await repo.setThemeColor('th-c', '#B03030')
+    await repo.setThemeColor('th-c', '#E96CAD')
     await repo.renameTopic('tp-1', 'th-a', 'DP2')
     await repo.renameTopic('tp-3', 'th-a', '線形代数') // 所属テーマの変更
     await repo.addTopic('th-b', '確率')

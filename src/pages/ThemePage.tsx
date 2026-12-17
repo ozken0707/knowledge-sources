@@ -11,6 +11,7 @@ import { useData, useLoadedData } from '../data/DataContext'
 import { filterThemeTopics } from '../lib/search'
 import { sourcesOfTopic } from '../lib/selectors'
 import type { Topic } from '../lib/types'
+import { themeStyle } from '../lib/themeColors'
 
 type ModalState =
   | { kind: 'addTopic' }
@@ -48,7 +49,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
   const requestTopic = () => setModal({ kind: 'addTopic' })
 
   return (
-    <main className="theme-page" style={{ ['--theme-color' as string]: theme.color }}>
+    <main className="theme-page" style={themeStyle(theme.color)}>
       {/* 「← テーマへ」は v11 で廃止（移動はサイドバー・ドロワーとヘッダーのアプリ名から。仕様書 5.2） */}
       {allTopics.length > 0 && (
         <FilterField

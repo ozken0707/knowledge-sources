@@ -38,24 +38,43 @@ export const STATUS_COLORS: Record<SourceStatus, string> = {
 /** 状態の並び（フォーム・プルダウンでの表示順） */
 export const STATUS_CHOICES: SourceStatus[] = ['unused', 'using', 'done']
 
-/** テーマ色のパレット8色（仕様書 v8 5.4）。並びもこの順 */
+/**
+ * テーマ色のパレット8色（Muse の仕様書 v16 5.4。2026-12-17 本人決定の新しい8色。v39）。並びもこの順（Figma「試作-テーマの色を変更」）。
+ * value は本体（縦線・色の丸）、soft は淡い背景（トップのまとまり・テーマ画面の見出し帯）、text は文字色（進行中の数など、テーマ色で書く文字）。
+ * 黄は白地で読みにくいので、文字には必ず text（#7C6702）を使う
+ */
 export const THEME_COLORS = [
-  { value: '#2B5CE6', label: '青' },
-  { value: '#7B3FD4', label: '紫' },
-  { value: '#1E8296', label: '青緑' },
-  { value: '#4CA257', label: '緑' },
-  { value: '#C9A227', label: '金' },
-  { value: '#DE6A1F', label: '橙' },
-  { value: '#D63384', label: '桃' },
-  { value: '#B03030', label: '赤' },
+  { value: '#EE7A1F', label: 'オレンジ', soft: '#FEF0E9', text: '#A24E05' },
+  { value: '#E96CAD', label: 'ピンク', soft: '#FFEEF5', text: '#AB3B79' },
+  { value: '#41BA5D', label: '緑', soft: '#E7F9E8', text: '#03782E' },
+  { value: '#2279DC', label: '青', soft: '#ECF4FE', text: '#1567C2' },
+  { value: '#925AC9', label: '紫', soft: '#F6F0FF', text: '#824EB4' },
+  { value: '#F1CB1C', label: '黄', soft: '#FAF4DD', text: '#7C6702' },
+  { value: '#068C8C', label: '青緑', soft: '#E7F7F7', text: '#057575' },
+  { value: '#485669', label: 'スレート', soft: '#F1F4F8', text: '#59677B' },
 ] as const
 export type ThemeColor = (typeof THEME_COLORS)[number]['value']
 export const THEME_COLOR_VALUES: readonly string[] = THEME_COLORS.map((c) => c.value)
 
+/**
+ * 旧パレット（v8〜v38）の8色から新しい8色への読み替え（Muse の仕様書 v16 5.4、2026-12-17 本人決定）。
+ * 青→青、紫→紫、青緑→青緑、緑→緑、金→黄、橙→オレンジ、桃→ピンク、赤→ピンク
+ */
+export const LEGACY_THEME_COLORS: Record<string, string> = {
+  '#2B5CE6': '#2279DC',
+  '#7B3FD4': '#925AC9',
+  '#1E8296': '#068C8C',
+  '#4CA257': '#41BA5D',
+  '#C9A227': '#F1CB1C',
+  '#DE6A1F': '#EE7A1F',
+  '#D63384': '#E96CAD',
+  '#B03030': '#E96CAD',
+}
+
 export interface Theme {
   id: string
   name: string
-  /** パレット8色のいずれか（v2 から） */
+  /** パレット8色のいずれか（v2 から）。パレット外の色は読み込み時に読み替える（v39。validate.ts） */
   color: string
   /** 互換のため残すが、表示順には使わない（表示はお気に入りが先、その中と残りはそれぞれ辞書順。4.2） */
   sortOrder: number
@@ -120,12 +139,12 @@ export interface DataFile {
 
 export const INITIAL_THEME_NAMES = ['機械学習・深層学習', 'アルゴリズム', 'プログラミング', '数学', '語学', 'セキュリティ・CTF']
 
-/** 初期テーマ6件への色の割り当て（仕様書 v8 5.4）。v1 からの変換でも、名前が一致すればこの色を付ける */
+/** 初期テーマ6件への色の割り当て（Muse の仕様書 v16 5.4）。v1 からの変換と、旧パレットの色の読み替えでも、名前が一致すればこの色を付ける */
 export const INITIAL_THEME_COLORS: Record<string, string> = {
-  '機械学習・深層学習': '#7B3FD4',
-  アルゴリズム: '#1E8296',
-  プログラミング: '#2B5CE6',
-  数学: '#4CA257',
-  語学: '#D63384',
-  'セキュリティ・CTF': '#B03030',
+  '機械学習・深層学習': '#2279DC',
+  アルゴリズム: '#EE7A1F',
+  プログラミング: '#41BA5D',
+  数学: '#F1CB1C',
+  語学: '#925AC9',
+  'セキュリティ・CTF': '#E96CAD',
 }

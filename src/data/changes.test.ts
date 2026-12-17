@@ -5,7 +5,7 @@ import { changedIds, linkKey } from './changes'
 const base: DataFile = {
   schemaVersion: 3,
   updatedAt: '2026-12-05T00:00:00Z',
-  themes: [{ id: 'th1', name: 'A', color: '#2B5CE6', sortOrder: 0, favorite: false, createdAt: 't0', updatedAt: 't0' }],
+  themes: [{ id: 'th1', name: 'A', color: '#2279DC', sortOrder: 0, favorite: false, createdAt: 't0', updatedAt: 't0' }],
   topics: [{ id: 'tp1', themeId: 'th1', name: 'T', sortOrder: 0, favorite: false, createdAt: 't0', updatedAt: 't0' }],
   sources: [
     { id: 's1', title: 'S1', memo: null, status: 'unused', createdAt: 't0', updatedAt: 't0' },

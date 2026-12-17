@@ -143,7 +143,7 @@ describe('driveRepository', () => {
     drive.files.get(fileId)!.content = '{ broken'
     await expect(pc.loadAll()).rejects.toBeInstanceOf(DataFileError)
     const before = drive.calls.updates
-    await expect(pc.addTheme('x', '#C9A227')).rejects.toBeInstanceOf(DataFileError)
+    await expect(pc.addTheme('x', '#068C8C')).rejects.toBeInstanceOf(DataFileError)
     expect(drive.calls.updates).toBe(before)
   })
 
@@ -196,7 +196,7 @@ describe('driveRepository', () => {
   it('入力の不備は保存せずに返す', async () => {
     const { drive, pc } = await setup()
     const before = drive.calls.updates
-    await expect(pc.addTheme('数学', '#C9A227')).rejects.toThrow('すでにあります')
+    await expect(pc.addTheme('数学', '#068C8C')).rejects.toThrow('すでにあります')
     expect(drive.calls.updates).toBe(before)
   })
 
@@ -213,7 +213,7 @@ describe('driveRepository', () => {
       expect(drive.calls.updates).toBe(before + 1)
       const saved = drive.read(fileId)
       expect(saved.schemaVersion).toBe(3)
-      expect(saved.themes.find((t) => t.name === '数学')?.color).toBe('#4CA257')
+      expect(saved.themes.find((t) => t.name === '数学')?.color).toBe('#F1CB1C')
       // もう一度開いても変換し直さない
       await pc.loadAll()
       expect(drive.calls.updates).toBe(before + 1)
@@ -246,7 +246,7 @@ describe('driveRepository', () => {
       const v2 = JSON.parse(f.content) as DataFile
       f.content = toV1(v2)
       // 変換の保存の直前に、別の端末が v2（色を変えたもの）を保存した
-      const otherDevice = { ...v2, themes: v2.themes.map((t, i) => (i === 0 ? { ...t, color: '#DE6A1F' } : t)) }
+      const otherDevice = { ...v2, themes: v2.themes.map((t, i) => (i === 0 ? { ...t, color: '#485669' } : t)) }
       const api = { ...drive.api }
       let raced = false
       api.updateContentIfMatch = async (id, content, etag) => {
@@ -261,8 +261,8 @@ describe('driveRepository', () => {
       const repo = createDriveRepository(api, () => false)
       repo.open(fileId)
       const d = await repo.loadAll()
-      expect(d.themes[0].color).toBe('#DE6A1F')
-      expect(drive.read(fileId).themes[0].color).toBe('#DE6A1F')
+      expect(d.themes[0].color).toBe('#485669')
+      expect(drive.read(fileId).themes[0].color).toBe('#485669')
     })
 
     it('v1 を開いたままの別端末の操作は、変換後の最新に再適用され v3 のまま保存される', async () => {

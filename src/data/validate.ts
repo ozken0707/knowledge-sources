@@ -1,14 +1,18 @@
 // 読み込んだファイルの検査（仕様書 4.5）。
 // 異常があれば読み取り専用のエラー状態にするため、理由を集めて返す。保存・初回作成はしない。
 
-import { isThemeColor } from '../lib/themeColors'
+import { normalizeThemeColors } from '../lib/themeColors'
 import type { DataFile } from '../lib/types'
 import { SCHEMA_VERSION, SOURCE_KINDS, SOURCE_STATUSES } from '../lib/types'
 import { migrateToLatest, needsMigration, type AnyVersionDataFile } from './migrate'
 
 export type ValidationResult =
-  /** data は最新の形式に変換済み。migrated が true なら古い版から変換したので、保存して確定させる（4.1） */
-  | { ok: true; data: DataFile; migrated: boolean }
+  /**
+   * data は最新の形式に変換済み。migrated が true なら古い版から変換したか、テーマの色を読み替えたので、保存して確定させる（4.1）。
+   * converted は古い版（schemaVersion 3 より前）から形式を変換したとき。
+   * recolored はパレット外の色を新しい8色に読み替えたとき（v39。Muse の仕様書 v16 5.4。読み替えた色はファイルに書き戻してよい）
+   */
+  | { ok: true; data: DataFile; migrated: boolean; converted: boolean; recolored: boolean }
   | { ok: false; reason: 'syntax' | 'schema' | 'reference' | 'newerVersion'; messages: string[] }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -39,7 +43,7 @@ export function validateDataFile(raw: unknown): ValidationResult {
     }
   }
   if ((version as number) < 1) return { ok: false, reason: 'schema', messages: [`schemaVersion ${version} は不正です`] }
-  // v1 はテーマに color が無い。v2 は color 必須（パレット8色のいずれか）。v1 は検査のあとで変換する（4.1）
+  // v1 はテーマに color が無い。v2 からは color 必須（文字列）。パレット外の色は弾かずに読み替える（v39。5.4）。v1 は検査のあとで変換する（4.1）
   const hasColor = (version as number) >= 2
   // v2 まではソースが destination と kind を持つ。v3 は sourceEntrances に持つ（v25 13.1）。v2 は検査のあとで変換する
   const hasEntrances = (version as number) >= 3
@@ -63,7 +67,7 @@ export function validateDataFile(raw: unknown): ValidationResult {
 
   const timestamps = (x: Record<string, unknown>) => isStr(x.createdAt) && isStr(x.updatedAt)
   themes.forEach((t, i) => {
-    if (!(isObj(t) && isNonEmpty(t.id) && isNonEmpty(t.name) && (!hasColor || isThemeColor(t.color)) && isInt(t.sortOrder) && timestamps(t)))
+    if (!(isObj(t) && isNonEmpty(t.id) && isNonEmpty(t.name) && (!hasColor || isStr(t.color)) && isInt(t.sortOrder) && timestamps(t)))
       errors.push(`themes[${i}] の形式が不正です`)
   })
   topics.forEach((t, i) => {
@@ -146,7 +150,9 @@ export function validateDataFile(raw: unknown): ValidationResult {
   }
   if (refErrors.length) return { ok: false, reason: 'reference', messages: refErrors }
 
-  return { ok: true, data: withFavorites(migrateToLatest(data)), migrated: needsMigration(data) }
+  const latest = withFavorites(migrateToLatest(data))
+  const { themes: colored, changed: recolored } = normalizeThemeColors(latest.themes)
+  return { ok: true, data: recolored ? { ...latest, themes: colored } : latest, migrated: needsMigration(data) || recolored, converted: needsMigration(data), recolored }
 }
 
 /**

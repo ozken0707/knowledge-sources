@@ -5,6 +5,7 @@ import { SourceRow } from '../components/SourceRow'
 import { useLoadedData } from '../data/DataContext'
 import { searchSources, topicChoices } from '../lib/search'
 import { sortedThemes } from '../lib/selectors'
+import { themeStyle } from '../lib/themeColors'
 
 /**
  * 専用の検索画面（仕様書 v13 11.1・11.2。画面案 D-検索画面）。入口はヘッダーの検索アイコン。
@@ -150,7 +151,7 @@ export function SearchPage() {
             <>
               <p className="search-count">{result.count}件</p>
               {result.groups.map(({ theme, hits }) => (
-                <section key={theme.id} className="search-group" style={{ ['--theme-color' as string]: theme.color }}>
+                <section key={theme.id} className="search-group" style={themeStyle(theme.color)}>
                   {/* お気に入りのテーマはグループ名のすぐ右に★（v33 追補7） */}
                   <h2 className="search-group-title">
                     {theme.name}

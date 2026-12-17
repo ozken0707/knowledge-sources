@@ -13,7 +13,7 @@ import {
 } from './sourceViews'
 
 const t = '2026-12-10T00:00:00Z'
-const theme = (id: string, name: string) => ({ id, name, color: '#2B5CE6', sortOrder: 0, favorite: false, createdAt: t, updatedAt: t })
+const theme = (id: string, name: string) => ({ id, name, color: '#2279DC', sortOrder: 0, favorite: false, createdAt: t, updatedAt: t })
 const topic = (id: string, themeId: string, name: string) => ({ id, themeId, name, sortOrder: 0, favorite: false, createdAt: t, updatedAt: t })
 const source = (id: string, title: string, status: Source['status'] = 'unused'): Source => ({ id, title, memo: 'メモの言葉', status, createdAt: t, updatedAt: t })
 const entrance = (id: string, sourceId: string, destination: string) => ({ id, sourceId, name: id, destination, kind: 'site' as const, createdAt: t, updatedAt: t })

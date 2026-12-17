@@ -36,7 +36,7 @@ describe('operations', () => {
     const d = createInitialData(T(0), newId)
     expect(d.schemaVersion).toBe(3)
     expect(d.themes.map((t) => t.name)).toEqual(['機械学習・深層学習', 'アルゴリズム', 'プログラミング', '数学', '語学', 'セキュリティ・CTF'])
-    expect(d.themes.map((t) => t.color)).toEqual(['#7B3FD4', '#1E8296', '#2B5CE6', '#4CA257', '#D63384', '#B03030'])
+    expect(d.themes.map((t) => t.color)).toEqual(['#2279DC', '#EE7A1F', '#41BA5D', '#F1CB1C', '#925AC9', '#E96CAD'])
     expect(d.themes.map((t) => t.sortOrder)).toEqual([10, 20, 30, 40, 50, 60])
     expect(validateDataFile(d).ok).toBe(true)
   })
@@ -80,7 +80,7 @@ describe('operations', () => {
 
   it('テーマ名は全体で重複禁止', () => {
     const { d, algo } = base()
-    expect(() => apply(d, { type: 'addTheme', id: 'x', name: '数学', color: '#C9A227' })).toThrow(OperationError)
+    expect(() => apply(d, { type: 'addTheme', id: 'x', name: '数学', color: '#068C8C' })).toThrow(OperationError)
     expect(() => apply(d, { type: 'renameTheme', id: algo.id, name: '数学' })).toThrow(OperationError)
   })
 
@@ -104,17 +104,18 @@ describe('operations', () => {
   it('テーマの色: パレット外は拒否、色の変更は1操作', () => {
     const { d, algo } = base()
     expect(() => apply(d, { type: 'addTheme', id: 'x', name: '物理', color: '#000000' })).toThrow('色')
-    const after = apply(d, { type: 'addTheme', id: 'x', name: '物理', color: '#C9A227' }, { type: 'setThemeColor', id: algo.id, color: '#DE6A1F' })
-    expect(after.themes.find((t) => t.id === 'x')?.color).toBe('#C9A227')
-    expect(after.themes.find((t) => t.id === algo.id)?.color).toBe('#DE6A1F')
+    expect(() => apply(d, { type: 'addTheme', id: 'x', name: '物理', color: '#C9A227' })).toThrow('色') // 旧パレットの色では作らない
+    const after = apply(d, { type: 'addTheme', id: 'x', name: '物理', color: '#068C8C' }, { type: 'setThemeColor', id: algo.id, color: '#485669' })
+    expect(after.themes.find((t) => t.id === 'x')?.color).toBe('#068C8C')
+    expect(after.themes.find((t) => t.id === algo.id)?.color).toBe('#485669')
     expect(validateDataFile(after).ok).toBe(true)
   })
 
   it('色の初期値: 未使用の色のうちパレットで先頭。未使用が無ければ先頭の色（重複を許す）', () => {
     const { d } = base()
-    expect(defaultThemeColor(d.themes.map((t) => t.color))).toBe('#C9A227') // 金（初期6件で青・紫・青緑・緑・桃・赤が使用済み）
-    expect(defaultThemeColor([...d.themes.map((t) => t.color), '#C9A227'])).toBe('#DE6A1F')
-    expect(defaultThemeColor(THEME_COLOR_VALUES)).toBe('#2B5CE6')
+    expect(defaultThemeColor(d.themes.map((t) => t.color))).toBe('#068C8C') // 青緑（初期6件でオレンジ・ピンク・緑・青・紫・黄が使用済み）
+    expect(defaultThemeColor([...d.themes.map((t) => t.color), '#068C8C'])).toBe('#485669') // スレート
+    expect(defaultThemeColor(THEME_COLOR_VALUES)).toBe('#EE7A1F')
   })
 
   it('元のデータは変えない', () => {
@@ -151,7 +152,9 @@ describe('validate', () => {
     expect(parseDataFile('{').ok).toBe(false)
     const { d } = base()
     expect(validateDataFile({ ...d, schemaVersion: 4 })).toMatchObject({ ok: false, reason: 'newerVersion' })
-    expect(validateDataFile({ ...d, themes: [{ ...d.themes[0], color: '#123456' }] })).toMatchObject({ ok: false, reason: 'schema' })
+    // パレット外の色は弾かずに読み替える（v39。5.4）。色が文字列でなければ形式の誤り
+    expect(validateDataFile({ ...d, themes: d.themes.map((t, i) => (i === 0 ? { ...t, color: '#123456' } : t)) })).toMatchObject({ ok: true, recolored: true })
+    expect(validateDataFile({ ...d, themes: [{ ...d.themes[0], color: 123 }] })).toMatchObject({ ok: false, reason: 'schema' })
     expect(validateDataFile({ ...d, sourceTopics: [{ sourceId: 's1', topicId: 'gone' }] })).toMatchObject({ ok: false, reason: 'reference' })
     expect(validateDataFile({ ...d, sourceTopics: [...d.sourceTopics, d.sourceTopics[0]] })).toMatchObject({ ok: false, reason: 'reference' })
     expect(validateDataFile({ ...d, sourceEntrances: [{ ...d.sourceEntrances[0], kind: 'tape' }] })).toMatchObject({ ok: false, reason: 'schema' })
@@ -179,10 +182,10 @@ describe('v1 → v3 の変換', () => {
     if (!r.ok) return
     expect(r.data.schemaVersion).toBe(3)
     const color = (name: string) => r.data.themes.find((t) => t.name === name)?.color
-    expect(color('機械学習・深層学習')).toBe('#7B3FD4')
-    expect(color('セキュリティ・CTF')).toBe('#B03030')
-    expect(color('物理')).toBe('#C9A227')
-    expect(color('化学')).toBe('#DE6A1F')
+    expect(color('機械学習・深層学習')).toBe('#2279DC')
+    expect(color('セキュリティ・CTF')).toBe('#E96CAD')
+    expect(color('物理')).toBe('#068C8C')
+    expect(color('化学')).toBe('#485669')
     expect(validateDataFile(r.data)).toMatchObject({ ok: true, migrated: false })
   })
 
@@ -191,7 +194,7 @@ describe('v1 → v3 の変換', () => {
     many.themes = [...many.themes, ...[1, 2, 3].map((i) => ({ id: `x${i}`, name: `追加${i}`, sortOrder: 100 + i, createdAt: T(1), updatedAt: T(1) }))]
     const r = validateDataFile(many)
     if (!r.ok) throw new Error('変換できない')
-    expect(r.data.themes.find((t) => t.name === '追加2')?.color).toBe('#2B5CE6')
+    expect(r.data.themes.find((t) => t.name === '追加2')?.color).toBe('#EE7A1F')
     const again = validateDataFile(JSON.parse(JSON.stringify(r.data)))
     expect(again).toMatchObject({ ok: true, migrated: false })
     if (again.ok) expect(again.data).toEqual(r.data)
@@ -200,5 +203,50 @@ describe('v1 → v3 の変換', () => {
   it('v1 にも color が無いことだけを許し、v2 では color 必須', () => {
     const r = validateDataFile({ ...v1(), schemaVersion: 2 })
     expect(r).toMatchObject({ ok: false, reason: 'schema' })
+  })
+})
+
+describe('旧パレットの色の読み替え（v39。Muse の仕様書 v16 5.4）', () => {
+  const legacy = (): DataFile => {
+    const d = createInitialData(T(0), newId)
+    // v38 までの初期色（名前で割り当てる）と、自分で作ったテーマの旧色
+    const old: Record<string, string> = {
+      '機械学習・深層学習': '#7B3FD4', アルゴリズム: '#1E8296', プログラミング: '#2B5CE6', 数学: '#4CA257', 語学: '#D63384', 'セキュリティ・CTF': '#B03030',
+    }
+    const t = (id: string, name: string, color: string, sortOrder: number) => ({ id, name, color, sortOrder, favorite: false, createdAt: T(1), updatedAt: T(1) })
+    return {
+      ...d,
+      themes: [
+        ...d.themes.map((x) => ({ ...x, color: old[x.name] })),
+        t('a', '物理', '#2B5CE6', 70), t('b', '化学', '#7B3FD4', 71), t('c', '地学', '#1E8296', 72), t('d', '生物', '#4CA257', 73),
+        t('e', '歴史', '#C9A227', 74), t('f', '地理', '#DE6A1F', 75), t('g', '美術', '#D63384', 76), t('h', '音楽', '#B03030', 77),
+      ],
+    }
+  }
+
+  it('初期6テーマは名前で、それ以外は近い色へ読み替え、保存して書き戻す（エラーにしない）', () => {
+    const r = validateDataFile(legacy())
+    expect(r).toMatchObject({ ok: true, migrated: true, converted: false, recolored: true })
+    if (!r.ok) return
+    const color = (name: string) => r.data.themes.find((t) => t.name === name)?.color
+    expect(['機械学習・深層学習', 'アルゴリズム', 'プログラミング', '数学', '語学', 'セキュリティ・CTF'].map(color)).toEqual([
+      '#2279DC', '#EE7A1F', '#41BA5D', '#F1CB1C', '#925AC9', '#E96CAD',
+    ])
+    expect(['物理', '化学', '地学', '生物', '歴史', '地理', '美術', '音楽'].map(color)).toEqual([
+      '#2279DC', '#925AC9', '#068C8C', '#41BA5D', '#F1CB1C', '#EE7A1F', '#E96CAD', '#E96CAD',
+    ])
+    // 読み替えた結果をもう一度読んでも変わらない（冪等）
+    expect(validateDataFile(JSON.parse(JSON.stringify(r.data)))).toMatchObject({ ok: true, migrated: false, recolored: false })
+  })
+
+  it('新しい8色・小文字・色の名前・パレット外の色も読める', () => {
+    const d = createInitialData(T(0), newId)
+    const r = validateDataFile({
+      ...d,
+      themes: d.themes.map((x, i) => ({ ...x, name: `T${i}`, color: ['#ee7a1f', '黄', '#123456', 'なにか', '#485669', '#E96CAD'][i] })),
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.data.themes.map((t) => t.color)).toEqual(['#EE7A1F', '#F1CB1C', '#485669', '#41BA5D', '#485669', '#E96CAD'])
   })
 })

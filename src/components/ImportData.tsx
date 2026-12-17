@@ -12,7 +12,7 @@ export interface ImportDataHandle {
 type State =
   | null
   | { kind: 'error'; messages: string[] }
-  | { kind: 'confirm'; data: DataFile; fileName: string; migrated: boolean }
+  | { kind: 'confirm'; data: DataFile; fileName: string; migrated: boolean; recolored: boolean }
 
 /**
  * データの読み込み（JSON）（仕様書 v14 6章 11。アカウントメニューから）。
@@ -42,7 +42,7 @@ export const ImportData = forwardRef<ImportDataHandle>(function ImportData(_, re
           : 'このファイルは KnowledgeSources のデータとして読めないため、取り込みません。'
       return setState({ kind: 'error', messages: [head, ...result.messages] })
     }
-    setState({ kind: 'confirm', data: result.data, fileName: file.name, migrated: result.migrated })
+    setState({ kind: 'confirm', data: result.data, fileName: file.name, migrated: result.converted, recolored: result.recolored })
   }
 
   return (
@@ -82,7 +82,9 @@ export const ImportData = forwardRef<ImportDataHandle>(function ImportData(_, re
               <p className="import-counts">
                 テーマ {state.data.themes.length}件 ・ トピック {state.data.topics.length}件 ・ ソース {state.data.sources.length}件
               </p>
-              {state.migrated && <p className="hint">古い形式（v1）のファイルなので、今の形式に変換して取り込みます。</p>}
+              {state.migrated && <p className="hint">古い形式のファイルなので、今の形式に変換して取り込みます。</p>}
+              {/* 旧パレットの色は新しい8色に読み替える（v39。Muse の仕様書 v16 5.4） */}
+              {state.recolored && <p className="hint">テーマの色を新しい8色に読み替えて取り込みます（あとで色を変更できます）。</p>}
               <p>
                 <strong>今のデータは置き換わります。</strong>
               </p>
