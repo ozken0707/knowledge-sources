@@ -40,18 +40,18 @@ export const STATUS_CHOICES: SourceStatus[] = ['unused', 'using', 'done']
 
 /**
  * テーマ色のパレット8色（Muse の仕様書 v16 5.4。2026-12-17 本人決定の新しい8色。v39）。並びもこの順（Figma「試作-テーマの色を変更」）。
- * value は本体（縦線・色の丸）、soft は淡い背景（トップのまとまり・テーマ画面の見出し帯）、text は文字色（進行中の数など、テーマ色で書く文字）。
+ * value は本体（縦線・色の丸）、soft は淡い背景（トップのまとまり・テーマ画面の見出し帯）、text は文字色（進行中の数など、テーマ色で書く文字）、line は見出し帯の下線とスマホの絞り込み欄の枠（Figma の変数は青 #CEE3FF だけなので、他の色は淡い背景に本体を 15% 混ぜた値。v39）。
  * 黄は白地で読みにくいので、文字には必ず text（#7C6702）を使う
  */
 export const THEME_COLORS = [
-  { value: '#EE7A1F', label: 'オレンジ', soft: '#FEF0E9', text: '#A24E05' },
-  { value: '#E96CAD', label: 'ピンク', soft: '#FFEEF5', text: '#AB3B79' },
-  { value: '#41BA5D', label: '緑', soft: '#E7F9E8', text: '#03782E' },
-  { value: '#2279DC', label: '青', soft: '#ECF4FE', text: '#1567C2' },
-  { value: '#925AC9', label: '紫', soft: '#F6F0FF', text: '#824EB4' },
-  { value: '#F1CB1C', label: '黄', soft: '#FAF4DD', text: '#7C6702' },
-  { value: '#068C8C', label: '青緑', soft: '#E7F7F7', text: '#057575' },
-  { value: '#485669', label: 'スレート', soft: '#F1F4F8', text: '#59677B' },
+  { value: '#EE7A1F', label: 'オレンジ', soft: '#FEF0E9', text: '#A24E05', line: '#FCDECB' },
+  { value: '#E96CAD', label: 'ピンク', soft: '#FFEEF5', text: '#AB3B79', line: '#FCDAEA' },
+  { value: '#41BA5D', label: '緑', soft: '#E7F9E8', text: '#03782E', line: '#CEF0D3' },
+  { value: '#2279DC', label: '青', soft: '#ECF4FE', text: '#1567C2', line: '#CEE3FF' },
+  { value: '#925AC9', label: '紫', soft: '#F6F0FF', text: '#824EB4', line: '#E7DAF7' },
+  { value: '#F1CB1C', label: '黄', soft: '#FAF4DD', text: '#7C6702', line: '#F9EEC0' },
+  { value: '#068C8C', label: '青緑', soft: '#E7F7F7', text: '#057575', line: '#C5E7E7' },
+  { value: '#485669', label: 'スレート', soft: '#F1F4F8', text: '#59677B', line: '#D8DCE3' },
 ] as const
 export type ThemeColor = (typeof THEME_COLORS)[number]['value']
 export const THEME_COLOR_VALUES: readonly string[] = THEME_COLORS.map((c) => c.value)

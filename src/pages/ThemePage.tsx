@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { AddExistingModal } from '../components/AddExistingModal'
-import { Menu, MoreMenu, PlusIcon } from '../components/Menu'
+import { Menu, MoreMenu } from '../components/Menu'
 import { FilterField } from '../components/FilterField'
-import { PinMark } from '../components/Icons'
+import { Icon, PinMark } from '../components/Icons'
 import { ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
 import { filterThemeTopics } from '../lib/search'
-import { sourcesOfTopic } from '../lib/selectors'
+import { sourcesOfTopic, themeCounts } from '../lib/selectors'
 import type { Topic } from '../lib/types'
 import { themeStyle } from '../lib/themeColors'
 
@@ -47,31 +47,72 @@ export function ThemePage({ themeId }: { themeId: string }) {
   const allTopics = filterThemeTopics(data, theme.id, '')
   const topics = filterThemeTopics(data, theme.id, filterText)
   const requestTopic = () => setModal({ kind: 'addTopic' })
+  // 見出し帯の数字。ソースは同じものを1件と数え、進行中は In Progress のソースの数
+  const themeSourceIds = new Set(allTopics.flatMap(({ sources }) => sources.map((x) => x.id)))
+  const counts = {
+    ...themeCounts(data, theme.id),
+    inProgress: data.sources.filter((x) => themeSourceIds.has(x.id) && x.status === 'using').length,
+  }
 
   return (
     <main className="theme-page" style={themeStyle(theme.color)}>
-      {/* 「← テーマへ」は v11 で廃止（移動はサイドバー・ドロワーとヘッダーのアプリ名から。仕様書 5.2） */}
-      {allTopics.length > 0 && (
-        <FilterField
-          value={filterText}
-          onChange={(text) => setFilter({ themeId, text })}
-          label="トピック・ソース名で絞り込む"
-        />
-      )}
-      <div className="theme-head">
-        <h1 className="theme-title">{theme.name}</h1>
-        <Menu
-          trigger={<PlusIcon />}
-          triggerLabel="追加"
-          triggerClassName="plus-button"
-          items={[
-            { label: 'トピックを追加', onSelect: requestTopic },
-            { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource' }) },
-            // トピックが0件のテーマでは押せない（v30 15.1）
-            { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting' }), disabled: allTopics.length === 0 },
-          ]}
-        />
-      </div>
+      {/* 見出し帯（Figma「試作-テーマ画面」「試作-見出し帯の追加メニュー」。Muse の仕様書 v16 5.2）。
+          テーマの淡い色の地に、縦線・題名と「トピック n ソース n 進行中 n」。右に藍の「＋ 追加 ▾」（スマホは右下の丸い「＋」なので出さない） */}
+      <header className="theme-band-wrap">
+        <div className="theme-band">
+          <div className="theme-band-main">
+            <div className="theme-head">
+              <h1 className="theme-title">
+                {theme.name}
+                {theme.favorite && <PinMark size={16} />}
+              </h1>
+            </div>
+            <p className="theme-counts">
+              <span>
+                トピック<span className="num">{counts.topics}</span>
+              </span>
+              <span>
+                ソース<span className="num">{counts.sources}</span>
+              </span>
+              <span className="in-progress">
+                進行中<span className="num">{counts.inProgress}</span>
+              </span>
+            </p>
+          </div>
+          <Menu
+            trigger={
+              <>
+                <Icon name="plusWhite" size={16} />
+                追加
+                <Icon name="chevronDownWhite" size={12} />
+              </>
+            }
+            triggerLabel="追加"
+            triggerClassName="accent-button add-menu-button"
+            listClassName="add-menu"
+            items={[
+              { label: 'ソースを追加', icon: <Icon name="plus" size={15} />, onSelect: () => setModal({ kind: 'addSource' }) },
+              // トピックが0件のテーマでは押せない（v30 15.1）
+              {
+                label: '既存のソースから追加',
+                icon: <Icon name="layers" size={15} />,
+                onSelect: () => setModal({ kind: 'addExisting' }),
+                disabled: allTopics.length === 0,
+              },
+              { label: 'トピックを追加', icon: <Icon name="plus" size={15} />, onSelect: requestTopic, separatorBefore: true },
+            ]}
+          />
+        </div>
+        {/* 絞り込み欄: PC は帯の下 18px、スマホは帯の中（Figma「試作-スマホのテーマ画面」）。トピックが無いときは出さない */}
+        {allTopics.length > 0 && (
+          <FilterField
+            className="theme-filter"
+            value={filterText}
+            onChange={(text) => setFilter({ themeId, text })}
+            label="トピック・ソース名で絞り込む"
+          />
+        )}
+      </header>
 
       {allTopics.length === 0 ? (
         <div className="empty-state">

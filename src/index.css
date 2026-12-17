@@ -1111,3 +1111,55 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 button.primary:active:not(:disabled), .accent-button:active:not(:disabled) { background-color: #3f49b0; transform: translateY(1px); }
 button.danger:active:not(:disabled) { background-color: #842222; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* =====================================================================
+ * テーマ画面の見出し帯（v39 単位3。Figma「試作-テーマ画面」「試作-見出し帯の追加メニュー」「試作-スマホのテーマ画面」、Muse の仕様書 v16 5.2）
+ * ===================================================================== */
+/* 帯はメインの幅いっぱいに広げる（列 800px の外まで地を塗る）。はみ出しはメインで切る */
+.app-main { overflow-x: clip; }
+.theme-band-wrap { position: relative; }
+/* PC: 地はテーマの淡い色・下に線（テーマの線の色）。高さ 101 = 上 21.5・題名 36・すき間 5・数字 20・下 18.5 */
+.theme-band {
+  position: relative; display: flex; align-items: flex-end; gap: 24px; padding: 21px 0 19px;
+  border-image: linear-gradient(var(--theme-soft), var(--theme-soft)) fill 0 / 0 / 0 100vmax;
+}
+.theme-band::after { content: ''; position: absolute; left: -100vmax; right: -100vmax; bottom: 0; height: 1px; background: var(--theme-line); }
+.theme-band-main { flex: 1; min-width: 0; }
+.theme-band .theme-head { display: flex; align-items: center; justify-content: flex-start; gap: 16px; min-height: 0; margin: 0; }
+/* 縦線 4×26（角丸 2）→ 10px → 題名 24px Bold */
+.theme-band .theme-title { display: block; min-height: 0; padding-left: 14px; font-size: 24px; line-height: 36px; }
+.theme-band .theme-title::before { top: 5px; bottom: auto; height: 26px; }
+.theme-band .theme-title > .pin-mark { margin-left: 8px; top: -2px; }
+/* 「トピック n　ソース n　進行中 n」13px #4B4F57、進行中はテーマの文字色・Medium */
+.theme-counts { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 5px 0 0; font-size: 13px; line-height: 20px; color: var(--fg-mid); }
+.theme-counts .num { margin-left: 3px; font-variant-numeric: tabular-nums; }
+.theme-counts .in-progress { color: var(--theme-text); font-weight: 500; }
+/* 「＋ 追加 ▾」: 96×36。＋16 → 文字 14px Medium → ▾12。帯の下から 19px */
+.add-menu-button { gap: 6px; padding: 0 12px 0 14px; }
+.add-menu-button > .icon:last-child { margin-left: 2px; }
+.theme-band > .menu { flex: none; margin-bottom: 0; }
+/* 追加メニュー: 幅 242・角丸 10・枠 #E6E6EA・影 0 8px 12px 14%。項目は アイコン 15px → 10px → 14px #2A2D33、区切り線 #EFEFF2 */
+.add-menu.menu-list { min-width: 242px; padding: 5px; border: 1px solid var(--line-5); border-radius: 10px; box-shadow: 0 8px 12px rgba(20, 20, 30, 0.14); }
+.add-menu .menu-item { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 12px; font-size: 14px; font-weight: 400; color: var(--fg-strong-button); border-radius: 6px; }
+.add-menu .menu-item .icon { color: var(--muted); }
+.add-menu .menu-item:disabled { color: var(--placeholder); }
+.menu-separated { margin-top: 5px; padding-top: 5px; border-top: 1px solid #efeff2; }
+/* 絞り込み欄（PC）: 帯の下 18px、最初のトピックまで 20px */
+.theme-band-wrap > .theme-filter { margin-top: 18px; }
+.theme-band-wrap + .topic-section, .theme-band-wrap + .empty-state, .theme-band-wrap + .filter-no-match { margin-top: 20px; }
+.theme-page > .theme-band-wrap:first-child { margin-top: 0; }
+
+@media (max-width: 767px) {
+  /* スマホ: 帯の地は絞り込み欄まで含めて塗り、下線は引かない。「＋ 追加 ▾」は出さない（右下の丸い「＋」。単位7） */
+  .theme-band-wrap { padding-bottom: 12px; border-image: linear-gradient(var(--theme-soft), var(--theme-soft)) fill 0 / 0 / 0 100vmax; }
+  .theme-band { padding: 15px 0 0; border-image: none; }
+  .theme-band::after { content: none; }
+  .theme-band > .menu { display: none; }
+  /* 縦線 4×20 → 8px → 題名 20px Bold */
+  .theme-band .theme-title { padding-left: 12px; font-size: 20px; line-height: 30px; }
+  .theme-band .theme-title::before { top: 5px; height: 20px; }
+  .theme-counts { margin-top: 6px; }
+  /* 絞り込み欄（スマホ）: 帯の中・横いっぱい・高さ 40・白地・枠はテーマの線の色 */
+  .theme-band-wrap > .theme-filter { margin-top: 10px; background: var(--bg); border-color: var(--theme-line); }
+  .theme-band-wrap + .topic-section, .theme-band-wrap + .empty-state, .theme-band-wrap + .filter-no-match { margin-top: 16px; }
+}

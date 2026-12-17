@@ -17,6 +17,10 @@ export interface MenuItem {
   disabled?: boolean
   /** 押すと横に出る小さいメニュー（検索結果の「トピックから外す ›」。v30 15.2） */
   submenu?: MenuItem[]
+  /** 項目の左に出すアイコン（見出し帯の「＋ 追加 ▾」のメニュー。Figma「試作-見出し帯の追加メニュー」） */
+  icon?: ReactNode
+  /** この項目の上に区切り線を引く（「トピックを追加」の上。v39 単位3） */
+  separatorBefore?: boolean
 }
 
 export function Menu({
@@ -150,7 +154,7 @@ export function Menu({
           style={style ?? { visibility: 'hidden', left: 0, top: 0 }}
         >
           {items.map((item, i) => (
-            <li key={i} role="none">
+            <li key={i} role="none" className={item.separatorBefore ? 'menu-separated' : undefined}>
               <button
                 type="button"
                 role="menuitem"
@@ -170,6 +174,7 @@ export function Menu({
                   item.onSelect?.()
                 }}
               >
+                {item.icon}
                 {item.label}
                 {item.submenu && (
                   <span className="submenu-caret" aria-hidden="true">

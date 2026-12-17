@@ -27,12 +27,18 @@ export function themeTextColor(color: string): string {
   return entry(color)?.text ?? color
 }
 
-/** テーマ色の CSS 変数（--theme-color 本体・--theme-soft 淡い背景・--theme-text 文字色）をまとめて付ける */
+/** 見出し帯の下線・スマホの絞り込み欄の枠。パレット外なら淡い背景に本体を少し混ぜたもの */
+export function themeLineColor(color: string): string {
+  return entry(color)?.line ?? `color-mix(in srgb, ${color} 22%, white)`
+}
+
+/** テーマ色の CSS 変数（--theme-color 本体・--theme-soft 淡い背景・--theme-text 文字色・--theme-line 線）をまとめて付ける */
 export function themeStyle(color: string): CSSProperties {
   return {
     ['--theme-color' as string]: color,
     ['--theme-soft' as string]: themeSoftColor(color),
     ['--theme-text' as string]: themeTextColor(color),
+    ['--theme-line' as string]: themeLineColor(color),
   }
 }
 
