@@ -14,6 +14,7 @@ import menuPin from '../assets/icons/menu-pin.svg'
 import warning from '../assets/icons/toast-warning.svg'
 import cloud from '../assets/icons/cloud.svg'
 import plus14 from '../assets/icons/plus-14.svg'
+import check from '../assets/icons/toast-check.svg'
 import close18 from '../assets/icons/close-18.svg'
 import close20 from '../assets/icons/close-20.svg'
 import collapse from '../assets/icons/collapse.svg'
@@ -50,6 +51,7 @@ const SRC = {
   chevronRight,
   clock12,
   close18,
+  check,
   cloud,
   plus14,
   warning,

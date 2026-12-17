@@ -9,6 +9,7 @@ import { BottomSheet, ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
 import { ThemeForm } from '../components/ThemeForm'
+import { ThemeTitleEditor } from '../components/ThemeTitleEditor'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
 import { paths } from '../lib/router'
@@ -71,10 +72,14 @@ export function ThemePage({ themeId }: { themeId: string }) {
         <div className="theme-band">
           <div className="theme-band-main">
             <div className="theme-head">
-              <h1 className="theme-title">
-                {theme.name}
-                {theme.favorite && <PinMark size={16} />}
-              </h1>
+              {modal?.kind === 'renameTheme' ? (
+                <ThemeTitleEditor theme={theme} onDone={() => setModal(null)} />
+              ) : (
+                <h1 className="theme-title">
+                  {theme.name}
+                  {theme.favorite && <PinMark size={16} />}
+                </h1>
+              )}
               {/* テーマの「⋮」は直す・消すだけ（案A。Muse の仕様書 v16 20.3）。トップのテーマのメニューと同じ並び */}
               <MoreMenu
                 label={`「${theme.name}」のメニュー`}
@@ -96,6 +101,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
                 ]}
               />
             </div>
+            {modal?.kind !== 'renameTheme' && (
             <p className="theme-counts">
               <span>
                 トピック<span className="num">{counts.topics}</span>
@@ -110,6 +116,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
                 </span>
               )}
             </p>
+            )}
           </div>
           <Menu
             trigger={
@@ -256,7 +263,6 @@ export function ThemePage({ themeId }: { themeId: string }) {
           </button>
         </BottomSheet>
       )}
-      {modal?.kind === 'renameTheme' && <ThemeForm mode="rename" theme={theme} onClose={() => setModal(null)} />}
       {modal?.kind === 'colorTheme' && <ThemeForm mode="color" theme={theme} onClose={() => setModal(null)} />}
       {modal?.kind === 'deleteTheme' && (
         <ConfirmDialog

@@ -5,7 +5,8 @@ import { addedId } from '../lib/sourceViews'
 import { defaultThemeColor } from '../lib/themeColors'
 import { THEME_COLORS, type Theme } from '../lib/types'
 import { errorText } from './errorText'
-import { FormActions, Modal } from './Modal'
+import { Icon } from './Icons'
+import { FieldError, FormActions, Modal } from './Modal'
 
 /**
  * テーマの追加・名前変更・色の変更（仕様書 v8 5.3。画面案 D-テーマ追加）。
@@ -61,11 +62,17 @@ export function ThemeForm({
 
   const title = mode === 'add' ? 'テーマを追加' : mode === 'rename' ? 'テーマの名前を変更' : 'テーマの色を変更'
   return (
-    <Modal title={title} onClose={busy ? () => {} : onClose} sheet>
+    <Modal title={title} onClose={busy ? () => {} : onClose} className="theme-modal" sheet>
       <form onSubmit={submit} noValidate>
+        {/* 色の変更: どのテーマかを 縦線（テーマの色）＋名前 14px Bold で示す（Figma「試作-テーマの色を変更」） */}
+        {mode === 'color' && theme && (
+          <p className="theme-modal-subject" style={{ ['--bar' as string]: color }}>
+            {theme.name}
+          </p>
+        )}
         {showName && (
           <label className="field">
-            <span className="field-label">名前</span>
+            <span className="field-label">{mode === 'add' ? 'テーマ名' : '名前'}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -73,12 +80,12 @@ export function ThemeForm({
               autoFocus
               aria-invalid={!!errors.name}
             />
-            {errors.name && !errors.form && <span className="form-error">{errors.name}</span>}
+            {errors.name && !errors.form && <FieldError>{errors.name}</FieldError>}
           </label>
         )}
         {showColor && (
           <fieldset className="field">
-            <legend className="field-label">色</legend>
+            <legend className={mode === 'color' ? 'field-label visually-hidden' : 'field-label'}>色</legend>
             <div className="swatches" role="radiogroup">
               {THEME_COLORS.map((c) => (
                 <button
@@ -86,18 +93,30 @@ export function ThemeForm({
                   type="button"
                   role="radio"
                   aria-checked={color === c.value}
-                  aria-label={c.label}
-                  title={c.label}
-                  className="swatch"
-                  style={{ background: c.value }}
+                  className="swatch-choice"
                   onClick={() => setColor(c.value)}
-                />
+                >
+                  {/* 色の四角 32px・角丸 8。選んだ色には白いチェック。下に色の名前 11px（Figma の色見本） */}
+                  <span className="swatch" style={{ background: c.value }}>
+                    {color === c.value && <Icon name="check" size={16} />}
+                  </span>
+                  <span className="swatch-label">{c.label}</span>
+                </button>
               ))}
             </div>
           </fieldset>
         )}
+        {mode !== 'rename' && (
+        <p className="theme-modal-note">
+          {mode === 'color'
+            ? '「変更」を押すと一覧の色が変わります。同じ色のテーマがあってもかまいません。'
+            : mode === 'add'
+              ? `色はほかのテーマと同じでもかまいません。テーマは名前で見分けます。${onCreated ? '作ったあと、続けてこのテーマのトピックを作れます。' : ''}`
+              : null}
+        </p>
+        )}
         {errors.form && <p className="form-error">{errors.form}</p>}
-        <FormActions busy={busy} onCancel={onClose} />
+        <FormActions busy={busy} onCancel={onClose} submitLabel={mode === 'add' ? '作成' : mode === 'color' ? '変更' : '保存'} />
       </form>
     </Modal>
   )

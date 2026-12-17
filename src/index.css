@@ -1651,3 +1651,37 @@ input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='
 @media (max-width: 767px) {
   .destination-row > input { flex: none; width: 100%; }
 }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/*
+ * テーマの色を変更・テーマを追加（v39 単位12c。Figma「試作-テーマの色を変更」「試作-テーマを追加」）: 幅 460px。
+ * 色見本は 32px 四方・角丸 8、選んだ色に白いチェック 16px、下に色の名前 11px #4B4F57（見本と名前の間 6px、見本同士 52px 間隔）。
+ * 補足 12px／20px #6B7079。色の変更ではテーマを 縦線 4×16（今選んでいる色）→ 8px → 14px Bold で示す
+ */
+.modal.theme-modal { max-width: 460px; }
+.theme-modal-subject { position: relative; margin: -2px 0 14px; padding-left: 12px; font-size: 14px; font-weight: 700; line-height: 20px; color: var(--heading); }
+.theme-modal-subject::before { content: ''; position: absolute; left: 0; top: 2px; width: 4px; height: 16px; border-radius: 2px; background: var(--bar); }
+.theme-modal .swatches { gap: 4px; }
+.swatch-choice { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 48px; padding: 0; border: 0; background: none; }
+.swatch-choice .swatch { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; box-shadow: none; color: #fff; }
+.swatch-choice[aria-checked='true'] .swatch { box-shadow: none; }
+.swatch-choice .swatch .icon { color: #fff; }
+.swatch-label { font-size: 11px; line-height: 16px; color: var(--fg-mid); white-space: nowrap; }
+.swatch-choice:focus-visible { outline: none; }
+.swatch-choice:focus-visible .swatch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-modal-note { margin: -2px 0 0; font-size: 12px; line-height: 20px; color: var(--muted); }
+/* テーマ名の変更（その場で）: 欄は題名と同じ 28px Bold・高さ 44・枠 藍 1.5px・角丸 8。下に 12px の案内 */
+.theme-title-editor { flex: 1; min-width: 0; max-width: 380px; }
+.theme-title-input {
+  width: 100%; height: 44px; padding: 0 10px; border: 1.5px solid var(--accent); border-radius: 8px; background: var(--bg);
+  font-size: 24px; font-weight: 700; line-height: 1.35; color: var(--heading);
+}
+.theme-title-input:focus { outline: none; box-shadow: 0 0 0 3px rgb(94 106 210 / 0.15); }
+.theme-title-input[aria-invalid='true'] { border-color: var(--danger); }
+.theme-title-hint { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+@media (max-width: 767px) {
+  .theme-title-input { height: 40px; font-size: 20px; }
+  .theme-modal .swatches { gap: 2px 0; }
+  .swatch-choice { width: 44px; }
+}
+.theme-title-editor { position: relative; padding-left: 4px; }
+.theme-title-editor::before { content: ''; position: absolute; left: 0; top: 4px; height: 36px; width: 4px; border-radius: 2px; background: var(--theme-color); }
