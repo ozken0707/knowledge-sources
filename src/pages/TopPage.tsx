@@ -86,7 +86,7 @@ export function TopPage() {
                     { label: '色の変更', onSelect: () => setModal({ kind: 'color', theme }) },
                     // お気に入りは「名前変更／色の変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7）
                     {
-                      label: theme.favorite ? 'お気に入りから外す' : 'お気に入りに入れる',
+                      label: theme.favorite ? 'ピン留めを外す' : 'ピン留めする',
                       onSelect: () => void saveListChange(theme.id, (repo) => repo.setFavorite('theme', theme.id, !theme.favorite)),
                     },
                     // 削除には目的語を付ける（v30 15.2）

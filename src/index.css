@@ -1163,3 +1163,14 @@ button.danger:active:not(:disabled) { background-color: #842222; }
   .theme-band-wrap > .theme-filter { margin-top: 10px; background: var(--bg); border-color: var(--theme-line); }
   .theme-band-wrap + .topic-section, .theme-band-wrap + .empty-state, .theme-band-wrap + .filter-no-match { margin-top: 16px; }
 }
+
+/* ---- トピック見出しの「＋」と「⋮」、見出し帯のテーマの「⋮」（v39 単位4） ---- */
+.plus-button { display: inline-flex; align-items: center; justify-content: center; padding: 0; background: var(--bg); flex: none; }
+.topic-head-actions > .menu, .theme-head > .menu { display: inline-flex; }
+@media (max-width: 767px) {
+  /* スマホ: テーマの「⋮」は帯の右端に 18px（Figma「試作-スマホのテーマ画面」） */
+  .theme-band .theme-head { justify-content: space-between; }
+  .theme-band .theme-head .more-pc { display: none; }
+  .theme-band .theme-head .more-sp { display: inline-block; }
+  .theme-band .theme-head .more-button { width: 18px; height: 18px; }
+}

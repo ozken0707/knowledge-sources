@@ -6,8 +6,10 @@ import { Icon, PinMark } from '../components/Icons'
 import { ConfirmDialog } from '../components/Modal'
 import { SourceForm } from '../components/SourceForm'
 import { SourceRow } from '../components/SourceRow'
+import { ThemeForm } from '../components/ThemeForm'
 import { TopicForm } from '../components/TopicForm'
 import { useData, useLoadedData } from '../data/DataContext'
+import { paths } from '../lib/router'
 import { filterThemeTopics } from '../lib/search'
 import { sourcesOfTopic, themeCounts } from '../lib/selectors'
 import type { Topic } from '../lib/types'
@@ -17,6 +19,9 @@ type ModalState =
   | { kind: 'addTopic' }
   | { kind: 'editTopic'; topic: Topic }
   | { kind: 'deleteTopic'; topic: Topic }
+  | { kind: 'renameTheme' }
+  | { kind: 'colorTheme' }
+  | { kind: 'deleteTheme' }
   /** ソースを追加（新規）。topicId はトピックの「⋮」・0件のトピックの入口から開いたとき（そのトピックを選んだ状態。v30） */
   | { kind: 'addSource'; topicId?: string }
   /** 既存のソースから追加（v30 15.1）。topicId はそのトピックを選んだ状態で開くとき */
@@ -66,6 +71,19 @@ export function ThemePage({ themeId }: { themeId: string }) {
                 {theme.name}
                 {theme.favorite && <PinMark size={16} />}
               </h1>
+              {/* テーマの「⋮」は直す・消すだけ（案A。Muse の仕様書 v16 20.3）。トップのテーマのメニューと同じ並び */}
+              <MoreMenu
+                label={`「${theme.name}」のメニュー`}
+                items={[
+                  { label: '名前変更', onSelect: () => setModal({ kind: 'renameTheme' }) },
+                  { label: '色の変更', onSelect: () => setModal({ kind: 'colorTheme' }) },
+                  {
+                    label: theme.favorite ? 'ピン留めを外す' : 'ピン留めする',
+                    onSelect: () => void saveListChange(theme.id, (repo) => repo.setFavorite('theme', theme.id, !theme.favorite)),
+                  },
+                  { label: 'テーマを削除', onSelect: () => setModal({ kind: 'deleteTheme' }), danger: true },
+                ]}
+              />
             </div>
             <p className="theme-counts">
               <span>
@@ -128,23 +146,29 @@ export function ThemePage({ themeId }: { themeId: string }) {
           return (
             <section key={topic.id} className={`topic-section${isPending(topic.id) ? ' is-pending' : ''}`}>
               <div className="topic-head" ref={rowRef(topic.id)}>
-                {/* お気に入りは名前のすぐ右に★（14px。v33 追補7） */}
+                {/* ピン留めは名前のすぐ右にピン（14px。v16 17章） */}
                 <h2 className="topic-title">
                   {topic.name}
                   {topic.favorite && <PinMark size={14} />}
                 </h2>
                 <span className="count">{total}件</span>
-                {/* 追加の2つを上、削除を一番下。削除には目的語を付ける（v30 15.1・15.2） */}
+                {/* 右端に小さな「＋」（常に出す。押すとこのトピックを選んだ状態でソースのフォーム）→ 10px →「⋮」（直す・消すだけ。v16 5.2・20.3） */}
                 <div className="topic-head-actions">
+                  <button
+                    type="button"
+                    className="plus-button"
+                    aria-label={`「${topic.name}」にソースを追加`}
+                    onClick={() => setModal({ kind: 'addSource', topicId: topic.id })}
+                  >
+                    <Icon name="plus" size={15} />
+                  </button>
                   <MoreMenu
                     label={`「${topic.name}」のメニュー`}
                     items={[
-                      { label: 'ソースを追加', onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
-                      { label: '既存のソースから追加', onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }) },
                       { label: '名前変更', onSelect: () => setModal({ kind: 'editTopic', topic }) },
-                      // お気に入りは「名前変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7）
+                      // ピン留めは「名前変更」の次、削除の前。その場で保存し、確認も知らせも出さない（v33 追補7、v16 17章でピン留めに）
                       {
-                        label: topic.favorite ? 'お気に入りから外す' : 'お気に入りに入れる',
+                        label: topic.favorite ? 'ピン留めを外す' : 'ピン留めする',
                         onSelect: () => void saveListChange(topic.id, (repo) => repo.setFavorite('topic', topic.id, !topic.favorite)),
                       },
                       { label: 'トピックを削除', onSelect: () => setModal({ kind: 'deleteTopic', topic }), danger: true },
@@ -177,6 +201,25 @@ export function ThemePage({ themeId }: { themeId: string }) {
         })
       )}
 
+      {modal?.kind === 'renameTheme' && <ThemeForm mode="rename" theme={theme} onClose={() => setModal(null)} />}
+      {modal?.kind === 'colorTheme' && <ThemeForm mode="color" theme={theme} onClose={() => setModal(null)} />}
+      {modal?.kind === 'deleteTheme' && (
+        <ConfirmDialog
+          title="テーマを削除しますか"
+          message={
+            <p>
+              「{theme.name}」を削除します。トピック（{counts.topics}件）も消えますが、ソース自体は残り、所属だけが外れます。
+            </p>
+          }
+          confirmLabel="削除"
+          onConfirm={async () => {
+            await remove({ kind: 'theme', id: theme.id })
+            // 開いていたテーマが無くなるので、トップへ戻る（「元に戻す」の通知はトップで出る）
+            location.hash = paths.top
+          }}
+          onClose={() => setModal(null)}
+        />
+      )}
       {/* テーマ画面の「トピックを追加」もテーマのチップの形（v35 18.1）。このテーマを選んだ状態で開く */}
       {modal?.kind === 'addTopic' && <TopicForm defaultThemeId={theme.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'editTopic' && <TopicForm topic={modal.topic} onClose={() => setModal(null)} />}
