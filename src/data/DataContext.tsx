@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ConflictDialog } from '../components/ConflictDialog'
 import type { PickedDriveItem } from '../lib/googlePicker'
 import { shouldShowToast, TOAST_MS, type ToastKind } from '../lib/toast'
+import toastCheck from '../assets/icons/toast-check.svg'
+import toastWarning from '../assets/icons/toast-warning.svg'
 import type { DataFile, SourceTopic, Topic } from '../lib/types'
 import { changedIds, linkKey } from './changes'
 import { deleteOperation, GONE, OperationError, snapshotForDelete, type DeletedSnapshot, type DeleteTarget } from './operations'
@@ -133,6 +135,9 @@ export function DataProvider({
   const toastSeq = useRef(0)
   const toastTimer = useRef<number | undefined>(undefined)
   const leavingTimer = useRef<number | undefined>(undefined)
+  // 残りの表示時間（ms。null は自動では消さない）と、数えはじめた時刻（止めている間は null）
+  const toastLeft = useRef<number | null>(null)
+  const toastStart = useRef<number | null>(null)
   // 一覧で変えたもの（状態の変更・削除）の保存中の id
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   // 変わった行（光らせる）。行の要素は rowRef で登録される
@@ -213,6 +218,8 @@ export function DataProvider({
     const next = { ...t, id: ++toastSeq.current }
     toastRef.current = next
     setToast(next)
+    toastLeft.current = ms
+    toastStart.current = Date.now()
     if (ms !== null) toastTimer.current = window.setTimeout(() => hideToast(next.id), ms)
     // hideToast は下で定義（同じ描画の中で使うだけ）
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,6 +237,24 @@ export function DataProvider({
   }
 
   showToastRef.current = showToast
+
+  /*
+   * マウスを乗せている間は残り時間を止める（v39 単位11。Muse の仕様書 v16 20.2・12.5）。
+   * 帯（CSS の .toast-bar）も同じ間だけ止まる
+   */
+  const pauseToast = () => {
+    const cur = toastRef.current
+    if (!cur || toastLeft.current === null || toastStart.current === null) return
+    window.clearTimeout(toastTimer.current)
+    toastLeft.current = Math.max(0, toastLeft.current - (Date.now() - toastStart.current))
+    toastStart.current = null
+  }
+  const resumeToast = () => {
+    const cur = toastRef.current
+    if (!cur || toastLeft.current === null || toastStart.current !== null) return
+    toastStart.current = Date.now()
+    toastTimer.current = window.setTimeout(() => hideToast(cur.id), toastLeft.current)
+  }
   const showNotice = useCallback((text: string) => showToast({ kind: 'info', text }), [showToast])
 
   const notifyCopy = useCallback(
@@ -495,7 +520,15 @@ export function DataProvider({
       {/* 画面下の通知（v22）: 下から 8px＋フェードで出て（180ms）、フェードで消える（150ms）。読み上げは status、失敗は alert */}
       {/* 置き換わったら作り直して、新しい通知の出る動きをはじめから */}
       {(toast ?? leaving) && (
-        <ToastView key={(toast ?? leaving)!.id} toast={(toast ?? leaving)!} leaving={!toast} onAction={() => toast && hideToast(toast.id)} />
+        <ToastView
+          key={(toast ?? leaving)!.id}
+          toast={(toast ?? leaving)!}
+          leaving={!toast}
+          duration={toastLeft.current}
+          onAction={() => toast && hideToast(toast.id)}
+          onPause={pauseToast}
+          onResume={resumeToast}
+        />
       )}
       {conflict && (
         <ConflictDialog
@@ -508,13 +541,33 @@ export function DataProvider({
   )
 }
 
-function ToastView({ toast, leaving, onAction }: { toast: Toast; leaving: boolean; onAction: () => void }) {
+function ToastView({
+  toast,
+  leaving,
+  duration,
+  onAction,
+  onPause,
+  onResume,
+}: {
+  toast: Toast
+  leaving: boolean
+  duration: number | null
+  onAction: () => void
+  onPause: () => void
+  onResume: () => void
+}) {
+  // 「元に戻す」がある知らせだけ、下に残り時間の帯（Figma「試作-知らせの一覧」）。出たときの長さで減らしはじめる
+  const [barMs] = useState(() => (toast.kind === 'undo' && toast.action && duration ? duration : null))
   return (
     <div
-      className={`toast toast-${toast.kind}${leaving ? ' leaving' : ''}`}
+      className={`toast toast-${toast.kind}${toast.action ? ' has-action' : ''}${leaving ? ' leaving' : ''}`}
       role={toast.kind === 'error' ? 'alert' : 'status'}
       aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
+      onMouseEnter={onPause}
+      onMouseLeave={onResume}
     >
+      {toast.kind === 'copy' && <img className="toast-icon" src={toastCheck} alt="" width={16} height={16} />}
+      {toast.kind === 'error' && <img className="toast-icon" src={toastWarning} alt="" width={16} height={16} />}
       <span className="toast-text">{toast.text}</span>
       {toast.action && !leaving && (
         <button
@@ -528,6 +581,7 @@ function ToastView({ toast, leaving, onAction }: { toast: Toast; leaving: boolea
           {toast.action.label}
         </button>
       )}
+      {barMs !== null && <span className="toast-bar" style={{ animationDuration: `${barMs}ms` }} aria-hidden="true" />}
     </div>
   )
 }

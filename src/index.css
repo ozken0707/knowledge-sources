@@ -1416,3 +1416,31 @@ button.danger:active:not(:disabled) { background-color: #842222; }
 @media (prefers-reduced-motion: reduce) {
   .drawer-layer.closing .sidebar.drawer, .drawer-layer.closing .drawer-scrim { animation: none; }
 }
+
+/* =====================================================================
+ * 画面下の知らせ（v39 単位11。Figma「試作-知らせの一覧」、Muse の仕様書 v16 20.2・12.5）
+ * 濃い地 #2B2D33・角丸 8・影 0 8px 24px 25%。文字 14px 白。高さ 43（ボタンがあれば 52）
+ * 「元に戻す」: 地 白10%・高さ 30・幅 80・角丸 7・14px Medium #C8CDF7。左右の内側 16（ボタンの右は 12）
+ * 残り時間の帯: 下に 3px #8F98E8（右の角丸 1.5）。表示の長さで減りきり、マウスを乗せている間は止まる
+ * ===================================================================== */
+.toast {
+  gap: 14px; min-width: 0; height: 43px; padding: 0 16px; overflow: hidden; border: 0; border-radius: 8px;
+  background: #2b2d33; box-shadow: 0 8px 24px rgba(20, 20, 30, 0.25); color: #fff; line-height: 21px;
+}
+.toast.has-action { gap: 13px; height: 52px; padding-right: 12px; }
+.toast-icon { flex: none; display: block; }
+.toast-button {
+  height: 30px; min-width: 80px; padding: 0 12px; border-radius: 7px; background: rgba(255, 255, 255, 0.1);
+  color: #c8cdf7; font-size: 14px; font-weight: 500;
+}
+.toast-button:hover { text-decoration: none; }
+@media (hover: hover) and (pointer: fine) {
+  .toast-button:hover { background: rgba(255, 255, 255, 0.16); }
+}
+.toast-button:active { background: rgba(255, 255, 255, 0.2); }
+.toast-bar {
+  position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; border-radius: 0 1.5px 1.5px 0; background: #8f98e8;
+  transform-origin: left center; animation: toast-countdown linear forwards;
+}
+.toast:hover .toast-bar { animation-play-state: paused; }
+@keyframes toast-countdown { to { transform: scaleX(0); } }
