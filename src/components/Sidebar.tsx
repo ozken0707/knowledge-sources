@@ -16,7 +16,10 @@ export function Sidebar({
   variant,
   route,
   onClose,
+  motion,
 }: {
+  /** PC のサイドバーの開け閉めの動き（v18 21.3）。in＝左から出す、out＝逆に戻す。開いたまま画面を移るときは付けない */
+  motion?: 'in' | 'out' | null
   variant: 'sidebar' | 'drawer'
   route: Route
   onClose: () => void
@@ -31,7 +34,7 @@ export function Sidebar({
   const orphans = ready ? orphanSources(data).length : 0
 
   return (
-    <aside className={drawer ? 'sidebar drawer' : 'sidebar'} id={drawer ? 'drawer' : undefined} aria-label={drawer ? 'メニュー' : 'サイドバー'}>
+    <aside className={drawer ? 'sidebar drawer' : motion ? `sidebar motion-${motion}` : 'sidebar'} id={drawer ? 'drawer' : undefined} aria-label={drawer ? 'メニュー' : 'サイドバー'}>
       <div className="sidebar-head">
         <span className="sidebar-heading">テーマ</span>
         <button

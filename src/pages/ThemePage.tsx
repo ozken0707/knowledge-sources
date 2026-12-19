@@ -184,16 +184,17 @@ export function ThemePage({ themeId }: { themeId: string }) {
                 </h2>
                 {/* 件数は数字だけ（Figma のトピック見出し「確率・統計 2」） */}
                 <span className="count" aria-label={`${total}件`}>{total}</span>
-                {/* 右端に小さな「＋」（常に出す。押すとこのトピックを選んだ状態でソースのフォーム）→ 10px →「⋮」（直す・消すだけ。v16 5.2・20.3） */}
+                {/* 件数から 8px に「＋」（PC 24px・スマホ 22px、押せる範囲は 44px 四方。Muse の仕様書 v18 21.5）。押すとこのトピックを選んだ状態でソースのフォーム */}
+                <button
+                  type="button"
+                  className="topic-plus"
+                  aria-label={`「${topic.name}」にソースを追加`}
+                  onClick={() => setModal({ kind: 'addSource', topicId: topic.id })}
+                >
+                  <Icon name="plus" size={14} />
+                </button>
+                {/* 右端は「⋮」だけ（直す・ピン留め・消す） */}
                 <div className="topic-head-actions">
-                  <button
-                    type="button"
-                    className="plus-button"
-                    aria-label={`「${topic.name}」にソースを追加`}
-                    onClick={() => setModal({ kind: 'addSource', topicId: topic.id })}
-                  >
-                    <Icon name="plus" size={15} />
-                  </button>
                   <MoreMenu
                     label={`「${topic.name}」のメニュー`}
                     items={[

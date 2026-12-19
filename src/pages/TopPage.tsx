@@ -8,7 +8,7 @@ import { ImportData, type ImportDataHandle } from '../components/ImportData'
 import { SourceForm } from '../components/SourceForm'
 import { ThemeForm } from '../components/ThemeForm'
 import { useLoadedData } from '../data/DataContext'
-import { paths } from '../lib/router'
+import { markCardTransition, paths } from '../lib/router'
 import { filterThemes } from '../lib/search'
 import { orphanSources, sortedThemes, themeCounts, topicsOfThemeByName } from '../lib/selectors'
 import { themeStyle } from '../lib/themeColors'
@@ -125,22 +125,30 @@ function ThemeCard({ data, theme }: { data: DataFile; theme: Theme }) {
   const sourceIds = new Set(data.sourceTopics.filter((st) => topicIds.has(st.topicId)).map((st) => st.sourceId))
   const inProgress = data.sources.filter((s) => sourceIds.has(s.id) && s.status === 'using').length
   return (
-    <a className="theme-card" href={paths.theme(theme.id)} style={themeStyle(theme.color)}>
+    <a
+      className="theme-card"
+      href={paths.theme(theme.id)}
+      style={themeStyle(theme.color)}
+      data-theme-id={theme.id}
+      // 押したカードから見出し帯へ広がる動き（v18 21.8。src/lib/router.ts）
+      onClick={(e) => {
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) markCardTransition(theme.id)
+      }}
+    >
       <span className="theme-card-head">
         <span className="theme-name">
           {theme.name}
           {theme.favorite && <PinMark size={16} />}
         </span>
-        {/* スマホは進行中の数をここに（「進行中 n n件」。Figma「試作-スマホのトップ」） */}
+        {/* スマホは進行中の数をここに（「進行中 1」「ソース 14」の並び。Muse の仕様書 v18 21.4） */}
         {inProgress > 0 && (
           <span className="theme-card-progress sp-only">
             進行中<span className="num">{inProgress}</span>
           </span>
         )}
+        {/* 何の数かを書く所は「ソース 8」の形（PC もスマホも。v18 21.4） */}
         <span className="theme-card-count">
-          <span className="pc-only">ソース</span>
-          <span className="num">{counts.sources}</span>
-          <span className="sp-only">件</span>
+          ソース<span className="num">{counts.sources}</span>
         </span>
       </span>
       {topics.length > 0 && (

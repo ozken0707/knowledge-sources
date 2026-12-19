@@ -257,8 +257,19 @@ export function SourceRow({
         <div className="source-title-line">{titleLine}</div>
         {error && <p className="form-error">{error}</p>}
       </div>
-      {/* 行き先が URL でないときは、タイトルの右に 12px で（スマホは状態バッジの右。Figma の部品「ソース行」） */}
+      {/* 行き先が URL でないときは、タイトルの右に 12px で（スマホは2段目。Figma の部品「ソース行」） */}
       {destinationLine}
+      {/*
+       * スマホの2段目（Muse の仕様書 v18 21.6）: 行き先・トピックのチップ・「テーマ › トピック」のどれかがある行だけに出す。
+       * PC ではタイトルの行の中に出すので、ここは CSS でスマホのときだけ見せる
+       */}
+      {(destinationLine || topics || place) && (
+        <div className="source-sub">
+          {destinationLine}
+          {topics}
+          {place}
+        </div>
+      )}
       <div className="source-side">
         {/* 「保存中…」は 300ms たっても終わらないときだけフェードで出る（CSS の .wait） */}
         {pending && <span className="saving wait">保存中…</span>}

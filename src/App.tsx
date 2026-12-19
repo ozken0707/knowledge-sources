@@ -15,6 +15,7 @@ import { pickDriveItem, pickFolder } from './lib/googlePicker'
 import { consumeUpdatedNotice } from './lib/pwa'
 import { paths, useRoute } from './lib/router'
 import { APP_ICON } from './lib/appIcon'
+import { isSlashKey } from './lib/keys'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
 import { clearPendingShared, pendingShared } from './lib/share'
 import { SourceForm } from './components/SourceForm'
@@ -158,10 +159,34 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
   const route = useRoute()
   // PC 幅のサイドバー。開閉の状態は端末に覚える（仕様書 v11 5.5）
   const [sidebarOpen, setSidebarOpen] = useState(loadSidebarOpen)
+  /*
+   * 開け閉めの動き（Muse の仕様書 v18 21.3）: 開くときは左から 200ms で出し、中身の列も同じ間に横へ動く（サイドバーの左の余白を
+   * -幅 → 0 にする）。閉じるときは同じ動きを逆に再生してから消す。「視差効果を減らす」ではすぐ切り替える。
+   * 起動したときや、開いたまま画面を移るときは動かさない
+   */
+  const [sidebarMotion, setSidebarMotion] = useState<'in' | 'out' | null>(null)
+  const sidebarTimer = useRef(0)
   const toggleSidebar = (open: boolean) => {
-    setSidebarOpen(open)
+    window.clearTimeout(sidebarTimer.current)
     storeSidebarOpen(open)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setSidebarMotion(null)
+      setSidebarOpen(open)
+      return
+    }
+    if (open) {
+      setSidebarOpen(true)
+      setSidebarMotion('in')
+      sidebarTimer.current = window.setTimeout(() => setSidebarMotion(null), 200)
+    } else {
+      setSidebarMotion('out')
+      sidebarTimer.current = window.setTimeout(() => {
+        setSidebarOpen(false)
+        setSidebarMotion(null)
+      }, 200)
+    }
   }
+  useEffect(() => () => window.clearTimeout(sidebarTimer.current), [])
   // スマホ幅のドロワー。開閉は覚えない（毎回閉じた状態から始める）
   const [drawerOpen, setDrawerOpen] = useState(false)
   /*
@@ -195,21 +220,30 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [drawerOpen, drawerClosing, closeDrawer])
-  // 「/」で検索画面へ（上部バーの「ソースを検索」欄の「/」の印。Muse の仕様書 v16 12.1）。入力中・モーダルの中では効かせない
+  // 「/」で検索画面へ（上部バーの「ソースを検索」欄の「/」の印）。入力中・モーダルの中では効かせない。
+  // Mac の日本語入力が「かな」のときは e.key が「/」にならない（「・」など）ので、Shift なしの e.code === 'Slash' も受ける。
+  // 検索画面にいるときは検索欄にフォーカスを移す（Muse の仕様書 v18 21.1）
   useEffect(() => {
     if (!sidebar) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+      if (!isSlashKey(e)) return
       const t = e.target as HTMLElement | null
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
       if (document.querySelector('.modal-backdrop')) return
       e.preventDefault()
+      if (location.hash.startsWith(paths.search)) {
+        document.querySelector<HTMLInputElement>('.search-page .search-box input')?.focus()
+        return
+      }
       location.hash = paths.search
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sidebar])
   const showSidebar = sidebar && sidebarOpen
+  // 閉じる動きの途中は、もう閉じたものとして扱う（ボタンを押したらまた開く）
+  const sidebarShown = sidebarOpen && sidebarMotion !== 'out'
   const onSearch = route.name === 'search'
   return (
     <div className={`app page-${route.name}${showSidebar ? ' with-sidebar' : ''}`}>
@@ -233,10 +267,10 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
             <button
               type="button"
               className="header-icon-button sidebar-open"
-              aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-              title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-              aria-expanded={sidebarOpen}
-              onClick={() => toggleSidebar(!sidebarOpen)}
+              aria-label={sidebarShown ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+              title={sidebarShown ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+              aria-expanded={sidebarShown}
+              onClick={() => toggleSidebar(!sidebarShown)}
             >
               <Icon name="menu" size={20} />
             </button>
@@ -284,7 +318,7 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
         </div>
       )}
       <div className="app-body">
-        {showSidebar && <Sidebar variant="sidebar" route={route} onClose={() => toggleSidebar(false)} />}
+        {showSidebar && <Sidebar variant="sidebar" route={route} onClose={() => toggleSidebar(false)} motion={sidebarMotion} />}
         {sidebar && drawerOpen && (
           <div className={drawerClosing ? 'drawer-layer closing' : 'drawer-layer'}>
             <div className="drawer-scrim" onClick={closeDrawer} aria-hidden="true" />

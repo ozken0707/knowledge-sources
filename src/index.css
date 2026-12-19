@@ -1885,3 +1885,100 @@ mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); colo
 /* 読み込み確認はボタンが3つ並ぶので、確認の幅 440px を少し広げる（Figma は 438px だが、同じ文字の幅で1行に収まらないため） */
 .modal:has(.import-export-button) { max-width: 476px; }
 .modal .modal-actions.has-extra > button { font-size: 13px; }
+/*
+ * v41 単位14 使って気になった点への対応（Muse の仕様書 v18 21章。Figma「画面案 E」直し済み）
+ */
+/* 21.2 見出しのすぐ下（最初のソース行の上）の線を出さない。行と行の間の線は残す */
+:is(.topic-section, .search-group, .progress-group, .recent-sources) .source-list > .source-row:first-child { border-top: 0; }
+/* 21.3 PC のサイドバーの開け閉め: 左の余白を -幅 → 0 にして左から出し、中身の列も一緒に横へ動かす（200ms） */
+@keyframes sidebar-in { from { margin-left: calc(-1 * var(--sidebar-w)); } to { margin-left: 0; } }
+@keyframes sidebar-out { from { margin-left: 0; } to { margin-left: calc(-1 * var(--sidebar-w)); } }
+.sidebar.motion-in { animation: sidebar-in 200ms var(--ease-out); }
+.sidebar.motion-out { animation: sidebar-out 200ms var(--ease-out) forwards; }
+/* 21.5 トピック見出しの「＋」: 件数から 8px、PC 24px・スマホ 22px・角丸 6、地はアクセント/薄い面、枠なし、＋はアクセント/文字。押せる範囲 44px 四方 */
+.topic-plus {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; margin-left: 0; padding: 0; border: 0; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text);
+}
+.topic-plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.topic-plus:active { background-color: #dfe2f6; }
+@media (hover: hover) and (pointer: fine) {
+  .topic-plus:hover { background-color: #e4e7f8; }
+}
+.topic-head > .count + .topic-plus { margin-left: 0; }
+/* 21.7 トップのテーマのカード: 1px の内側の枠（テーマの基本の色 28%＋白）と弱い影。マウス端末だけ hover で 1px 上へ・影を強める（150ms） */
+.theme-card {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-color) 28%, #fff), 0 1px 2px rgba(20, 20, 40, 0.05), 0 3px 10px rgba(20, 20, 40, 0.05);
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.theme-card:active { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-color) 28%, #fff), 0 1px 2px rgba(20, 20, 40, 0.05), 0 3px 10px rgba(20, 20, 40, 0.05); }
+@media (hover: hover) and (pointer: fine) {
+  .theme-card:hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-color) 28%, #fff), 0 2px 4px rgba(20, 20, 40, 0.06), 0 8px 20px rgba(20, 20, 40, 0.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-card:hover { transform: none; }
+}
+/* 21.4 スマホのカードは「進行中 1」「ソース 14」 */
+.theme-card-count .num { margin-left: 4px; }
+/*
+ * 21.8 トップのカード → テーマ画面の動き（src/lib/router.ts）。カードと見出し帯（theme-band）、名前と題名（theme-band-title）をつなぐ。
+ * 帯は地を幅いっぱいに描く（遷移の間だけ、border-image の外へのはみ出しをやめて、包みの要素に地を付ける）
+ */
+html:is(.card-transition, .card-transition-back) .app-header { view-transition-name: app-header; }
+html:is(.card-transition, .card-transition-back) .sidebar:not(.drawer) { view-transition-name: sidebar; }
+html:is(.card-transition, .card-transition-back) .theme-page .theme-band {
+  margin: 0 calc(-1 * var(--pad-x)); padding-left: var(--pad-x); padding-right: var(--pad-x); border-image: none; background: var(--theme-soft);
+}
+@media (max-width: 767px) {
+  html:is(.card-transition, .card-transition-back) .theme-page .theme-band { margin: 0; padding-left: 0; padding-right: 0; background: none; }
+  html:is(.card-transition, .card-transition-back) .theme-page .theme-band-wrap {
+    margin: 0 calc(-1 * var(--pad-x)); padding-left: var(--pad-x); padding-right: var(--pad-x); border-image: none; background: var(--theme-soft);
+  }
+}
+/* 広がる途中で元の中身（カードのトピックや帯の数字）が引き伸ばされて見えないよう、前の絵は早めに消す */
+::view-transition-old(theme-band) { animation-name: fade-out; animation-duration: 120ms; }
+::view-transition-group(sidebar), ::view-transition-old(sidebar), ::view-transition-new(sidebar) { animation: none; }
+::view-transition-old(sidebar) { opacity: 0; }
+::view-transition-group(theme-band), ::view-transition-group(theme-band-title) { animation-duration: 300ms; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+::view-transition-old(theme-band), ::view-transition-new(theme-band) { height: 100%; animation-duration: 300ms; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+::view-transition-old(theme-band-title), ::view-transition-new(theme-band-title) { height: 100%; width: auto; animation-duration: 300ms; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.card-transition::view-transition-old(root) { animation: fade-out 200ms var(--ease-out) forwards; }
+html.card-transition::view-transition-new(root) { animation: rise-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms backwards; }
+html.card-transition-back::view-transition-group(theme-band), html.card-transition-back::view-transition-group(theme-band-title),
+html.card-transition-back::view-transition-old(theme-band), html.card-transition-back::view-transition-new(theme-band),
+html.card-transition-back::view-transition-old(theme-band-title), html.card-transition-back::view-transition-new(theme-band-title) { animation-duration: 280ms; }
+html.card-transition-back::view-transition-old(root) { animation: fade-out 140ms var(--ease-out) forwards; }
+html.card-transition-back::view-transition-new(root) { animation: fade-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (max-width: 767px) {
+  .topic-plus { width: 22px; height: 22px; }
+}
+@media (max-width: 600px) {
+  /*
+   * 21.6 スマホのソース行: 1段目 種類アイコン → タイトル（メモの印）… 状態バッジ（⋮の左 10px）→ ⋮。
+   * 2段目は行き先・トピックのチップ・「テーマ › トピック」がある行だけ。2段目の無い行は高さ 46px。アイコンと ⋮ は縦の中央
+   */
+  .source-row, .search-group .source-row, .recent-sources .source-row {
+    grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: 'icon title status more';
+    column-gap: 10px; row-gap: 2px; min-height: 46px; padding: 6px 9px 6px 0;
+  }
+  .source-row:has(> .source-sub) { grid-template-areas: 'icon title status more' 'icon sub sub more'; padding: 8px 9px 8px 0; }
+  .source-row > .kind-icon, .source-side > .menu:has(> .more-button) { grid-row: 1 / -1; align-self: center; }
+  .source-side > .menu:has(> .status-button) { grid-area: status; justify-self: end; align-self: center; }
+  .source-side > .saving { grid-area: status; justify-self: end; align-self: end; transform: translateY(100%); }
+  .source-side > .insert-link { grid-area: sub; justify-self: end; }
+  .source-row > .source-destination { display: none; }
+  .source-row > .source-sub { grid-area: sub; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .source-sub > .source-destination { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .source-sub > .source-topics { margin: 0; }
+  .source-sub > .source-location { margin: 0; }
+  .source-title-line > .source-topics, .source-title-line > .source-location { display: none; }
+  .source-title-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+@media (min-width: 601px) {
+  .source-sub { display: none; }
+}
+html.card-transition-back::view-transition-old(theme-band) { animation-duration: 120ms; }
