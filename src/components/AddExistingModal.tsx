@@ -76,6 +76,7 @@ export function AddExistingModal({ themeId, topicId, onClose }: { themeId: strin
               disabled={busy}
             >
               {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
+              {t.id === liveTarget && <Icon name="check" size={12} className="choice-check" />}
               {t.favorite && <PinMark size={12} />}
               {t.name}
             </button>

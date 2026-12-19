@@ -5,7 +5,7 @@ import type { DataFile, Source, Theme, Topic } from './types'
 
 /**
  * ソースの所属（テーマ › トピック）。並びはテーマ名 → トピック名の辞書順。
- * お気に入りは効かせない（v33。追補7: 「In Progress のソース」の「テーマ › トピック」の代表は辞書順のまま）
+ * お気に入りは効かせない（v33。追補7: 「進行中のソース」の「テーマ › トピック」の代表は辞書順のまま）
  */
 export function membershipsOfSource(data: DataFile, sourceId: string): { theme: Theme; topic: Topic }[] {
   const topicIds = new Set(data.sourceTopics.filter((st) => st.sourceId === sourceId).map((st) => st.topicId))
@@ -25,7 +25,7 @@ export function locationLabel(data: DataFile, sourceId: string): string {
 }
 
 /**
- * In Progress のソース・最近開いたソースの行の「⋮」（v31。Muse の仕様書 v9 16.2・16.3 の追加の判定）。
+ * 進行中のソース・最近開いたソースの行の「⋮」（v31。Muse の仕様書 v9 16.2・16.3 の追加の判定）。
  * 所属があれば検索結果と同じ形（全部のテーマの所属）、未所属なら未所属画面と同じ（編集／トピックに入れる／ソースを削除）
  */
 export function rowMenuOf(data: DataFile, sourceId: string): { kind: 'memberships'; topics: Topic[] } | { kind: 'orphan' } {
@@ -33,7 +33,7 @@ export function rowMenuOf(data: DataFile, sourceId: string): { kind: 'membership
   return topics.length > 0 ? { kind: 'memberships', topics } : { kind: 'orphan' }
 }
 
-/** 状態が In Progress のソース（16.2）。タイトルの辞書順、全件 */
+/** 状態が 進行中のソース（16.2）。タイトルの辞書順、全件 */
 export function inProgressSources(data: DataFile): Source[] {
   return sortSources(data.sources.filter((s) => s.status === 'using'))
 }
@@ -166,7 +166,7 @@ export interface InProgressGroup {
 }
 
 /**
- * 「In Progress のソース」のテーマ見出し（v35。Muse の仕様書 v9 18.2。Figma「追補8-In Progressのソース（テーマ見出し）」）。
+ * 「進行中のソース」のテーマ見出し（v35。Muse の仕様書 v9 18.2。Figma「追補8-進行中のソース（テーマ見出し）」）。
  * - テーマの並びはお気に入りが先・辞書順（検索結果と同じ）。グループの中はタイトルの辞書順
  * - 複数のテーマに属するソースは、それぞれのグループに出る。同じテーマの中で2つ以上のトピックに入っていても1行
  * - 未所属は最後に「未所属」としてまとめる。行の無いグループは出さない

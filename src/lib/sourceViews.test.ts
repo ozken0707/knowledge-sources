@@ -94,8 +94,8 @@ describe('同じ行き先（15.4）', () => {
   })
 })
 
-describe('In Progress・テーマ › トピック（16.2）', () => {
-  it('In Progress は辞書順で全件', () => {
+describe('進行中・テーマ › トピック（16.2）', () => {
+  it('進行中 は辞書順で全件', () => {
     expect(inProgressSources(data).map((s) => s.id)).toEqual(['b', 'c', 'e'])
   })
   it('所属が複数なら辞書順で最初、未所属なら「未所属」', () => {
@@ -104,7 +104,7 @@ describe('In Progress・テーマ › トピック（16.2）', () => {
   })
 })
 
-describe('In Progress・最近開いたの行の ⋮（v31）', () => {
+describe('進行中・最近開いたの行の ⋮（v31）', () => {
   it('未所属なら「トピックに入れる」の形、所属があれば全部の所属', () => {
     expect(rowMenuOf(data, 'd')).toEqual({ kind: 'orphan' })
     const m = rowMenuOf(data, 'e')
@@ -138,7 +138,7 @@ describe('保存で増えた要素（v35 18.1）', () => {
   })
 })
 
-describe('In Progress のソースのテーマ見出し（v35 18.2）', () => {
+describe('進行中のソースのテーマ見出し（v35 18.2）', () => {
   const d: DataFile = {
     ...data,
     themes: [...data.themes.map((x) => (x.id === 'math' ? { ...x, favorite: true } : x))],

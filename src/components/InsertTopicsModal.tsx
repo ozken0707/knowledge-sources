@@ -5,7 +5,7 @@ import { hasManyEntrances, initialThemeForNewTopic } from '../lib/sourceViews'
 import type { Source } from '../lib/types'
 import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
-import { PinMark } from './Icons'
+import { Icon, PinMark } from './Icons'
 import { KindIcon, MultiEntranceIcon } from './KindIcon'
 import { FormActions, Modal } from './Modal'
 
@@ -16,7 +16,16 @@ import { FormActions, Modal } from './Modal'
  * チップの下に「＋ トピックを追加」「＋ テーマを追加」（v35。Muse の仕様書 v9 18.1。Figma「追補8-トピックに入れる（＋ トピックを追加付き）」）。
  * 作ったトピックは、入れる先として選んだ状態で戻る
  */
-export function InsertTopicsModal({ source, onClose }: { source: Source; onClose: () => void }) {
+export function InsertTopicsModal({
+  source,
+  onClose,
+  onDone,
+}: {
+  source: Source
+  onClose: () => void
+  /** 入れ終えたあとに呼ぶ（同じ行き先の知らせの「既存のソースを使う」から開いたとき、下のフォームも閉じるため。v40） */
+  onDone?: () => void
+}) {
   const data = useLoadedData()
   const { linkTopics } = useData()
   const [topicIds, setTopicIds] = useState<string[]>([])
@@ -32,6 +41,7 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
     try {
       await linkTopics(source.id, live)
       onClose()
+      onDone?.()
     } catch (e) {
       setError(errorText(e))
       setBusy(false)
@@ -74,7 +84,8 @@ export function InsertTopicsModal({ source, onClose }: { source: Source; onClose
                           onClick={() => toggle(t.id)}
                         >
                           {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
-                          {t.favorite && <PinMark size={12} />}
+                          {on && <Icon name="check" size={12} className="choice-check" />}
+                  {t.favorite && <PinMark size={12} />}
                           {t.name}
                         </button>
                       )

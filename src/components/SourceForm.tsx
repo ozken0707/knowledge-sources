@@ -17,6 +17,7 @@ import { AddTopicLinks } from './AddTopicLinks'
 import { errorText } from './errorText'
 import { Icon, PinMark } from './Icons'
 import { KindIcon } from './KindIcon'
+import { InsertTopicsModal } from './InsertTopicsModal'
 import { FieldError, FormActions, FormBanner, Modal } from './Modal'
 
 type Field = 'title' | 'topicIds' | 'status'
@@ -44,8 +45,9 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
     >
-      {kind && <KindIcon kind={kind} size={14} decorative />}
-      {/* お気に入りのトピックは文字の前に★（12px。v33 追補7） */}
+      {/* 選んだチップは先頭にチェック。種類のチップではアイコンの代わりにチェック（Muse の仕様書 v17。v40） */}
+      {selected ? <Icon name="check" size={12} className="choice-check" /> : kind && <KindIcon kind={kind} size={14} decorative />}
+      {/* ピン留めのトピックは文字の前にピン（12px。v33 追補7） */}
       {favorite && <PinMark size={12} />}
       {children}
     </button>
@@ -111,6 +113,8 @@ export function SourceForm({
   )
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
+  // 同じ行き先の知らせで「既存のソースを使う」を押したが、トピックを選んでいなかったとき: そのソースのトピック選び（v40）
+  const [pickFor, setPickFor] = useState<string | null>(null)
   // 選んでいたトピックが見つからなくなった（別の端末で削除など）。選択から外して知らせる（v35 18.1）
   // 知らせにトピック名を出すため、開いた時点の名前を控える（Figma「試作-選んでいたトピックが消えたフォーム」）
   const [topicNames] = useState(() => new Map(data.topics.map((t) => [t.id, t.name])))
@@ -194,8 +198,9 @@ export function SourceForm({
   const multi = drafts.length >= 2
 
   /**
-   * 同じ行き先のソースがあるときの知らせ（v30 15.4。Figma「関連2-同じ行き先の知らせ-PC」）。行き先の欄の下に出す。保存は止めない。
-   * 「こちらをこのトピックに追加」で、新規作成（編集）はやめて、既存のソースをフォームで選んでいるトピックに追加し、フォームを閉じる（追加された行は光る）
+   * 同じ行き先のソースがあるときの知らせ（Muse の仕様書 v17 15.4。Figma「試作-共有から開いたフォーム」）。行き先の欄の下に出す。保存は止めない。
+   * 「既存のソースを使う」はいつでも押せる。トピックを選んでいれば、新規作成（編集）はやめて既存のソースをそのトピックに追加し、フォームを閉じる（追加された行は光る）。
+   * 選んでいなければ「トピックに入れる」と同じ画面を開き、選んだトピックに入れたらフォームも閉じる
    */
   const addToSelected = async (existingId: string) => {
     setBusy(true)
@@ -220,16 +225,19 @@ export function SourceForm({
               <p className="same-destination-source">
                 「{m.title}」（{locationLabel(data, m.id)}）
               </p>
+              <p className="same-destination-note">別のソースとして残すなら、このまま保存できます</p>
             </div>
-            <button
-              type="button"
-              className="same-destination-button"
-              disabled={topicIds.length === 0 || busy}
-              title={topicIds.length === 0 ? '先にトピックを選んでください' : undefined}
-              onClick={() => void addToSelected(m.id)}
-            >
-              こちらをこのトピックに追加
-            </button>
+            <div className="same-destination-action">
+              <button
+                type="button"
+                className="same-destination-button"
+                disabled={busy}
+                onClick={() => (topicIds.length > 0 ? void addToSelected(m.id) : setPickFor(m.id))}
+              >
+                既存のソースを使う
+              </button>
+              <span className="same-destination-hint">押すとトピックを選べます</span>
+            </div>
           </div>
         ))}
       </div>
@@ -440,6 +448,13 @@ export function SourceForm({
 
         <FormActions busy={busy} onCancel={onClose} />
       </form>
+      {pickFor && data.sources.some((s) => s.id === pickFor) && (
+        <InsertTopicsModal
+          source={data.sources.find((s) => s.id === pickFor)!}
+          onClose={() => setPickFor(null)}
+          onDone={onClose}
+        />
+      )}
     </Modal>
   )
 }

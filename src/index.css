@@ -5,21 +5,21 @@
   --bg-soft: #f4f4f6; /* グレー/面-4（タグ・行の地） */
   --surface-1: #fafafb; /* グレー/面-1（上部バーの検索欄） */
   --surface-3: #f6f6f8; /* グレー/面-3（左のテーマ一覧） */
-  --surface-6: #f2f2f4; /* グレー/面-6（Finished のバッジ） */
+  --surface-6: #f2f2f4; /* グレー/面-6（完了 のバッジ） */
   --line: #ebebee; /* グレー/線-3（上部バーの下の線） */
   --line-1: #f0f0f3; /* グレー/線-1（ソース行の区切り） */
   --line-4: #e8e8ec; /* グレー/線-4（左のテーマ一覧の右の線） */
   --line-5: #e6e6ea; /* グレー/線-5（トピックの追加ボタンの枠） */
-  --line-6: #e3e3e7; /* グレー/線-6（入力欄・Not Started のバッジの枠） */
+  --line-6: #e3e3e7; /* グレー/線-6（入力欄・未着手 のバッジの枠） */
   --heading: #1f2023; /* グレー/文字-強 */
   --fg: #3a3e45; /* グレー/文字-本文 */
   --fg-mid: #4b4f57; /* グレー/文字-中（見出し帯の数字） */
-  --fg-weak: #5b6068; /* グレー/文字-弱（Finished の文字） */
+  --fg-weak: #5b6068; /* グレー/文字-弱（完了 の文字） */
   --fg-strong-button: #2a2d33; /* グレー/濃い文字（二番手のボタンの文字） */
   --muted: #6b7079; /* グレー/補足・アイコン */
   --placeholder: #757575; /* グレー/入力の例 */
   --accent: #5e6ad2; /* アクセント/主 */
-  --accent-text: #4650b8; /* アクセント/文字（In Progress のバッジ） */
+  --accent-text: #4650b8; /* アクセント/文字（進行中 のバッジ） */
   --accent-soft: #eef0fb; /* アクセント/薄い面 */
   --pin: #3a3e45; /* ピン留め/印（17章） */
   --danger: #b03030;
@@ -43,7 +43,7 @@
   --title-block-h: 100px; /* テーマ: 題名の帯の高さ */
   --title-bar-h: 82px; /* テーマ: 題名の縦線（スマホ 72px） */
   --title-gap-bottom: 20px; /* テーマ: 題名の帯 → 最初のトピック */
-  --topic-bar-h: 22px; /* グループ見出し（トピック見出し・検索結果と In Progress のテーマ見出し）の縦線。スマホ 20px（v37 見出し横の縦線の統一） */
+  --topic-bar-h: 22px; /* グループ見出し（トピック見出し・検索結果と 進行中 のテーマ見出し）の縦線。スマホ 20px（v37 見出し横の縦線の統一） */
   --topic-gap: 10px; /* トピック見出しの縦線・名前・件数・⋮ の間（v21 で 8 → 10px。文字の始まりが 14px で全画面そろう） */
   --topic-after: 6px; /* トピック見出し → 最初のソース行（スマホ 4px） */
   --source-pad-y: 9px; /* ソース行の上下（スマホ 8px） */
@@ -367,7 +367,7 @@ a.source-title.as-text { cursor: pointer; }
 .status-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 400; }
 .menu-item .status-label, .status-field .status-label { font-size: 13px; font-weight: 500; }
 .status-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-/* 一覧の状態の ▾ は状態色（色は行で指定）・文字と同じ大きさ（v17。画面案 D-状態プルダウン「Finished ▾」） */
+/* 一覧の状態の ▾ は状態色（色は行で指定）・文字と同じ大きさ（v17。画面案 D-状態プルダウン「完了 ▾」） */
 .status-button .caret { font-size: 1em; }
 .saving { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
@@ -670,7 +670,7 @@ a.source-title.as-text { cursor: pointer; }
 .menu-item.has-submenu.open { background: var(--bg-soft); }
 .submenu-caret { color: var(--muted); font-size: 12px; }
 .menu-list.submenu-list { z-index: 16; min-width: 180px; }
-/* トップ: 絞り込み欄 → 15px →「● In Progress のソース（n件） ›」→ 10px →「＋」の行（Figma「全体2-In Progressへのリンク-トップ」） */
+/* トップ: 絞り込み欄 → 15px →「● 進行中のソース（n件） ›」→ 10px →「＋」の行（Figma「全体2-進行中へのリンク-トップ」） */
 .progress-link {
   display: inline-flex; align-items: center; gap: 8px; margin-top: var(--top-plus-gap); font-size: 13px; line-height: 18px; color: var(--fg);
 }
@@ -680,9 +680,9 @@ a.source-title.as-text { cursor: pointer; }
 .progress-link-caret { color: var(--muted); margin-left: 0; }
 .top-page > .progress-link + .plus-row { margin-top: 10px; }
 .top-page > .progress-link:first-child { margin-top: var(--after-header-top); }
-/* 行に添える「テーマ › トピック」（In Progress のソース・最近開いたソース）: 小さく灰色。PC はタイトルの横 10px、スマホはタイトルの下 */
+/* 行に添える「テーマ › トピック」（進行中のソース・最近開いたソース）: 小さく灰色。PC はタイトルの横 10px、スマホはタイトルの下 */
 .source-location { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; }
-/* In Progress のソースで状態を変えた行: 状態の表示以外を 45%（保存中の行全体 60% とは別。Figma「…-状態を変えた直後」） */
+/* 進行中のソースで状態を変えた行: 状態の表示以外を 45%（保存中の行全体 60% とは別。Figma「…-状態を変えた直後」） */
 .source-row.is-faded > .kind-icon, .source-row.is-faded > .source-body, .source-row.is-faded .more-button { opacity: 0.45; }
 /* ソースが0件のトピックの入口（Figma「関連3-空のトピック」）: 見出し → 10px、文字の始まりはトピック名にそろえる、13px、部品同士 10px */
 .topic-empty {
@@ -738,7 +738,7 @@ a.source-title.as-text { cursor: pointer; }
 .picker-row .source-topics { margin-left: 10px; }
 .picker-actions .modal-actions { margin-top: 20px; }
 .picker-actions .form-error { margin-top: 12px; }
-/* In Progress のソースの見出し: 前に状態色の点（v32。トップのリンクと同じ見せ方。点は見出しの文字に合わせて 10px、点 → 文字 10px） */
+/* 進行中のソースの見出し: 前に状態色の点（v32。トップのリンクと同じ見せ方。点は見出しの文字に合わせて 10px、点 → 文字 10px） */
 .theme-head.plain .theme-title.progress-title { display: inline-flex; align-items: center; gap: 10px; }
 .progress-title .status-dot { width: 10px; height: 10px; }
 
@@ -856,7 +856,7 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
 .topic-group-name > .fav-star { margin-left: 2px; top: 0; } /* 見出しは flex（間 6px）で縦は中央にそろう */
 .picker-group-title > .fav-star { margin-left: 8px; }
 
-/* ===== 追補8（v35。Muse の仕様書 v9 18章。Figma「追補8 フォーム内でテーマ・トピックを追加／In Progress をテーマ見出しに」） ===== */
+/* ===== 追補8（v35。Muse の仕様書 v9 18章。Figma「追補8 フォーム内でテーマ・トピックを追加／進行中 をテーマ見出しに」） ===== */
 /* トピックを選ぶ欄の末尾のリンク: チップ → 10px →「＋ トピックを追加」「＋ テーマを追加」（13px・Medium・藍、間 16px）→ 16px → 次の欄 */
 .add-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
 .add-entrance:disabled { opacity: 0.5; text-decoration: none; }
@@ -876,7 +876,7 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
 /* 保存がぶつかったときの確認は、重なったモーダルより必ず上（フォーム 10・メニュー 15・画面下の通知 20 より上） */
 .modal-backdrop.conflict-dialog-backdrop { z-index: 30; }
 /*
- * In Progress のソース（Figma「追補8-In Progressのソース（テーマ見出し）-PC／SP」）: 題名の行 → 16px → 最初の見出し、グループ同士 24px。
+ * 進行中のソース（Figma「追補8-進行中のソース（テーマ見出し）-PC／SP」）: 題名の行 → 16px → 最初の見出し、グループ同士 24px。
  * 見出しは 縦線 4×20px（テーマ色）→ 8px → テーマ名 17px Bold →（★ 14px）→ 件数 13px、見出し → 6px → 行。未所属は縦線なし・灰色
  */
 .progress-group { margin-top: 24px; }
@@ -1222,7 +1222,7 @@ button.danger:active:not(:disabled) { background-color: #842222; }
  * ===================================================================== */
 .sp-only { display: none; }
 .top-page { padding-top: 24px; }
-/* 続きから: 見出し 12px Bold #6B7079、右端に藍のリンク「In Progress のソース n件 ›」13px。カードは3枚並び（間 8px） */
+/* 続きから: 見出し 12px Bold #6B7079、右端に藍のリンク「進行中のソース n件 ›」13px。カードは3枚並び（間 8px） */
 .continue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .continue-title { margin: 0; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--muted); }
 .continue-link { display: inline-flex; align-items: center; gap: 0; font-size: 13px; line-height: 20px; color: var(--accent); }
@@ -1442,7 +1442,7 @@ button.danger:active:not(:disabled) { background-color: #842222; }
   position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; border-radius: 0 1.5px 1.5px 0; background: #8f98e8;
   transform-origin: left center; animation: toast-countdown linear forwards;
 }
-.toast:hover .toast-bar { animation-play-state: paused; }
+.toast:hover .toast-bar, .toast:focus-within .toast-bar { animation-play-state: paused; } /* 「元に戻す」にフォーカスがある間も止める（v40） */
 @keyframes toast-countdown { to { transform: scaleX(0); } }
 
 /* =====================================================================
@@ -1686,10 +1686,10 @@ input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='
 .theme-title-editor { position: relative; padding-left: 4px; }
 .theme-title-editor::before { content: ''; position: absolute; left: 0; top: 4px; height: 36px; width: 4px; border-radius: 2px; background: var(--theme-color); }
 /*
- * In Progress・未所属の画面（v39 単位12d。Figma「試作-In Progress のソース」「試作-未所属」）:
- * 題名 22px Bold の前にアイコン（In Progress は 地 #EEF0FB・角丸 6 の 24px 四方に時計 14px 藍、未所属は受け箱 22px #4B4F57）→ 10px。
+ * 進行中・未所属の画面（v39 単位12d。Figma「試作-進行中のソース」「試作-未所属」）:
+ * 題名 22px Bold の前にアイコン（進行中 は 地 #EEF0FB・角丸 6 の 24px 四方に時計 14px 藍、未所属は受け箱 22px #4B4F57）→ 10px。
  * 件数は数字だけ 13px #6B7079。題名の下 8px に説明 12px #6B7079。
- * In Progress のグループ見出しは 色の四角 10px（角丸 2）→ 8px → テーマ名 17px Bold（縦線ではなく四角）。
+ * 進行中 のグループ見出しは 色の四角 10px（角丸 2）→ 8px → テーマ名 17px Bold（縦線ではなく四角）。
  * 未所属の行は 破線 #D9D9DE・角丸 8 の枠の中。行の右に藍の「トピックに入れる」13px Medium。枠の下 14px に補足 12px
  */
 .theme-head.plain .theme-title.page-icon-title { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; }
@@ -1824,3 +1824,64 @@ mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); colo
   .login-card { padding: 40px 24px 32px; }
   .sk-badge { width: 60px; }
 }
+/*
+ * v40 単位13 画面案Eのコメント対応（Muse の仕様書 v17。Figma「画面案 E（試作の全画面・2026-12-17）」）
+ */
+/* 2. 進行中を示す色はテーマに関係なく藍1色（テーマカードの「進行中 n」、見出し帯の「進行中 n」） */
+.theme-counts .in-progress, .theme-card-progress { color: var(--accent); }
+/* 3. 「続きから」の見出し PC 15px 太／スマホ 14px 太、カードのソース名 13px 中太 */
+.continue-title { font-size: 15px; line-height: 22px; color: var(--heading); }
+.continue-name { font-weight: 500; color: var(--heading); }
+/* 4. ソース名 PC 16px 中太／スマホ 15px 中太（テーマ・検索結果・未所属・進行中のすべて） */
+.source-title, .source-title-line { font-size: 16px; line-height: 24px; font-weight: 500; }
+/* 9. 選択チップの形をそろえる: 未選択＝地なし＋1px枠＋本文色、選択中＝淡い藍の地＋藍の文字＋先頭にチェック */
+.choice, .filter-panel .chip { border: 1px solid var(--line-5, #e3e3e7); background: none; color: var(--fg); }
+.choice:not(.selected) { border-color: var(--line-5, #e3e3e7); }
+.choice.selected, .filter-panel .chip.selected { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
+.choice { display: inline-flex; align-items: center; gap: 5px; }
+.choice > .pin-mark { margin-right: 0; }
+.choice.selected > .pin-mark, .chip.selected > .pin-mark { color: var(--accent-text); }
+.choice-check { flex: none; color: var(--accent-text); }
+@media (hover: hover) and (pointer: fine) {
+  .choice:not(.selected):hover, .filter-panel .chip:not(.selected):hover { background: var(--surface-3, #f7f7f8); }
+}
+/* 8. 件数の横に条件チップ（×で個別に外す） */
+.search-count-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.search-count-row + .search-group { margin-top: 10px; }
+.condition-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.condition-chip { display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 2px 0 9px; border-radius: 11px; background: var(--accent-soft); font-size: 11px; line-height: 17px; font-weight: 500; color: var(--accent-text); }
+.condition-remove { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--accent-text); }
+.condition-remove:active { background: rgb(70 80 184 / 0.12); }
+/* 7. 同じ行き先の知らせ: 右に「既存のソースを使う」（1px の枠）と、その下に「押すとトピックを選べます」 */
+.same-destination-note { margin: 4px 0 0; font-size: 11px; line-height: 17px; color: var(--muted); }
+.same-destination-action { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.modal .same-destination-button { height: 34px; padding: 0 14px; border: 1px solid #dcdce2; border-radius: 8px; background: var(--bg); font-size: 13px; color: var(--fg-strong-button); }
+.modal .same-destination-button:active:not(:disabled) { background-color: #ebebef; }
+.same-destination-hint { font-size: 11px; line-height: 17px; color: var(--muted); }
+/* 10. データの読み込み確認: 左に「今のデータを書き出す」（1px の枠）、右にキャンセルと「置き換えて読み込む」（危険の色） */
+.modal .modal-actions.has-extra { flex-wrap: nowrap; gap: 8px; }
+.modal .modal-actions.has-extra > button.import-export-button { margin-right: auto; padding: 0 14px; border: 1px solid #dcdce2; background: var(--bg); color: var(--fg-strong-button); }
+.modal .modal-actions.has-extra > button.import-export-button:active:not(:disabled) { background-color: #ebebef; }
+/* 11. トップの絞り込みで合うテーマが無いとき: 説明の下に主ボタン、その下に文字ボタン */
+.top-no-match-search { display: inline-flex; align-items: center; justify-content: center; margin-top: 16px; height: 36px; padding: 0 16px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; }
+.top-no-match-search:hover { text-decoration: none; }
+.top-no-match-search:active { background-color: #3f49b0; transform: translateY(1px); }
+.top-no-match .top-no-match-search + .text-link { margin-top: 12px; }
+@media (max-width: 767px) {
+  .continue-title { font-size: 14px; line-height: 21px; }
+  .source-title, .source-title-line { font-size: 15px; line-height: 23px; }
+  /* 4. スマホのテーマ画面: トピック見出し 16px 太、縦線 20px・間 10px、件数 11px */
+  .topic-title { padding-left: 14px; font-size: 16px; line-height: 24px; }
+  .topic-title::before { top: calc((24px - 20px) / 2); height: 20px; }
+  .topic-head > .count { font-size: 11px; }
+  .same-destination-action { align-items: stretch; width: 100%; }
+  .same-destination-hint { text-align: right; }
+  .modal.as-sheet .modal-actions.has-extra { flex-wrap: wrap; }
+  .modal.as-sheet .modal-actions.has-extra > button.import-export-button { flex: 1 0 100%; margin-right: 0; }
+}
+.search-empty + .search-count-row { margin-top: 8px; }
+.modal .modal-actions.has-extra > button { white-space: nowrap; }
+.modal .modal-actions.has-extra > button:not(.primary):not(.danger):not(.import-export-button) { padding: 0 10px; }
+/* 読み込み確認はボタンが3つ並ぶので、確認の幅 440px を少し広げる（Figma は 438px だが、同じ文字の幅で1行に収まらないため） */
+.modal:has(.import-export-button) { max-width: 476px; }
+.modal .modal-actions.has-extra > button { font-size: 13px; }

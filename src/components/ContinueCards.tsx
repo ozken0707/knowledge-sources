@@ -14,7 +14,7 @@ const SHOWN = 3
 
 /**
  * トップの「続きから」（Muse の仕様書 v16 5.1・16.2。Figma「試作-トップ」）。
- * In Progress のソースを、最近変更した順に小さなカードで並べる。右上にリンク「In Progress のソース n件 ›」（0件なら出さない）。
+ * 進行中のソースを、最近変更した順に小さなカードで並べる。右上にリンク「進行中のソース n件 ›」（0件なら出さない）。
  * カードを押すと、ソース行のタイトルと同じくソースを開く（窓口が2つ以上のときは、そのソースのテーマ画面へ）
  */
 export function ContinueCards() {
@@ -27,7 +27,7 @@ export function ContinueCards() {
       <div className="continue-head">
         <h2 className="continue-title">続きから</h2>
         <a className="continue-link" href={paths.inProgress}>
-          In Progress のソース<span className="num">{all.length}</span>件
+          進行中のソース<span className="num">{all.length}</span>件
           <Icon name="chevronRight" size={14} />
         </a>
       </div>

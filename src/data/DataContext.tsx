@@ -137,6 +137,7 @@ export function DataProvider({
   const leavingTimer = useRef<number | undefined>(undefined)
   // 残りの表示時間（ms。null は自動では消さない）と、数えはじめた時刻（止めている間は null）
   const toastLeft = useRef<number | null>(null)
+  const pauses = useRef(new Set<string>())
   const toastStart = useRef<number | null>(null)
   // 一覧で変えたもの（状態の変更・削除）の保存中の id
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
@@ -220,6 +221,8 @@ export function DataProvider({
     setToast(next)
     toastLeft.current = ms
     toastStart.current = Date.now()
+    // 前の知らせのボタンのフォーカスは、置き換わった知らせには持ち越さない（マウスはそのまま乗っていれば次の mouseleave で外れる）
+    pauses.current.delete('focus')
     if (ms !== null) toastTimer.current = window.setTimeout(() => hideToast(next.id), ms)
     // hideToast は下で定義（同じ描画の中で使うだけ）
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -239,17 +242,21 @@ export function DataProvider({
   showToastRef.current = showToast
 
   /*
-   * マウスを乗せている間は残り時間を止める（v39 単位11。Muse の仕様書 v16 20.2・12.5）。
+   * マウスを乗せている間と、「元に戻す」にフォーカスがある間は残り時間を止める（v39 単位11・v40。Muse の仕様書 v17 20.2・12.5）。
+   * 乗せた・フォーカスした両方が外れたときだけ再開する（pauses に止めている理由を持つ）。
    * 帯（CSS の .toast-bar）も同じ間だけ止まる
    */
-  const pauseToast = () => {
+  const pauseToast = (why: string) => {
+    pauses.current.add(why)
     const cur = toastRef.current
     if (!cur || toastLeft.current === null || toastStart.current === null) return
     window.clearTimeout(toastTimer.current)
     toastLeft.current = Math.max(0, toastLeft.current - (Date.now() - toastStart.current))
     toastStart.current = null
   }
-  const resumeToast = () => {
+  const resumeToast = (why: string) => {
+    pauses.current.delete(why)
+    if (pauses.current.size > 0) return
     const cur = toastRef.current
     if (!cur || toastLeft.current === null || toastStart.current !== null) return
     toastStart.current = Date.now()
@@ -553,8 +560,8 @@ function ToastView({
   leaving: boolean
   duration: number | null
   onAction: () => void
-  onPause: () => void
-  onResume: () => void
+  onPause: (why: string) => void
+  onResume: (why: string) => void
 }) {
   // 「元に戻す」がある知らせだけ、下に残り時間の帯（Figma「試作-知らせの一覧」）。出たときの長さで減らしはじめる
   const [barMs] = useState(() => (toast.kind === 'undo' && toast.action && duration ? duration : null))
@@ -563,8 +570,8 @@ function ToastView({
       className={`toast toast-${toast.kind}${toast.action ? ' has-action' : ''}${leaving ? ' leaving' : ''}`}
       role={toast.kind === 'error' ? 'alert' : 'status'}
       aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
-      onMouseEnter={onPause}
-      onMouseLeave={onResume}
+      onMouseEnter={() => onPause('hover')}
+      onMouseLeave={() => onResume('hover')}
     >
       {toast.kind === 'copy' && <img className="toast-icon" src={toastCheck} alt="" width={16} height={16} />}
       {toast.kind === 'error' && <img className="toast-icon" src={toastWarning} alt="" width={16} height={16} />}
@@ -573,6 +580,8 @@ function ToastView({
         <button
           type="button"
           className="toast-button"
+          onFocus={() => onPause('focus')}
+          onBlur={() => onResume('focus')}
           onClick={() => {
             onAction()
             toast.action!.run()

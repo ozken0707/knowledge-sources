@@ -75,10 +75,11 @@ export function TopPage() {
             // 合うテーマが無いとき（5.1・12.1。Figma「試作-トップの絞り込み（合うテーマが無い）」）。未所属の行は残す
             <div className="top-no-match">
               <p className="top-no-match-title">「{filter.trim()}」に合うテーマはありません</p>
-              <p className="top-no-match-hint">
-                テーマ名だけで絞り込んでいます。ソースは<span className="pc-only">上の「ソースを検索」</span>
-                <span className="sp-only">右上の検索</span>で探せます。
-              </p>
+              <p className="top-no-match-hint">テーマ名だけで絞り込んでいます。</p>
+              {/* 主ボタンで、同じ語を入れた検索画面を開く。その下に文字ボタン（Muse の仕様書 v17 5.1・12.1） */}
+              <a className="button primary top-no-match-search" href={paths.searchFor(filter.trim())}>
+                「{filter.trim()}」でソースを検索
+              </a>
               <button type="button" className="text-link" onClick={() => setFilter('')}>
                 絞り込みを消す
               </button>

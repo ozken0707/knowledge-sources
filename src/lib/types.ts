@@ -21,18 +21,11 @@ export const KIND_LABELS: Record<SourceKind, string> = {
   other: 'その他',
 }
 
-/** 状態の表示名は英語。データ側の値は変えない（仕様書 v8 4.2・5.2） */
+/** 状態の表示名は日本語（Muse の仕様書 v17。2026-12-18 本人決定で英語から戻した）。データ側の値は変えない */
 export const STATUS_LABELS: Record<SourceStatus, string> = {
-  unused: 'Not Started',
-  using: 'In Progress',
-  done: 'Finished',
-}
-
-/** 状態の色（仕様書 v8 5.4） */
-export const STATUS_COLORS: Record<SourceStatus, string> = {
-  unused: '#787774',
-  using: '#65A30D',
-  done: '#5E6AD2',
+  unused: '未着手',
+  using: '進行中',
+  done: '完了',
 }
 
 /** 状態の並び（フォーム・プルダウンでの表示順） */

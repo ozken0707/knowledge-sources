@@ -107,7 +107,7 @@ function Routes() {
       {route.name === 'theme' && <ThemePage themeId={route.themeId} />}
       {route.name === 'orphans' && <OrphansPage />}
       {route.name === 'inProgress' && <InProgressPage />}
-      {route.name === 'search' && <SearchPage />}
+      {route.name === 'search' && <SearchPage key={route.q ?? ''} initialQuery={route.q} />}
       <ShareIntake />
       {route.name === 'notFound' && (
         <main>

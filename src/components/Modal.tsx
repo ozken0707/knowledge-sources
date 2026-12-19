@@ -271,7 +271,10 @@ export function FormActions({
   onSubmit,
   danger = false,
   submitDisabled = false,
+  extra,
 }: {
+  /** 左端に置く副のボタン（データの読み込み確認の「今のデータを書き出す」。押してもダイアログは閉じない。v40） */
+  extra?: ReactNode
   busy: boolean
   onCancel: () => void
   submitLabel?: string
@@ -281,7 +284,8 @@ export function FormActions({
   submitDisabled?: boolean
 }) {
   return (
-    <div className="modal-actions">
+    <div className={extra ? 'modal-actions has-extra' : 'modal-actions'}>
+      {extra}
       <button type="button" onClick={onCancel} disabled={busy}>
         キャンセル
       </button>
@@ -306,7 +310,10 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
   note,
+  extra,
 }: {
+  /** ボタン列の左端の副のボタン（FormActions の extra） */
+  extra?: ReactNode
   /** 本文の下の小さな補足（12px #6B7079。Figma「試作-削除の確認」の「削除した直後の5秒間は…」） */
   note?: ReactNode
   title: string
@@ -333,7 +340,7 @@ export function ConfirmDialog({
       <div className="confirm-message">{message}</div>
       {note && <p className="confirm-note">{note}</p>}
       {error && <p className="form-error">{error}</p>}
-      <FormActions busy={busy} onCancel={onClose} submitType="button" onSubmit={run} submitLabel={confirmLabel} danger />
+      <FormActions busy={busy} onCancel={onClose} submitType="button" onSubmit={run} submitLabel={confirmLabel} danger extra={extra} />
     </Modal>
   )
 }

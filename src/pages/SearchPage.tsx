@@ -11,9 +11,9 @@ import { themeStyle } from '../lib/themeColors'
  * 専用の検索画面（仕様書 v13 11.1・11.2。画面案 D-検索画面）。入口はヘッダーの検索アイコン。
  * 入力するたびに結果を更新し、テーマごとにまとめて出す。検索欄の下に開閉できる「絞り込み」の枠
  */
-export function SearchPage() {
+export function SearchPage({ initialQuery }: { initialQuery?: string }) {
   const data = useLoadedData()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery ?? '')
   const [themeIds, setThemeIds] = useState<string[]>([])
   const [topicIds, setTopicIds] = useState<string[]>([])
   const [filterOpen, setFilterOpen] = useState(false)
@@ -40,16 +40,25 @@ export function SearchPage() {
     setTopicIds([])
   }
 
-  // 選んでいるものの要約（「絞り込み」の横に小さく出す）。区切りは「/」（v18。それまでは「・」）
-  // 並びはチップと同じ（選んだ順ではない）
-  const selectedThemeNames = themes.filter((t) => liveThemeIds.includes(t.id)).map((t) => t.name)
-  const selectedTopicNames = topicChips.filter((c) => liveTopicIds.includes(c.topic.id)).map((c) => c.topic.name)
-  const summary = [
-    selectedThemeNames.length > 0 && `テーマ: ${selectedThemeNames.join('、')}`,
-    selectedTopicNames.length > 0 && `トピック: ${selectedTopicNames.join('、')}`,
+  // 件数の横に出す条件チップ（Muse の仕様書 v17。Figma「試作-検索」）。×で1つずつ外す。並びはチップと同じ（テーマ → トピック）
+  const conditions = [
+    ...themes.filter((t) => liveThemeIds.includes(t.id)).map((t) => ({ key: `t-${t.id}`, name: t.name, remove: () => toggleTheme(t.id) })),
+    ...topicChips
+      .filter((c) => liveTopicIds.includes(c.topic.id))
+      .map((c) => ({ key: `p-${c.topic.id}`, name: c.topic.name, remove: () => toggleTopic(c.topic.id) })),
   ]
-    .filter(Boolean)
-    .join(' / ')
+  const conditionChips = conditions.length > 0 && (
+    <ul className="condition-chips" aria-label="絞り込みの条件">
+      {conditions.map((c) => (
+        <li key={c.key} className="condition-chip">
+          {c.name}
+          <button type="button" className="condition-remove" aria-label={`「${c.name}」の条件を外す`} onClick={c.remove}>
+            <Icon name="close18" size={10} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 
   const hasQuery = query.trim() !== ''
 
@@ -89,16 +98,15 @@ export function SearchPage() {
             {filterOpen ? '▴' : '▾'}
           </span>
         </button>
-        {summary && <span className="filter-summary">{summary}</span>}
       </div>
 
       {filterOpen && (
         <div className="filter-panel" id={panelId}>
-          {/* 枠の上に「絞り込み」13px Bold と、右に藍の「クリア」（Figma「試作-検索」） */}
+          {/* 枠の上に「絞り込み」13px Bold と、右に藍の「条件をリセット」（Figma「試作-検索」） */}
           <div className="filter-panel-head">
             <span className="filter-panel-title">絞り込み</span>
             <button type="button" className="filter-clear" onClick={clear}>
-              クリア
+              条件をリセット
             </button>
           </div>
           <p className="filter-label">テーマ（複数選べます）</p>
@@ -155,12 +163,18 @@ export function SearchPage() {
         <div className="search-results" aria-live="polite">
           {result.count === 0 ? (
             // 入力が止まって 200ms 後にフェードで出す（v22）。打つたびに作り直して、待ち時間をはじめから数え直す
-            <p key={query} className="search-empty after-typing">
-              見つかりませんでした
-            </p>
+            <>
+              <p key={query} className="search-empty after-typing">
+                見つかりませんでした
+              </p>
+              {conditionChips && <div className="search-count-row">{conditionChips}</div>}
+            </>
           ) : (
             <>
-              <p className="search-count">{result.count}件</p>
+              <div className="search-count-row">
+                <p className="search-count">{result.count}件</p>
+                {conditionChips}
+              </div>
               {result.groups.map(({ theme, hits }) => (
                 <section key={theme.id} className="search-group" style={themeStyle(theme.color)}>
                   {/* お気に入りのテーマはグループ名のすぐ右に★（v33 追補7） */}

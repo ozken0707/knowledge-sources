@@ -7,7 +7,7 @@ import { SourceRow } from './SourceRow'
 /**
  * 最近開いたソース（この端末）（v30。Muse の仕様書 v9 16.3。Figma「全体3-最近開いた-検索-PC／SP」）。
  * 検索画面で検索語が空のときに最大5件。新しく開いた順。削除されたソースは出さない。記録がなければ欄ごと出さない。
- * 行の形は In Progress のソースの画面と同じ（種類アイコン＋タイトル＋「テーマ › トピック」＋状態＋⋮）
+ * 行の形は 進行中のソースの画面と同じ（種類アイコン＋タイトル＋「テーマ › トピック」＋状態＋⋮）
  */
 export function RecentSources() {
   const data = useLoadedData()

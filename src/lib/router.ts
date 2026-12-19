@@ -10,9 +10,10 @@ export type Route =
   | { name: 'top' }
   | { name: 'theme'; themeId: string }
   | { name: 'orphans' }
-  /** In Progress のソース（v30 16.2）。未所属の画面と同じ作り */
+  /** 進行中のソース（v30 16.2）。未所属の画面と同じ作り */
   | { name: 'inProgress' }
-  | { name: 'search' }
+  /** q: トップの絞り込みの「「〇〇」でソースを検索」から開いたときの検索語（v40） */
+  | { name: 'search'; q?: string }
   | { name: 'notFound' }
 
 export function parseHash(hash: string): Route {
@@ -21,6 +22,8 @@ export function parseHash(hash: string): Route {
   if (path === '/sources/orphans') return { name: 'orphans' }
   if (path === '/sources/in-progress') return { name: 'inProgress' }
   if (path === '/search') return { name: 'search' }
+  const sq = path.match(/^\/search\?q=(.*)$/)
+  if (sq) return { name: 'search', q: decodeURIComponent(sq[1]) }
   const m = path.match(/^\/themes\/([^/]+)$/)
   if (m) return { name: 'theme', themeId: decodeURIComponent(m[1]) }
   return { name: 'notFound' }
@@ -32,6 +35,7 @@ export const paths = {
   orphans: '#/sources/orphans',
   inProgress: '#/sources/in-progress',
   search: '#/search',
+  searchFor: (q: string) => `#/search?q=${encodeURIComponent(q)}`,
 }
 
 // 今の画面は1か所で持つ（useRoute を使う場所が複数あっても、遷移の動きは1回だけ）

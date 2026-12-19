@@ -135,6 +135,7 @@ export function TopicForm({
                   }}
                 >
                   {/* お気に入りのテーマは文字の前に★（12px。追補7のチップと同じ） */}
+                  {on && <Icon name="check" size={12} className="choice-check" />}
                   {t.favorite && <PinMark size={12} />}
                   {t.name}
                 </button>

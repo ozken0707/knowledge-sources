@@ -106,13 +106,19 @@ export function Icon({ name, size, className }: { name: IconName; size: number; 
   )
 }
 
-/** メモあり（ノートの形、13×15。仕様書 v16 5.2）。メモのボタン（MemoButton）の中に置く。読み上げはボタン側の名前で行う */
+/**
+ * メモあり（書類の形、13×15。Muse の仕様書 v17 12.6。Figma の部品 icon/84）。メモのボタン（MemoButton）の中に置く。
+ * 枠 10.5×13.5・角丸 1.9・線 1.5、横線3本（3本目は短い）。星でもピンでもない。読み上げはボタン側の名前で行う
+ */
 export function MemoIcon() {
   return (
     <svg className="memo-icon" width="13" height="15" viewBox="0 0 13 15" fill="none" aria-hidden="true">
-      {/* 画面案 D-テーマの「メモ」: 枠 11×13・線 1.2px・角丸 2px、横線 2本（幅 6px）。v17 再現合わせ */}
-      <rect x="1.6" y="1.6" width="9.8" height="11.8" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M3.5 5.6h6M3.5 9.1h6" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M3.1263 0.752595H9.8737C10.9088 0.752595 11.748 1.59174 11.748 2.62687V12.3731C11.748 13.4083 10.9088 14.2474 9.8737 14.2474H3.1263C2.09116 14.2474 1.25202 13.4083 1.25202 12.3731V2.62687C1.25202 1.59174 2.09116 0.752595 3.1263 0.752595Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path d="M4.25 4.876H8.75M4.25 7.875H8.75M4.25 10.874H6.875" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   )
 }

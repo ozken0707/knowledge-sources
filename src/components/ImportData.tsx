@@ -3,6 +3,7 @@ import { useData } from '../data/DataContext'
 import { parseDataFile } from '../data/validate'
 import type { DataFile } from '../lib/types'
 import { Icon } from './Icons'
+import { downloadJson } from '../lib/exportJson'
 import { ConfirmDialog, Modal } from './Modal'
 
 export interface ImportDataHandle {
@@ -21,9 +22,21 @@ type State =
  * 問題が無ければ件数を出して「今のデータは置き換わります」の確認を出し、確認後にファイル全体を置き換える
  */
 export const ImportData = forwardRef<ImportDataHandle>(function ImportData(_, ref) {
-  const { importData, notify } = useData()
+  const { importData, notify, fetchLatest } = useData()
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<State>(null)
+  // 確認の中の「今のデータを書き出す」（v40。Muse の仕様書 v17）。アカウントメニューの書き出しと同じ。確認は閉じない
+  const [exporting, setExporting] = useState(false)
+  const exportCurrent = async () => {
+    setExporting(true)
+    try {
+      downloadJson(await fetchLatest())
+    } catch (e) {
+      notify(`書き出せませんでした（${e instanceof Error ? e.message : String(e)}）`)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   useImperativeHandle(ref, () => ({ open: () => input.current?.click() }), [])
 
@@ -100,11 +113,16 @@ export const ImportData = forwardRef<ImportDataHandle>(function ImportData(_, re
               {state.recolored && <p className="hint">テーマの色を新しい8色に読み替えて取り込みます（あとで色を変更できます）。</p>}
               <p className="import-warning">
                 <Icon name="warning" size={16} />
-                今のデータは置き換わります。
+                今のデータは置き換わります。先に書き出しておくと戻せます。
               </p>
             </>
           }
-          confirmLabel="読み込む"
+          extra={
+            <button type="button" className="import-export-button" onClick={() => void exportCurrent()} disabled={exporting}>
+              今のデータを書き出す
+            </button>
+          }
+          confirmLabel="置き換えて読み込む"
           onConfirm={async () => {
             await importData(state.data)
             notify('読み込みました')

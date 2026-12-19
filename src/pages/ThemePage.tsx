@@ -57,7 +57,7 @@ export function ThemePage({ themeId }: { themeId: string }) {
   const allTopics = filterThemeTopics(data, theme.id, '')
   const topics = filterThemeTopics(data, theme.id, filterText)
   const requestTopic = () => setModal({ kind: 'addTopic' })
-  // 見出し帯の数字。ソースは同じものを1件と数え、進行中は In Progress のソースの数
+  // 見出し帯の数字。ソースは同じものを1件と数え、進行中は 進行中のソースの数
   const themeSourceIds = new Set(allTopics.flatMap(({ sources }) => sources.map((x) => x.id)))
   const counts = {
     ...themeCounts(data, theme.id),
