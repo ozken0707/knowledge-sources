@@ -13,7 +13,7 @@ import { downloadJson } from './lib/exportJson'
 import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
 import { pickDriveItem, pickFolder } from './lib/googlePicker'
 import { consumeUpdatedNotice } from './lib/pwa'
-import { paths, useRoute } from './lib/router'
+import { paths, useRoute, type Route } from './lib/router'
 import { APP_ICON } from './lib/appIcon'
 import { isSlashKey } from './lib/keys'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
@@ -36,13 +36,79 @@ const config = {
  * 読み込み中（v39 単位12e。Figma「試作-読み込み中」）: 中身の形をした灰色の骨組み（#EDEDF0、明滅はしない）。
  * 見出し帯・絞り込み欄・トピック見出しと行3つ×2。300ms たっても終わらないときだけフェードで出す（.wait）
  */
-function LoadingSkeleton() {
+/*
+ * 読み込み中の骨組み（Muse の仕様書 v19 22.1）。開く画面の形に合わせる。300ms を超えたときだけフェードで出す（CSS の .wait）。
+ * - トップ: 帯なし。「続きから」の棒＋枠だけのカード3つ、「テーマ」の棒、絞り込み欄の形、テーマのカードの形6つ（PC は2列）。
+ *   並びは本物のトップと同じ部品の配置（.continue-cards・.theme-cards）を使い、中身が出ても形が跳ねないようにする。
+ * - テーマ画面: 今のまま（見出し帯はヘッダーのすぐ下）。
+ * - そのほか（検索・進行中のソース・未所属）: 帯なしで見出しの棒＋行の骨組み
+ */
+function LoadingSkeleton({ route }: { route: Route }) {
+  const status = (
+    <p className="visually-hidden" role="status">
+      読み込み中…
+    </p>
+  )
   const rows = [270, 370, 213]
+  const rowSkeleton = (key: number, w: number) => (
+    <div key={key} className="sk-row">
+      <span className="sk sk-icon" />
+      <span className="sk sk-line" style={{ width: w }} />
+      <span className="sk sk-badge" />
+    </div>
+  )
+  if (route.name === 'top') {
+    return (
+      <main className="top-page skeleton sk-top wait" aria-busy="true">
+        {status}
+        <div aria-hidden="true">
+          <span className="sk sk-continue-title" />
+          <ul className="continue-cards">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="sk-continue-card">
+                <span className="sk sk-continue-name" />
+                <span className="sk sk-continue-theme" />
+              </li>
+            ))}
+          </ul>
+          <span className="sk sk-top-title" />
+          <span className="sk sk-filter" />
+          <ul className="theme-cards">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <li key={i} className="sk-theme-card">
+                <span className="sk-theme-card-head">
+                  <span className="sk sk-theme-name" />
+                  <span className="sk sk-theme-count" />
+                </span>
+                <span className="sk-theme-chips">
+                  <span className="sk sk-chip" />
+                  <span className="sk sk-chip" />
+                  <span className="sk sk-chip" />
+                </span>
+                <span className="sk sk-theme-progress" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </main>
+    )
+  }
+  if (route.name !== 'theme') {
+    return (
+      <main className="theme-page skeleton sk-plain wait" aria-busy="true">
+        {status}
+        <div aria-hidden="true">
+          <span className="sk sk-page-title" />
+          <div className="sk-group">
+            {[...rows, 320, 250].map((w, i) => rowSkeleton(i, w))}
+          </div>
+        </div>
+      </main>
+    )
+  }
   return (
     <main className="theme-page skeleton wait" aria-busy="true">
-      <p className="visually-hidden" role="status">
-        読み込み中…
-      </p>
+      {status}
       <div className="skeleton-band" aria-hidden="true">
         <span className="sk sk-title" />
         <span className="sk sk-counts" />
@@ -52,13 +118,7 @@ function LoadingSkeleton() {
         {[0, 1].map((g) => (
           <div key={g} className="sk-group">
             <span className="sk sk-heading" />
-            {rows.map((w, i) => (
-              <div key={i} className="sk-row">
-                <span className="sk sk-icon" />
-                <span className="sk sk-line" style={{ width: w }} />
-                <span className="sk sk-badge" />
-              </div>
-            ))}
+            {rows.map((w, i) => rowSkeleton(i, w))}
           </div>
         ))}
       </div>
@@ -71,7 +131,7 @@ function Routes() {
   const { loadState, reload } = useData()
 
   // 「読み込み中…」は 300ms たっても終わらないときだけフェードで出す（v22。CSS の .wait）
-  if (loadState.kind === 'loading') return <LoadingSkeleton />
+  if (loadState.kind === 'loading') return <LoadingSkeleton route={route} />
   if (loadState.kind === 'error') {
     // 失敗を空表示にしない。理由を出して再試行できるようにする（仕様書 3.1）
     return (

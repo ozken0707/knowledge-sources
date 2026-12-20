@@ -18,6 +18,8 @@ export function createMemoryRepository(): Repository {
   // 画面確認用: ?failreload で、最初の読み込みのあとの読み込み（画面に戻ったとき・再試行）を失敗させる（急ぎ4点 1。読み込みの失敗でフォームが消えないかを見るため）
   // （開発時は最初の読み込みが2回走るため、起動から2秒たってからの読み込みだけを失敗させる）
   const failReload = params.has('failreload')
+  // 画面確認用: ?loadwait=ミリ秒 で読み込みを待たせる（読み込み中の骨組みを見るため。v42 単位15）
+  const loadWait = Number(params.get('loadwait')) || 0
   const startedAt = Date.now()
   const conflictOnce = params.has('conflict') ? new Set<Operation['type']>(['addTheme', 'addTopic']) : new Set<Operation['type']>()
 
@@ -43,6 +45,7 @@ export function createMemoryRepository(): Repository {
         await new Promise((r) => setTimeout(r, delay))
         throw new TypeError('Failed to fetch')
       }
+      if (loadWait) await new Promise((r) => setTimeout(r, loadWait))
       return structuredClone(data)
     },
     addTheme: (name, color) => run({ type: 'addTheme', id: id(), name, color }),

@@ -1982,3 +1982,46 @@ html.card-transition-back::view-transition-new(root) { animation: fade-in 280ms 
   .source-sub { display: none; }
 }
 html.card-transition-back::view-transition-old(theme-band) { animation-duration: 120ms; }
+/*
+ * v42 単位15-1 カード → テーマ画面の動きで帯がサイドバー・ヘッダーに重ならないようにする（v18 21.8 の不具合の直し。仕様は変えない）。
+ * 帯の下線（::after）は画面の外まで左右に伸ばして描いているので、遷移の絵に取り込まれるとサイドバーの上まで出る。
+ * 動きのあいだは ::after を出さず、線は帯そのものの下の枠で描く。あわせて、サイドバーとヘッダーの絵を帯より上に重ねる
+ */
+html:is(.card-transition, .card-transition-back) .theme-page .theme-band::after { content: none; }
+html:is(.card-transition, .card-transition-back) .theme-page .theme-band { box-shadow: inset 0 -1px 0 var(--theme-line); }
+::view-transition-group(app-header), ::view-transition-group(sidebar) { z-index: 10; }
+::view-transition-group(theme-band), ::view-transition-group(theme-band-title) { z-index: 5; }
+@media (max-width: 767px) {
+  html:is(.card-transition, .card-transition-back) .theme-page .theme-band { box-shadow: none; }
+}
+/*
+ * v42 単位15-2 読み込み中の骨組みを開く画面の形に合わせる（Muse の仕様書 v19 22.1。Figma「試作-読み込み中（トップ）」）。
+ * トップ: 「続きから」の棒 60×12・枠だけのカード（高さ 52）、「テーマ」の棒 72×20、絞り込み欄の形、テーマのカードの形（地 #F4F4F6・角丸 10・高さ 112）
+ */
+.sk-top .sk-continue-title { width: 60px; height: 12px; margin: 4px 0 13px; }
+.sk-top .continue-cards { margin-top: 0; }
+.sk-continue-card { display: flex; flex-direction: column; justify-content: center; gap: 8px; height: 52px; padding: 0 12px; border: 1px solid var(--line-5, #e3e3e7); border-radius: 8px; background: var(--bg); }
+.sk-continue-name { width: 150px; max-width: 70%; height: 8px; }
+.sk-continue-theme { width: 100px; max-width: 50%; height: 8px; }
+.sk-top .sk-top-title { width: 72px; height: 20px; margin-top: 28px; }
+.sk-top .sk-filter { margin-top: 16px; }
+.sk-top .theme-cards { margin-top: 18px; }
+.sk-theme-card { display: flex; flex-direction: column; height: 112px; padding: 16px 16px 14px; border-radius: 10px; background: #f4f4f6; }
+.sk-theme-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sk-theme-name { width: 130px; max-width: 60%; height: 14px; }
+.sk-theme-count { width: 60px; height: 8px; }
+.sk-theme-chips { display: flex; gap: 10px; margin-top: 16px; }
+.sk-chip { width: 62px; height: 16px; border-radius: 8px !important; }
+.sk-theme-progress { width: 80px; height: 8px; margin-top: auto; }
+/* そのほか（検索・進行中・未所属）: 帯なしで見出しの棒＋行 */
+.sk-plain .sk-page-title { width: 200px; height: 20px; margin-top: 24px; }
+.sk-plain .sk-group { margin-top: 20px; }
+@media (max-width: 767px) {
+  .sk-top .continue-cards > li:nth-child(n + 3) { display: none; }
+  .sk-continue-card { height: 59px; border-radius: 10px; }
+  .sk-theme-card { height: 74px; padding: 12px 14px; border-radius: 12px; }
+  .sk-theme-chips { margin-top: 12px; }
+  .skeleton .sk-theme-progress { display: none; }
+  .sk-top .sk-filter { width: 100%; height: 40px; border-radius: 10px !important; }
+  .sk-plain .sk-page-title { margin-top: 16px; }
+}

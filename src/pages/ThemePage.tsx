@@ -184,15 +184,26 @@ export function ThemePage({ themeId }: { themeId: string }) {
                 </h2>
                 {/* 件数は数字だけ（Figma のトピック見出し「確率・統計 2」） */}
                 <span className="count" aria-label={`${total}件`}>{total}</span>
-                {/* 件数から 8px に「＋」（PC 24px・スマホ 22px、押せる範囲は 44px 四方。Muse の仕様書 v18 21.5）。押すとこのトピックを選んだ状態でソースのフォーム */}
-                <button
-                  type="button"
-                  className="topic-plus"
-                  aria-label={`「${topic.name}」にソースを追加`}
-                  onClick={() => setModal({ kind: 'addSource', topicId: topic.id })}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
+                {/*
+                  件数から 8px に「＋」（PC 24px・スマホ 22px、押せる範囲は 44px 四方。Muse の仕様書 v18 21.5）。
+                  押すと「＋」のすぐ下に小さなメニュー（「ソースを追加」「既存のソースから追加」、区切り線なし。見出し帯の「＋ 追加 ▾」と同じ部品。
+                  スマホも同じ小さなメニュー。どちらもこのトピックを選んだ状態で開く。v19 22.2）
+                */}
+                <Menu
+                  trigger={<Icon name="plus" size={14} />}
+                  triggerLabel={`「${topic.name}」に追加`}
+                  triggerClassName="topic-plus"
+                  listClassName="add-menu"
+                  align="left"
+                  items={[
+                    { label: 'ソースを追加', icon: <Icon name="plus" size={15} />, onSelect: () => setModal({ kind: 'addSource', topicId: topic.id }) },
+                    {
+                      label: '既存のソースから追加',
+                      icon: <Icon name="layers" size={15} />,
+                      onSelect: () => setModal({ kind: 'addExisting', topicId: topic.id }),
+                    },
+                  ]}
+                />
                 {/* 右端は「⋮」だけ（直す・ピン留め・消す） */}
                 <div className="topic-head-actions">
                   <MoreMenu
