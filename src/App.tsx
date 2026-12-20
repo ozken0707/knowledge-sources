@@ -109,7 +109,8 @@ function LoadingSkeleton({ route }: { route: Route }) {
   return (
     <main className="theme-page skeleton wait" aria-busy="true">
       {status}
-      <div className="skeleton-band" aria-hidden="true">
+      {/* 帯の形はやめ、トップの骨組みと同じ白い地に題名の棒を置く（v44、本人の要望） */}
+      <div className="sk-theme-head" aria-hidden="true">
         <span className="sk sk-title" />
         <span className="sk sk-counts" />
       </div>

@@ -1806,10 +1806,7 @@ mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); colo
  * 絞り込み欄 330×32 角丸 8、トピック見出し 縦線＋128×14、行は 高さ 41（アイコン 14、線 10、バッジ 76×18 角丸 9）
  */
 .skeleton .sk { display: block; background: #ededf0; border-radius: 6px; }
-.skeleton-band { position: relative; padding: 22px 0 18px; border-image: linear-gradient(#f4f4f6, #f4f4f6) fill 0 / 0 / 0 100vmax; }
-.skeleton-band::after { content: ''; position: absolute; left: -100vmax; right: -100vmax; bottom: 0; height: 1px; background: #ebebee; }
 .theme-page.skeleton { overflow-x: clip; }
-.theme-page.skeleton > .skeleton-band:nth-child(2) { margin-top: 0; }
 .sk-title { width: 220px; height: 20px; }
 .sk-counts { width: 180px; height: 10px; margin-top: 12px; }
 .sk-filter { width: min(330px, 100%); height: 32px; margin-top: 16px; border-radius: 8px !important; }
@@ -2024,4 +2021,10 @@ html:is(.card-transition, .card-transition-back) .theme-page .theme-band { box-s
   .skeleton .sk-theme-progress { display: none; }
   .sk-top .sk-filter { width: 100%; height: 40px; border-radius: 10px !important; }
   .sk-plain .sk-page-title { margin-top: 16px; }
+}
+/* v44 テーマ画面の読み込み中も帯の形を出さず、トップと同じ白い地にする（本人の要望。題名の棒の位置はトップの「続きから」と同じ上 24px） */
+.sk-theme-head { padding-top: 24px; }
+@media (max-width: 767px) {
+  .sk-theme-head { padding-top: 15px; }
+  .sk-theme-head + div > .sk-filter { width: 100%; height: 40px; border-radius: 10px !important; }
 }
