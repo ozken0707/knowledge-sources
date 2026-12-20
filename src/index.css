@@ -945,7 +945,7 @@ html.page-transition :is(.top-page > .filter-field, .theme-page > .filter-field,
 .header-search-field.current { border-color: var(--accent); }
 .header-search-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-search-key {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 18.6px; height: 16px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px; /* 「/」との余白を広げた（v43、本人の要望。それまで 18.6×16・左右 4px） */
   border: 1px solid var(--line-6); border-radius: 4px; font: inherit; font-size: 11px; line-height: 1; color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
