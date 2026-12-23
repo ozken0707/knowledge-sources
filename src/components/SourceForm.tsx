@@ -146,7 +146,9 @@ export function SourceForm({
       // 行き先と、名前の初期値（選んだファイル・フォルダの名前）を入れる。ソースのタイトルは自動で入れない（本人が指定する）
       updateDraft(key, (d) => pickDraftFromDrive(d, item))
     } catch (err) {
-      setErrors((e) => ({ ...e, entrances: { ...e.entrances, [key]: { ...e.entrances?.[key], destination: errorText(err) } } }))
+      // まだ保存していないので、保存の失敗の文（errorText）は使わない
+      const text = `選べませんでした。${err instanceof Error ? err.message : String(err)}`
+      setErrors((e) => ({ ...e, entrances: { ...e.entrances, [key]: { ...e.entrances?.[key], destination: text } } }))
     } finally {
       setPicking(null)
     }

@@ -654,9 +654,13 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
         requestLogin={requestLogin}
         account={accountLabel}
         pickDriveItem={async () => {
-          const token = auth.current()?.accessToken
-          if (!token) throw new Error('ログインの有効期限が切れました。画面を読み込み直して、もう一度ログインしてください')
-          return pickDriveItem({ accessToken: token, apiKey, appId })
+          // ログインが切れていたら、フォームの入力を残したまま再ログインを待ち、新しいトークンで続ける（仕様書 4.6）
+          let session = auth.current()
+          while (!session) {
+            await requestLogin()
+            session = auth.current()
+          }
+          return pickDriveItem({ accessToken: session.accessToken, apiKey, appId })
         }}
       >
         <Shell account={<AccountMenu email={accountLabel} onLogout={logout} />} sidebar>
