@@ -1,5 +1,5 @@
 // 自動バックアップの画面（v45。Muse の仕様書 v20 23章）: アカウントメニューの項目の中身と、設定のダイアログ。
-// 見た目は Figma にまだ無いので、今のメニュー・ダイアログ・赤の帯の部品で作った
+// 見た目は Figma のセクション「試作 自動バックアップ」（v46 単位17）
 import { useState } from 'react'
 import { NO_DATA_TEXT, type AutoBackup } from '../data/useAutoBackup'
 import type { BackupRecord, BackupResult } from '../lib/autoBackup'
@@ -47,10 +47,22 @@ export function AutoBackupDialog({ backup }: { backup: AutoBackup }) {
     try {
       const result = await task()
       setSaved(result?.kind === 'saved')
-      if (result?.kind === 'skipped') setError(NO_DATA_TEXT)
+      if (result?.kind === 'skipped' && result.why === 'noData') setError(NO_DATA_TEXT)
     } catch (e) {
       setError(errorText(e))
     } finally {
+      setBusy(false)
+    }
+  }
+
+  const stop = async () => {
+    setBusy(true)
+    setSaved(false)
+    setError(null)
+    try {
+      await backup.stop() // 止められたらダイアログは閉じる
+    } catch (e) {
+      setError(`止められませんでした（${e instanceof Error ? e.message : String(e)}）`)
       setBusy(false)
     }
   }
@@ -72,8 +84,8 @@ export function AutoBackupDialog({ backup }: { backup: AutoBackup }) {
           </dl>
         )}
         {record?.failure && (
-          <p className="import-warning backup-failed">
-            <Icon name="warning" size={16} />
+          <p className="import-warning">
+            <Icon name="warning" size={15} />
             <span>
               保存できていません
               <br />
@@ -83,6 +95,11 @@ export function AutoBackupDialog({ backup }: { backup: AutoBackup }) {
         )}
       </div>
       <p className="confirm-note">Googleドライブと同期していないフォルダがおすすめです。</p>
+      {record && (
+        <button type="button" className="backup-stop" onClick={() => void stop()} disabled={busy || backup.saving}>
+          自動バックアップを止める
+        </button>
+      )}
       {error && <p className="form-error">{error}</p>}
       <div className="modal-actions">
         {(busy || saved) && (

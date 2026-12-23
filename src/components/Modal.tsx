@@ -242,7 +242,7 @@ export function FieldError({ children }: { children: ReactNode }) {
 
 /**
  * フォームのいちばん上の帯（Figma「試作-フォームの保存失敗」「試作-選んでいたトピックが消えたフォーム」）。
- * 失敗は 地 #FBEAEA・文字 #B03030（最初の一文は Bold）、注意は 地 #FDF3DC・文字 #7A5300。警告の印 16px → 10px → 13px
+ * 失敗は 地 #FBEDED・文字 #8E2424 Medium（最初の一文は Bold）・印 #B03030、注意は 地 #FDF3DC・文字 #7A5300。警告の印 16px → 10px → 13px
  */
 export function FormBanner({ tone, children }: { tone: 'danger' | 'warning'; children: string }) {
   const i = children.indexOf('。')

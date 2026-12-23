@@ -112,7 +112,7 @@ export const ImportData = forwardRef<ImportDataHandle>(function ImportData(_, re
               {/* 旧パレットの色は新しい8色に読み替える（v39。Muse の仕様書 v16 5.4） */}
               {state.recolored && <p className="hint">テーマの色を新しい8色に読み替えて取り込みます（あとで色を変更できます）。</p>}
               <p className="import-warning">
-                <Icon name="warning" size={16} />
+                <Icon name="warning" size={15} />
                 今のデータは置き換わります。先に書き出しておくと戻せます。
               </p>
             </>

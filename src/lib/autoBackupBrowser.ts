@@ -60,6 +60,7 @@ export function createBackupStore(account: string): BackupStore {
   return {
     get: async () => ((await withStore('readonly', (s) => s.get(account))) as BackupRecord | undefined) ?? null,
     set: async (record) => void (await withStore('readwrite', (s) => s.put(record, account))),
+    clear: async () => void (await withStore('readwrite', (s) => s.delete(account))),
   }
 }
 

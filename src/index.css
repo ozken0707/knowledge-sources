@@ -23,6 +23,8 @@
   --accent-soft: #eef0fb; /* アクセント/薄い面 */
   --pin: #3a3e45; /* ピン留め/印（17章） */
   --danger: #b03030;
+  --danger-text: #8e2424; /* 赤い帯の文字（v46。印は --danger のまま） */
+  --danger-soft: #fbeded; /* 赤い帯の地 */
   --pad-x: 40px; /* 画面の左右余白（PC 40px／スマホ 16px。画面案 E） */
   --content-max: 800px; /* メイン領域のコンテンツ幅の上限（画面案 E: 880px の領域の左右 40px の内側。v39） */
   --sidebar-w: 240px;
@@ -1621,7 +1623,8 @@ input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='
 .form-banner > .icon { flex: none; margin-top: 2px; }
 .form-banner p { margin: 0; overflow-wrap: anywhere; }
 .form-banner strong { font-weight: 700; }
-.form-banner.danger { background: #fbeaea; color: var(--danger); }
+.form-banner.danger { background: var(--danger-soft); color: var(--danger-text); font-weight: 500; }
+.form-banner.danger > .icon { color: var(--danger); }
 .form-banner.warning { background: #fdf3dc; color: #7a5300; }
 .form-banner.warning > .icon { color: #b07a00; }
 /* 共有から開いたとき（Figma「試作-共有から開いたフォーム」）: 地 #EEF0FB・13px #4650B8・角丸 8 */
@@ -1773,22 +1776,25 @@ mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); colo
 .account .menu-list.account-menu .menu-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 6px; font-size: 14px; color: var(--fg-strong-button); }
 .menu-list.account-menu .menu-item .icon { color: var(--muted); }
 .menu-list.account-menu .menu-separated { margin-top: 4px; padding-top: 4px; border-top: 1px solid #efeff2; }
-/* 自動バックアップ（v45。Figma にまだ無いので、今の部品に合わせた）: 2段の項目。下の段は 12px、保存できていなければ危険の色 */
+/* 自動バックアップ（v45・v46。Figma のセクション「試作 自動バックアップ」）: 2段の項目。下の段は 12px、保存できていなければ危険の色 */
 .account .menu-list.account-menu .menu-item:has(> .backup-item) { height: auto; padding: 6px 12px; }
 .backup-item { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 20px; }
 .backup-item-note { display: flex; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
 .backup-item-note.failed { color: var(--danger); font-weight: 500; }
 .backup-item-folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .backup-item-day { flex: none; }
-.confirm-message .backup-failed { font-size: 13px; line-height: 20px; color: var(--danger); }
 .import-counts.backup-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .import-counts.backup-status dd { font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
+/* 「自動バックアップを止める」（v46）: 藍の文字だけのボタン 13px */
+.modal .backup-stop { display: block; margin-top: 10px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; line-height: 20px; }
 /* データの読み込み（Figma「試作-データの読み込み」）: 件数の箱3つ（地 #F4F4F6・角丸 8・内側 8px 12px、見出し 12px #6B7079、数 18px）、赤の帯 */
 .import-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; font-weight: 400; }
 .import-counts > div { padding: 8px 12px; border-radius: 8px; background: #f4f4f6; }
 .import-counts dt { font-size: 12px; line-height: 18px; color: var(--muted); }
 .import-counts dd { margin: 2px 0 0; font-size: 18px; line-height: 26px; color: var(--heading); font-variant-numeric: tabular-nums; }
-.import-warning { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 8px; background: #fbeaea; font-size: 13px; font-weight: 500; color: var(--danger); }
+.import-warning { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 8px; background: var(--danger-soft); }
+.confirm-message .import-warning { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--danger-text); }
+.import-warning > .icon { flex: none; color: var(--danger); }
 /* 競合（Figma「試作-競合」）: ボタンはどちらも 地 #F2F2F4・14px Medium #1F2023 */
 .modal .modal-actions > .choice-button { height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--surface-6); color: var(--heading); font-size: 14px; font-weight: 500; }
 .modal .modal-actions > .choice-button:active { background: #e6e6ea; }

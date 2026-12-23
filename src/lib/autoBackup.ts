@@ -45,6 +45,8 @@ export interface BackupRecord {
 export interface BackupStore {
   get(): Promise<BackupRecord | null>
   set(record: BackupRecord): Promise<void>
+  /** 記録だけを消す（控えのファイルには触れない） */
+  clear(): Promise<void>
 }
 
 export interface BackupDeps {
@@ -150,6 +152,27 @@ export function runBackup(deps: BackupDeps, options: { force?: boolean } = {}): 
     // 書いている間にデータファイルの異常が分かったときも、古い控えは消さない
     if (deps.getData()) await removeOld(folder, name).catch(() => (cleanupFailed = true))
     return { kind: 'saved', record: saved, cleanupFailed }
+  })
+}
+
+/**
+ * 止める（v46。Muse の仕様書 v21 23.4）: 端末の記録だけを消し、消した記録を返す（「元に戻す」で書き戻すため）。
+ * 保存した控えのファイルには触れない。保存と同じ順番待ちの中で行う
+ */
+export function stopBackup({ store, lock }: Pick<BackupDeps, 'store' | 'lock'>): Promise<BackupRecord | null> {
+  return lock(async () => {
+    const record = await store.get()
+    await store.clear()
+    return record
+  })
+}
+
+/** 止める前の記録をそのまま書き戻す。その間に別のフォルダを選び直していたら、それを残して false を返す */
+export function restoreBackup({ store, lock }: Pick<BackupDeps, 'store' | 'lock'>, record: BackupRecord): Promise<boolean> {
+  return lock(async () => {
+    if (await store.get()) return false
+    await store.set(record)
+    return true
   })
 }
 

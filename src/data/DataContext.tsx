@@ -285,6 +285,8 @@ export function DataProvider({
   const { autoBackup, afterLoad } = useAutoBackup(account, () => (invalidRef.current ? null : dataRef.current), {
     info: (text) => showWhenFree({ kind: 'info', text }),
     error: (text, action) => showWhenFree({ kind: 'error', text, action }),
+    undo: (text, run) => showToast({ kind: 'undo', text, action: { label: '元に戻す', run } }),
+    cancelWaiting: () => window.clearTimeout(waitingToast.current),
   })
   afterLoadRef.current = afterLoad
 

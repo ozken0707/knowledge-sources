@@ -34,6 +34,7 @@ import plusAccent from '../assets/icons/plus-accent.svg'
 import plusFab from '../assets/icons/plus-fab.svg'
 import plusWhite from '../assets/icons/plus-white.svg'
 import download from '../assets/icons/download.svg'
+import folderDown from '../assets/icons/folder-down.svg'
 import history from '../assets/icons/history.svg'
 import lock from '../assets/icons/lock.svg'
 import logout from '../assets/icons/logout.svg'
@@ -48,7 +49,7 @@ import upload from '../assets/icons/upload.svg'
  * アイコンの名前と Figma の部品の対応:
  * menu=icon/01（20）、menu22=icon/79（スマホ 22）、search=icon/03（16）、search22=icon/80（スマホ 22）、chevronDown=icon/04（14）、
  * collapse=icon/05（16）、close20=icon/85（ドロワー 20）、close18=icon/36（ダイアログの右上 18）、メニュー: menuEdit=icon/53・menuPin=icon/54・menuDelete=icon/55（ソース行 15）、menuEdit16=icon/33・menuPalette=icon/34・menuDelete16=icon/35（テーマ 16）、inbox=icon/06（14）、inbox15=icon/17（ドロワー 15）、plusAccent=icon/07（16）、plusWhite=icon/12（16）、more=icon/20（16）、more18=icon/83（スマホ 18）、
- * filter=icon/88（15）、statusProgress=icon/26（12）、statusDone=icon/23（12）、pin=icon/28（15）、plus=icon/51（15）、layers=icon/52（15、既存のソースから追加）、layers24=icon/30・layers30=icon/18（空の画面）、upload=icon/19（JSONを取り込む）、chevronRight=icon/08（14）、clock12=icon/13（トップのまとまりの進行中 12）、plusFab=icon/81（24）
+ * filter=icon/88（15）、statusProgress=icon/26（12）、statusDone=icon/23（12）、pin=icon/28（15）、plus=icon/51（15）、layers=icon/52（15、既存のソースから追加）、layers24=icon/30・layers30=icon/18（空の画面）、upload=icon/19（JSONを取り込む）、chevronRight=icon/08（14）、clock12=icon/13（トップのまとまりの進行中 12）、plusFab=icon/81（24）、folderDown=icon/89（16、自動バックアップ）
  */
 const SRC = {
   chevronDown,
@@ -86,6 +87,7 @@ const SRC = {
   search,
   search18,
   history,
+  folderDown,
   download,
   lock,
   logout,

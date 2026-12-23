@@ -1,7 +1,16 @@
 // 自動バックアップ（v45。Muse の仕様書 v20 23章）を画面につなぐ。
 // 渡されるのは読み込み済みのデータを返す関数だけで、repository は受け取らない（Drive と通信せず、Drive に書き込まない。23.3）
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { runBackup, toFailure, type BackupDeps, type BackupFailure, type BackupRecord, type BackupResult } from '../lib/autoBackup'
+import {
+  restoreBackup,
+  runBackup,
+  stopBackup,
+  toFailure,
+  type BackupDeps,
+  type BackupFailure,
+  type BackupRecord,
+  type BackupResult,
+} from '../lib/autoBackup'
 import { backupLock, backupSupportedHere, createBackupStore, pickBackupFolder } from '../lib/autoBackupBrowser'
 import { tokyoDate } from '../lib/exportJson'
 import type { DataFile } from '../lib/types'
@@ -15,11 +24,19 @@ export interface AutoBackup {
   choose: () => Promise<BackupResult | null>
   /** 許可が切れていれば求めてから、もう一度保存する。ボタンを押したときにだけ呼ぶ */
   retry: () => Promise<BackupResult | null>
+  /** 保存している最中か（裏の保存も含む。この間は止められない） */
+  saving: boolean
+  /** 止めてダイアログを閉じ、「元に戻す」を5秒出す（v46）。消すのは端末の記録だけ。記録を消せなければ投げる */
+  stop: () => Promise<void>
 }
 
 interface Notify {
   info: (text: string) => void
   error: (text: string, action: { label: string; run: () => void }) => void
+  /** 「元に戻す」のある知らせ（5秒・残り時間の帯つき） */
+  undo: (text: string, run: () => void) => void
+  /** 「元に戻す」が消えるのを待っている知らせを取り消す */
+  cancelWaiting: () => void
 }
 
 export const NO_DATA_TEXT = 'データを読み込めていないか、データファイルに問題があるため、バックアップを保存できません'
@@ -42,6 +59,7 @@ export function useAutoBackup(account: string, getData: () => DataFile | null, n
   const store = useMemo(() => createBackupStore(account), [account])
   const [record, setRecord] = useState<BackupRecord | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [saving, setSaving] = useState(0)
   const live = useRef({ getData, notify })
   // 同じ理由の知らせは、開いている間は1日1回だけ（画面に戻るたびに出さない。メニューの「保存できていません」は残る）
   const notified = useRef('')
@@ -63,7 +81,8 @@ export function useAutoBackup(account: string, getData: () => DataFile | null, n
   const run = useCallback(
     async (force: boolean) => {
       const deps: BackupDeps = { store, getData: () => live.current.getData(), now: () => new Date(), lock: backupLock }
-      const result = await runBackup(deps, { force })
+      setSaving((n) => n + 1)
+      const result = await runBackup(deps, { force }).finally(() => setSaving((n) => n - 1))
       setRecord(result.record)
       if (result.kind === 'saved') {
         notified.current = ''
@@ -100,7 +119,7 @@ export function useAutoBackup(account: string, getData: () => DataFile | null, n
           (r) => {
             if (r.kind === 'saved' && !r.cleanupFailed) live.current.notify.info('バックアップを保存しました')
             else if (r.kind === 'failed') showFailure(r.failure)
-            else if (r.kind === 'skipped') live.current.notify.info(NO_DATA_TEXT)
+            else if (r.kind === 'skipped' && r.why === 'noData') live.current.notify.info(NO_DATA_TEXT)
           },
           (e) => showFailure(toFailure(e)),
         )
@@ -108,6 +127,25 @@ export function useAutoBackup(account: string, getData: () => DataFile | null, n
     })
   }
   const retryRef = useRef(retry)
+
+  const restore = async (before: BackupRecord) => {
+    try {
+      const restored = await restoreBackup({ store, lock: backupLock }, before)
+      if (restored) setRecord(before)
+      else live.current.notify.info('保存先を選び直しているため、元に戻しませんでした')
+    } catch (e) {
+      live.current.notify.error(`元に戻せませんでした（${toFailure(e).message}）`, { label: '再試行', run: () => void restore(before) })
+    }
+  }
+
+  const stop = async () => {
+    const before = await stopBackup({ store, lock: backupLock })
+    // 止める前に起きた失敗の知らせを、あとから出さない（出ている知らせは下の知らせで置き換わる）
+    live.current.notify.cancelWaiting()
+    setRecord(null)
+    setDialogOpen(false)
+    if (before) live.current.notify.undo('自動バックアップを止めました（保存した控えは残っています）', () => void restore(before))
+  }
 
   const auto = async () => {
     let failure: BackupFailure
@@ -139,6 +177,6 @@ export function useAutoBackup(account: string, getData: () => DataFile | null, n
     cancelIdle.current = whenIdle(() => void autoRef.current())
   }, [enabled])
 
-  const autoBackup: AutoBackup | null = enabled ? { record, dialogOpen, setDialogOpen, choose, retry } : null
+  const autoBackup: AutoBackup | null = enabled ? { record, dialogOpen, setDialogOpen, choose, retry, saving: saving > 0, stop } : null
   return { autoBackup, afterLoad }
 }

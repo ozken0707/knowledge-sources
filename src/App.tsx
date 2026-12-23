@@ -443,7 +443,7 @@ function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void 
             ? [
                 {
                   label: <AutoBackupLabel record={autoBackup.record} />,
-                  icon: <Icon name="history" size={16} />,
+                  icon: <Icon name="folderDown" size={16} />,
                   onSelect: () => autoBackup.setDialogOpen(true),
                 },
               ]

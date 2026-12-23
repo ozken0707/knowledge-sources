@@ -5,7 +5,9 @@ import {
   autoBackupFileName,
   isBackupSupported,
   oldBackups,
+  restoreBackup,
   runBackup,
+  stopBackup,
   type BackupDeps,
   type BackupFolder,
   type BackupRecord,
@@ -76,7 +78,7 @@ function setup(folder: BackupFolder | null, options: { now?: Date; data?: DataFi
   let queue: Promise<unknown> = Promise.resolve()
   const env = { now: options.now ?? T, data: options.data === undefined ? data : options.data }
   const deps: BackupDeps = {
-    store: { get: async () => record, set: async (r) => void (record = r) },
+    store: { get: async () => record, set: async (r) => void (record = r), clear: async () => void (record = null) },
     getData: () => env.data,
     now: () => env.now,
     lock: (task) => {
@@ -226,6 +228,60 @@ describe('データファイルに異常があるとき', () => {
     }
     await runBackup(deps)
     expect(state.log).toEqual([`write ${TODAY}`])
+  })
+})
+
+describe('止める・元に戻す', () => {
+  const before = { lastSavedAt: '2026-12-22T03:00:00.000Z' }
+
+  it('消えるのは記録だけで、控えは1つも減らない。止めたあとは保存も失敗もしない', async () => {
+    const { folder, state } = fakeFolder(past(31))
+    const { deps, record } = setup(folder, { record: before })
+    expect(await stopBackup(deps)).toMatchObject({ folder, ...before })
+    expect(record()).toBeNull()
+    expect(await runBackup(deps)).toMatchObject({ kind: 'skipped', why: 'notConfigured', record: null })
+    expect(state.log).toEqual([])
+    expect(state.files.size).toBe(31)
+  })
+
+  it('元に戻すと記録がそのまま戻り、次の保存が動く', async () => {
+    const { folder, state } = fakeFolder()
+    const { deps, record } = setup(folder, { record: before })
+    const original = record()
+    const stopped = await stopBackup(deps)
+    expect(await restoreBackup(deps, stopped!)).toBe(true)
+    expect(record()).toEqual(original)
+    expect((await runBackup(deps)).kind).toBe('saved')
+    expect(state.files.has(TODAY)).toBe(true)
+  })
+
+  it('保存の途中で止めたら、保存が終わってから止まる（記録が書き戻らない）', async () => {
+    const { folder, state } = fakeFolder()
+    const { deps, record } = setup(folder)
+    await Promise.all([runBackup(deps), stopBackup(deps)])
+    expect(record()).toBeNull()
+    expect(state.files.has(TODAY)).toBe(true)
+  })
+
+  it.each(['permission', 'notFound'] as const)('保存できていない状態（%s）からも止められ、失敗の記録ごと戻せる', async (reason) => {
+    const { folder, state } = fakeFolder()
+    if (reason === 'permission') state.permission = 'prompt'
+    else state.missing = true
+    const { deps, record } = setup(folder, { record: before })
+    await runBackup(deps)
+    const stopped = await stopBackup(deps)
+    expect(record()).toBeNull()
+    await restoreBackup(deps, stopped!)
+    expect(record()).toMatchObject({ ...before, failure: { reason } })
+  })
+
+  it('止めたあとに別のフォルダを選んでいたら、元に戻しても上書きしない', async () => {
+    const { deps, record } = setup(fakeFolder().folder)
+    const stopped = await stopBackup(deps)
+    const other = { folder: fakeFolder().folder, lastSavedAt: null, failure: null }
+    await deps.store.set(other)
+    expect(await restoreBackup(deps, stopped!)).toBe(false)
+    expect(record()).toBe(other)
   })
 })
 
