@@ -1773,6 +1773,16 @@ mark.hit { padding: 0 1px; border-radius: 2px; background: var(--flash-bg); colo
 .account .menu-list.account-menu .menu-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 6px; font-size: 14px; color: var(--fg-strong-button); }
 .menu-list.account-menu .menu-item .icon { color: var(--muted); }
 .menu-list.account-menu .menu-separated { margin-top: 4px; padding-top: 4px; border-top: 1px solid #efeff2; }
+/* 自動バックアップ（v45。Figma にまだ無いので、今の部品に合わせた）: 2段の項目。下の段は 12px、保存できていなければ危険の色 */
+.account .menu-list.account-menu .menu-item:has(> .backup-item) { height: auto; padding: 6px 12px; }
+.backup-item { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 20px; }
+.backup-item-note { display: flex; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+.backup-item-note.failed { color: var(--danger); font-weight: 500; }
+.backup-item-folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backup-item-day { flex: none; }
+.confirm-message .backup-failed { font-size: 13px; line-height: 20px; color: var(--danger); }
+.import-counts.backup-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.import-counts.backup-status dd { font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
 /* データの読み込み（Figma「試作-データの読み込み」）: 件数の箱3つ（地 #F4F4F6・角丸 8・内側 8px 12px、見出し 12px #6B7079、数 18px）、赤の帯 */
 .import-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; font-weight: 400; }
 .import-counts > div { padding: 8px 12px; border-radius: 8px; background: #f4f4f6; }

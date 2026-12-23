@@ -9,6 +9,7 @@ import type { DataFile, SourceTopic, Topic } from '../lib/types'
 import { changedIds, linkKey } from './changes'
 import { deleteOperation, GONE, OperationError, snapshotForDelete, type DeletedSnapshot, type DeleteTarget } from './operations'
 import { AuthError, ConflictError, DataFileError, type Repository } from './repository'
+import { useAutoBackup, type AutoBackup } from './useAutoBackup'
 
 type LoadState =
   | { kind: 'loading' }
@@ -66,6 +67,8 @@ interface DataContextValue {
   unlink: (sourceId: string, topic: Topic) => Promise<void>
   /** Google Drive のファイル・フォルダを選ぶ（v14 5.3）。API キーなどが無いときは null（ボタンを出さない） */
   pickDriveItem: (() => Promise<PickedDriveItem | null>) | null
+  /** Mac のフォルダへの自動バックアップ（v45）。使えない端末（スマホなど）では null（メニューに項目を出さない） */
+  autoBackup: AutoBackup | null
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
@@ -110,10 +113,13 @@ export function DataProvider({
   repository,
   requestLogin,
   pickDriveItem = null,
+  account,
   children,
 }: {
   repository: Repository
   pickDriveItem?: (() => Promise<PickedDriveItem | null>) | null
+  /** ログイン中のメールアドレス（自動バックアップの設定をアカウントごとに分ける） */
+  account: string
   /** ログインが切れたとき、本人が再ログインするまで待つ（入力は消さない。仕様書 4.6） */
   requestLogin: () => Promise<void>
   children: ReactNode
@@ -127,6 +133,7 @@ export function DataProvider({
   // 表示中にデータファイルの異常が分かった（読み直し・保存のとき）。保存を止める理由。読み直せたら消す（急ぎ4点 1・仕様書 4.5）
   const invalidRef = useRef<string[] | null>(null)
   // 読み込みの失敗を画面下の通知で知らせるため（showToast は reload より後で定義する）
+  const afterLoadRef = useRef<() => void>(() => {})
   const showToastRef = useRef<((t: Omit<Toast, 'id'>) => void) | null>(null)
   // 画面下の通知。消えるときは leaving に移してフェードで消す（150ms）
   const [toast, setToast] = useState<Toast | null>(null)
@@ -171,6 +178,8 @@ export function DataProvider({
       invalidRef.current = null
       setData(d)
       setLoadState({ kind: 'ready' })
+      // 画面が出たあと・画面に戻って読み直したあとに、裏で自動バックアップ（待たない。v45）
+      afterLoadRef.current()
     } catch (e) {
       if (dataRef.current) {
         if (e instanceof DataFileError) invalidRef.current = e.messages
@@ -263,6 +272,21 @@ export function DataProvider({
     toastTimer.current = window.setTimeout(() => hideToast(cur.id), toastLeft.current)
   }
   const showNotice = useCallback((text: string) => showToast({ kind: 'info', text }), [showToast])
+
+  // 自動バックアップの知らせは裏から出るので、「元に戻す」が出ている間は待つ（取り消しの機会を奪わない）
+  const waitingToast = useRef<number | undefined>(undefined)
+  const showWhenFree = (t: Omit<Toast, 'id'>) => {
+    window.clearTimeout(waitingToast.current)
+    if (toastRef.current?.kind === 'undo') waitingToast.current = window.setTimeout(() => showWhenFree(t), 500)
+    else showToast(t)
+  }
+  useEffect(() => () => window.clearTimeout(waitingToast.current), [])
+  // 渡すのは読み込み済みのデータだけ。データファイルに異常がある間は渡さない（控えを作らず、古い控えも消さない。仕様書 4.5）
+  const { autoBackup, afterLoad } = useAutoBackup(account, () => (invalidRef.current ? null : dataRef.current), {
+    info: (text) => showWhenFree({ kind: 'info', text }),
+    error: (text, action) => showWhenFree({ kind: 'error', text, action }),
+  })
+  afterLoadRef.current = afterLoad
 
   const notifyCopy = useCallback(
     (destination: string) =>
@@ -521,6 +545,7 @@ export function DataProvider({
         linkTopics,
         unlink,
         pickDriveItem,
+        autoBackup,
       }}
     >
       {children}

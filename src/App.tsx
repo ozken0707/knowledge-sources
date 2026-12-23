@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { AutoBackupDialog, AutoBackupLabel } from './components/AutoBackup'
 import { Icon } from './components/Icons'
 import { ImportData, type ImportDataHandle } from './components/ImportData'
 import { Menu } from './components/Menu'
@@ -397,10 +398,11 @@ function Shell({ account, sidebar = false, children }: { account: ReactNode; sid
 /**
  * ヘッダーのメールアドレスから開くアカウントメニュー（仕様書 v8 5.1。画面案 D-アカウントメニュー）。
  * 「データを書き出す（JSON）」は Drive から最新を読み直してから書き出す（6章 9）。
- * 「データを読み込む（JSON）」は検査してから、確認のうえファイル全体を置き換える（v14 6章 11）
+ * 「データを読み込む（JSON）」は検査してから、確認のうえファイル全体を置き換える（v14 6章 11）。
+ * 「自動バックアップ」は PC だけ（v45。Muse の仕様書 v20 23章）
  */
 function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void }) {
-  const { fetchLatest, notify } = useData()
+  const { fetchLatest, notify, autoBackup } = useData()
   const [exporting, setExporting] = useState(false)
   const importer = useRef<ImportDataHandle>(null)
   const exportJson = async () => {
@@ -437,10 +439,20 @@ function AccountMenu({ email, onLogout }: { email: string; onLogout: () => void 
           { label: 'データを書き出す（JSON）', icon: <Icon name="download" size={16} />, onSelect: () => void exportJson() },
           // 書き出しの下に置く（v14。画面案 D-アカウントメニュー）
           { label: 'データを読み込む（JSON）', icon: <Icon name="upload" size={16} />, onSelect: () => importer.current?.open() },
+          ...(autoBackup
+            ? [
+                {
+                  label: <AutoBackupLabel record={autoBackup.record} />,
+                  icon: <Icon name="history" size={16} />,
+                  onSelect: () => autoBackup.setDialogOpen(true),
+                },
+              ]
+            : []),
           { label: 'ログアウト', icon: <Icon name="logout" size={16} />, onSelect: onLogout, separatorBefore: true },
         ]}
       />
       <ImportData ref={importer} />
+      {autoBackup?.dialogOpen && <AutoBackupDialog backup={autoBackup} />}
     </>
   )
 }
@@ -640,6 +652,7 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
       <DataProvider
         repository={repo as Repository}
         requestLogin={requestLogin}
+        account={accountLabel}
         pickDriveItem={async () => {
           const token = auth.current()?.accessToken
           if (!token) throw new Error('ログインの有効期限が切れました。画面を読み込み直して、もう一度ログインしてください')
@@ -669,7 +682,7 @@ function MemoryApp() {
     ? async () => ({ name: '見本フォルダ', url: 'https://drive.google.com/drive/folders/sample', mimeType: 'application/vnd.google-apps.folder' })
     : null
   return (
-    <DataProvider repository={repository} requestLogin={requestLogin} pickDriveItem={fakePicker}>
+    <DataProvider repository={repository} requestLogin={requestLogin} account="dev@example.com" pickDriveItem={fakePicker}>
       {/* 開発用: メモリ上のデータ（再読み込みで消えます）。ログアウトは読み込み直しで代用 */}
       <Shell account={<AccountMenu email="dev@example.com" onLogout={() => location.reload()} />} sidebar>
         <Routes />
