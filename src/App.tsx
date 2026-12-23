@@ -479,7 +479,7 @@ function ReloginDialog({ email, onSignIn }: { email: string; onSignIn: () => Pro
           <Icon name="lock" size={18} />
         </span>
         <div>
-          <p className="relogin-text">入力中の内容はそのまま残っています。もう一度ログインすると、続きから保存します。</p>
+          <p className="relogin-text">入力中の内容はそのまま残っています。もう一度ログインすると、続きから自動で進みます。</p>
           <p className="relogin-account">{email} でログインしてください。</p>
           {error && <p className="form-error">{error}</p>}
         </div>
