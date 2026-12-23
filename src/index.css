@@ -1623,7 +1623,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='
 .form-banner > .icon { flex: none; margin-top: 2px; }
 .form-banner p { margin: 0; overflow-wrap: anywhere; }
 .form-banner strong { font-weight: 700; }
-.form-banner.danger { background: var(--danger-soft); color: var(--danger-text); font-weight: 500; }
+.form-banner.danger { background: var(--danger-soft); color: var(--danger-text); }
 .form-banner.danger > .icon { color: var(--danger); }
 .form-banner.warning { background: #fdf3dc; color: #7a5300; }
 .form-banner.warning > .icon { color: #b07a00; }
