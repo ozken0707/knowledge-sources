@@ -1,0 +1,41 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "knowledge-sources",
+  "title": "KnowledgeSources",
+  "description": "KnowledgeSources のソースを探して開く",
+  "icon": "icon-512.png",
+  "author": "ozken0707",
+  "private": true,
+  "platforms": ["macOS"],
+  "preferences": [
+    {
+      "name": "dataFile",
+      "type": "file",
+      "required": true,
+      "title": "データファイル",
+      "description": "Googleドライブの中の knowledge-sources.json を選びます。名前に日付や auto が付いたファイルは控えなので選びません。"
+    }
+  ],
+  "commands": [
+    {
+      "name": "open-source",
+      "title": "ソースを開く",
+      "description": "ソースを名前で探して、行き先を開く",
+      "mode": "view",
+      "keywords": ["ks"]
+    }
+  ],
+  "scripts": {
+    "dev": "ray develop",
+    "build": "ray build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@raycast/api": "2.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "typescript": "~7.0.2"
+  }
+}
