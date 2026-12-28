@@ -1,152 +1,162 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createGoogleAuth, type AuthDeps, type GoogleOAuth2, type Session } from './auth'
+import { createGoogleAuth, REFRESH_IF_LESS_THAN_MS, REFRESH_TIMEOUT_MS, WrongAccountError, type GoogleOAuth2 } from './auth'
+import { fakeGis, fakeStorage } from './fakeLogin.testutil'
 
-// v24 4.6: GIS のトークン取得は prompt: 'none' でもウィンドウを開くので、ボタンを押したとき（signIn）以外には呼ばない。
-const KEY = 'knowledge-sources.session'
-const LAST = 'knowledge-sources.lastEmail'
+const LAST = 'my-app.lastEmail'
 const HOUR = 3600_000
+const ME = 'me@example.com'
 
-/** GIS のトークン取得の偽物。呼ばれた prompt を記録する（呼ばれた＝ウィンドウを開こうとした） */
-function fakeGis() {
-  const requests: { prompt?: string; login_hint?: string }[] = []
-  let seq = 0
-  const oauth2: GoogleOAuth2 = {
-    initTokenClient(config) {
-      return {
-        requestAccessToken(overrides) {
-          requests.push({ ...overrides })
-          queueMicrotask(() => config.callback({ access_token: `token-${++seq}`, expires_in: 3600 }))
-        },
-      }
-    },
-  }
-  return { oauth2, requests }
-}
-
-function setup(stored: Session | null, email = 'me@example.com', lastEmail?: string) {
-  const map = new Map<string, string>()
-  if (stored) map.set(KEY, JSON.stringify(stored))
-  if (lastEmail) map.set(LAST, lastEmail)
+function setup({ lastEmail, email = ME }: { lastEmail?: string; email?: string } = {}) {
+  const { storage, map } = fakeStorage(lastEmail ? { [LAST]: lastEmail } : {})
   const gis = fakeGis()
-  const loadOAuth = vi.fn(async () => gis.oauth2)
-  const deps: AuthDeps = {
-    loadOAuth,
-    storage: {
-      getItem: (k) => map.get(k) ?? null,
-      setItem: (k, v) => void map.set(k, v),
-      removeItem: (k) => void map.delete(k),
-    },
-    now: () => Date.now(),
-  }
+  const loadOAuth = vi.fn(async (): Promise<GoogleOAuth2> => gis.oauth2)
   const fetchEmail = vi.fn(async () => email)
-  const auth = createGoogleAuth('client', fetchEmail, deps)
-  const saved = () => JSON.parse(map.get(KEY) ?? 'null') as Session | null
-  return { auth, gis, saved, loadOAuth, map }
+  const auth = createGoogleAuth(
+    { clientId: 'client', scope: 'scope', storagePrefix: 'my-app', fetchEmail },
+    { loadOAuth, storage, now: () => Date.now() },
+  )
+  return { auth, gis, map, loadOAuth, fetchEmail }
 }
-
-const expired = (): Session => ({ accessToken: 'old', email: 'me@example.com', expiresAt: Date.now() - 2 * HOUR })
-const fresh = (msLeft = HOUR): Session => ({ accessToken: 'cur', email: 'me@example.com', expiresAt: Date.now() + msLeft })
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
+  vi.setSystemTime(new Date('2026-12-28T10:00:00Z'))
 })
 afterEach(() => vi.useRealTimers())
 
-describe('自動ではトークンを取りに行かない（ポップアップを開かない）', () => {
-  it('起動時に期限切れの記録があっても GIS を呼ばず、ログイン画面（セッションなし）になる', async () => {
-    const { auth, gis, loadOAuth } = setup(expired())
-    expect(auth.current()).toBeNull()
-    await vi.advanceTimersByTimeAsync(HOUR)
-    expect(gis.requests).toHaveLength(0)
-    expect(loadOAuth).not.toHaveBeenCalled()
-  })
-
-  it('開いたまま期限をまたいでも GIS を呼ばない（期限が来たらセッションなし）', async () => {
-    const { auth, gis } = setup(fresh())
-    expect(auth.current()?.accessToken).toBe('cur')
-    await vi.advanceTimersByTimeAsync(2 * HOUR)
-    expect(gis.requests).toHaveLength(0)
-    expect(auth.current()).toBeNull()
-  })
-
-  it('401（invalidate）でも GIS を呼ばず、セッションを捨てる', async () => {
-    const { auth, gis, saved } = setup(fresh())
-    auth.invalidate()
-    await vi.advanceTimersByTimeAsync(HOUR)
-    expect(gis.requests).toHaveLength(0)
-    expect(auth.current()).toBeNull()
-    expect(saved()).toBeNull()
-  })
-
-  it('有効な記録があれば、開き直してもログインし直さずに使える（従来どおり）', () => {
-    const { auth, gis } = setup(fresh(30 * 60_000))
-    expect(auth.current()?.accessToken).toBe('cur')
-    expect(gis.requests).toHaveLength(0)
-  })
-})
-
-describe('ボタンのログイン（ポップアップを開いてよいのはここだけ）', () => {
-  it('ログイン画面のボタン: prompt なしで取り、保存してメールを取り直す', async () => {
-    const { auth, gis, saved } = setup(expired(), 'other@example.com')
-    const s = await auth.signIn()
-    expect(s).toEqual({ accessToken: 'token-1', email: 'other@example.com', expiresAt: Date.now() + HOUR })
-    // v35 以前の端末: 前回のメールアドレスの記録が無いので、期限切れのセッションの記録から hint を取る
-    expect(gis.requests).toEqual([{ prompt: '', login_hint: 'me@example.com' }])
-    expect(saved()?.accessToken).toBe('token-1')
-  })
-
-  it('アカウントの切り替え: select_account で、hint は渡さない', async () => {
-    const { auth, gis } = setup(null, 'me@example.com', 'me@example.com')
-    await auth.signIn({ selectAccount: true })
-    expect(gis.requests).toEqual([{ prompt: 'select_account' }])
-  })
-
-  it('ログアウトは端末のセッションを捨てるだけ', () => {
-    const { auth, saved, gis } = setup(fresh())
-    auth.signOut()
-    expect(auth.current()).toBeNull()
-    expect(saved()).toBeNull()
-    expect(gis.requests).toHaveLength(0)
-  })
-})
-
-describe('再ログインは前回のアカウントを login_hint で伝えて、アカウント選択を飛ばす（v36 4.6）', () => {
-  it('ログインすると前回のメールアドレスをセッションとは別に覚える', async () => {
-    const { auth, map } = setup(null, 'me@example.com')
-    await auth.signIn()
-    expect(map.get(LAST)).toBe('me@example.com')
-  })
-
-  it('401（invalidate）でセッションを捨てても、次のログインは前回のメールアドレスを hint に渡す', async () => {
-    const { auth, gis, saved, map } = setup(fresh())
-    await auth.signIn() // token-1（hint はセッションの記録から）
-    auth.invalidate()
-    expect(saved()).toBeNull()
-    expect(map.get(LAST)).toBe('me@example.com')
-    await auth.signIn()
-    expect(gis.requests.at(-1)).toEqual({ prompt: '', login_hint: 'me@example.com' })
-  })
-
-  it('記録が何も無い（初めて）ならば hint なし', async () => {
-    const { auth, gis } = setup(null)
-    await auth.signIn()
+describe('ボタンのログイン', () => {
+  it('トークンはメモリだけに持ち、端末に残すのはメールアドレスだけ', async () => {
+    const { auth, gis, map } = setup()
+    expect(await auth.signIn()).toEqual({ accessToken: 'token-1', email: ME, expiresAt: Date.now() + HOUR })
     expect(gis.requests).toEqual([{ prompt: '' }])
+    expect(auth.current()?.accessToken).toBe('token-1')
+    expect([...map]).toEqual([[LAST, ME]])
+    await auth.refresh()
+    expect([...map]).toEqual([[LAST, ME]])
   })
 
-  it('ログアウトすると前回のメールアドレスも消え、次のログインは hint なし', async () => {
-    const { auth, gis, map } = setup(fresh(), 'me@example.com', 'me@example.com')
-    auth.signOut()
-    expect(map.has(LAST)).toBe(false)
+  it('前回のアカウントを login_hint で伝える。401 でトークンを捨てても残る', async () => {
+    const { auth, gis } = setup()
     await auth.signIn()
-    expect(gis.requests).toEqual([{ prompt: '' }])
+    auth.invalidate()
+    expect(auth.current()).toBeNull()
+    await auth.signIn()
+    expect(gis.requests.at(-1)).toEqual({ prompt: '', login_hint: ME })
   })
 
-  it('アカウントの切り替え（ログアウト＋選択画面）のあとは、新しいアカウントを覚える', async () => {
-    const { auth, gis, map } = setup(fresh(), 'new@example.com', 'me@example.com')
+  it('ログアウトで前回のアカウントを消す。切り替えは選択画面を出し、hint を渡さない', async () => {
+    const { auth, gis, map } = setup({ lastEmail: ME, email: 'new@example.com' })
     auth.signOut()
+    expect(map.size).toBe(0)
+    expect(auth.lastEmail()).toBeNull()
     await auth.signIn({ selectAccount: true })
     expect(gis.requests).toEqual([{ prompt: 'select_account' }])
     expect(map.get(LAST)).toBe('new@example.com')
+  })
+
+  it('再ログインで違うアカウントを選んだら使わず、前回のアカウントも変えない', async () => {
+    const { auth, map } = setup({ lastEmail: ME, email: 'other@example.com' })
+    await expect(auth.signIn({ expectedEmail: ME })).rejects.toThrow(WrongAccountError)
+    expect(auth.current()).toBeNull()
+    expect(auth.lastEmail()).toBe(ME)
+    expect(map.get(LAST)).toBe(ME)
+  })
+})
+
+describe('自動の取り直し', () => {
+  it('prompt: none と login_hint で取る。続けて呼んでも1回', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    const [a, b] = await Promise.all([auth.refresh(), auth.refresh()])
+    expect(a).toBe(b)
+    expect(gis.requests).toEqual([{ prompt: 'none', login_hint: ME }])
+  })
+
+  it('前回のアカウントが無ければ取りに行かない', async () => {
+    const { auth, gis } = setup()
+    await expect(auth.refresh()).rejects.toThrow()
+    expect(gis.requests).toHaveLength(0)
+  })
+
+  it('違うアカウントが返ったら使わない', async () => {
+    const { auth, map } = setup({ lastEmail: ME, email: 'other@example.com' })
+    await expect(auth.refresh()).rejects.toThrow(WrongAccountError)
+    expect(auth.current()).toBeNull()
+    expect(map.get(LAST)).toBe(ME)
+  })
+
+  it('残りが15分以上なら取り直さず、15分より短ければ取り直す', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    await auth.signIn()
+    vi.advanceTimersByTime(HOUR - REFRESH_IF_LESS_THAN_MS)
+    await auth.ensureFresh(REFRESH_IF_LESS_THAN_MS)
+    expect(gis.requests).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    await auth.ensureFresh(REFRESH_IF_LESS_THAN_MS)
+    expect(gis.requests.at(-1)).toEqual({ prompt: 'none', login_hint: ME })
+    expect(auth.current()?.accessToken).toBe('token-2')
+  })
+
+  it('失敗しても、まだ使えるトークンは残る', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    await auth.signIn()
+    vi.advanceTimersByTime(50 * 60_000)
+    gis.mode = 'popup_failed_to_open'
+    await expect(auth.ensureFresh(REFRESH_IF_LESS_THAN_MS)).rejects.toThrow()
+    expect(auth.current()?.accessToken).toBe('token-1')
+  })
+
+  it('10秒返事が無ければ失敗にし、遅れて届いた返事は使わない', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    gis.mode = 'hang'
+    const p = auth.refresh()
+    const failed = expect(p).rejects.toThrow('返事がありませんでした')
+    await vi.advanceTimersByTimeAsync(REFRESH_TIMEOUT_MS)
+    await failed
+    gis.reply(0)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(auth.current()).toBeNull()
+  })
+
+  it('Google の部品が10秒より遅れて読み込めても、あとから窓を開かない', async () => {
+    const { auth, gis, loadOAuth } = setup({ lastEmail: ME })
+    loadOAuth.mockImplementation(() => new Promise((r) => setTimeout(() => r(gis.oauth2), REFRESH_TIMEOUT_MS + 5000)))
+    const failed = expect(auth.refresh()).rejects.toThrow()
+    await vi.advanceTimersByTimeAsync(REFRESH_TIMEOUT_MS + 6000)
+    await failed
+    expect(gis.requests).toHaveLength(0)
+  })
+
+  it('取り直しが残っていてもボタンでログインでき、残っていた返事は使わない', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    gis.mode = 'hang'
+    const failed = expect(auth.refresh()).rejects.toThrow()
+    await vi.advanceTimersByTimeAsync(0)
+    gis.mode = 'ok'
+    const s = await auth.signIn()
+    gis.reply(0)
+    await failed
+    expect(auth.current()).toBe(s)
+  })
+
+  it('取り直しの途中でログアウトしたら、返事が来てもログインしない', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    gis.mode = 'hang'
+    const failed = expect(auth.refresh()).rejects.toThrow()
+    await vi.advanceTimersByTimeAsync(0)
+    auth.signOut()
+    gis.reply(0)
+    await failed
+    expect(auth.current()).toBeNull()
+    expect(auth.lastEmail()).toBeNull()
+  })
+
+  it('呼ばないかぎり、期限をまたいでも 401 でも取りに行かない', async () => {
+    const { auth, gis } = setup({ lastEmail: ME })
+    await auth.signIn()
+    await vi.advanceTimersByTimeAsync(2 * HOUR)
+    expect(auth.current()).toBeNull()
+    auth.invalidate()
+    await vi.advanceTimersByTimeAsync(HOUR)
+    expect(gis.requests).toHaveLength(1)
   })
 })

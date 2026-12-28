@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConflictDialog } from '../components/ConflictDialog'
 import type { PickedDriveItem } from '../lib/googlePicker'
+import { handleReturn, makeReturnGate, watchReturn } from '../lib/returnGate'
 import { shouldShowToast, TOAST_MS, type ToastKind } from '../lib/toast'
 import toastCheck from '../assets/icons/toast-check.svg'
 import toastWarning from '../assets/icons/toast-warning.svg'
@@ -112,7 +113,8 @@ function flashElement(el: HTMLElement) {
 export function DataProvider({
   repository,
   requestLogin,
-  pickDriveItem = null,
+  refreshLogin,
+  pickDriveItem: pick = null,
   account,
   children,
 }: {
@@ -122,6 +124,8 @@ export function DataProvider({
   account: string
   /** ログインが切れたとき、本人が再ログインするまで待つ（入力は消さない。仕様書 4.6） */
   requestLogin: () => Promise<void>
+  /** 画面に戻ってきたとき、トークンの残りが短ければ取り直す。失敗しても投げない */
+  refreshLogin?: () => Promise<void>
   children: ReactNode
 }) {
   const [data, setData] = useState<DataFile | null>(null)
@@ -130,6 +134,9 @@ export function DataProvider({
   dataRef.current = data
   const [conflict, setConflict] = useState<PendingConflict | null>(null)
   const saving = useRef(0)
+  // 再ログインの画面・Google Drive の選択画面を開いている数。この間に戻ってきても、取り直し・読み直しをしない
+  const waiting = useRef(0)
+  const [gate] = useState(() => makeReturnGate())
   // 表示中にデータファイルの異常が分かった（読み直し・保存のとき）。保存を止める理由。読み直せたら消す（急ぎ4点 1・仕様書 4.5）
   const invalidRef = useRef<string[] | null>(null)
   // 読み込みの失敗を画面下の通知で知らせるため（showToast は reload より後で定義する）
@@ -160,11 +167,18 @@ export function DataProvider({
           return await task()
         } catch (e) {
           if (!(e instanceof AuthError)) throw e
-          await requestLogin()
+          waiting.current++
+          try {
+            await requestLogin()
+          } finally {
+            waiting.current--
+          }
+          // ログインの窓が閉じて focus が戻っても、読み込みを重ねない
+          gate.mark(Date.now())
         }
       }
     },
-    [requestLogin],
+    [requestLogin, gate],
   )
 
   /**
@@ -173,6 +187,7 @@ export function DataProvider({
    * データファイルの異常なら、保存も止める（invalid。消えた入力を守るため全画面にはしない）
    */
   const reload = useCallback(async () => {
+    gate.mark(Date.now())
     try {
       const d = await withLogin(() => repository.loadAll())
       invalidRef.current = null
@@ -196,7 +211,7 @@ export function DataProvider({
       if (e instanceof DataFileError) setLoadState({ kind: 'invalid', messages: e.messages })
       else setLoadState({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
     }
-  }, [repository, withLogin])
+  }, [repository, withLogin, gate])
   const reloadRef = useRef(reload)
   reloadRef.current = reload
 
@@ -204,14 +219,34 @@ export function DataProvider({
     void reload()
   }, [reload])
 
-  // 画面がフォーカスを取り戻したら再読み込みして表示を最新にする（仕様書 4.3）。保存中は待つ
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && saving.current === 0) void reload()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [reload])
+  // 画面に戻ってきたら、トークンの残りを確かめてから読み直して表示を最新にする（仕様書 4.3）。
+  // 前の読み込みから60秒たっていないとき・操作の途中（保存・再ログイン・選択）は何もしない
+  useEffect(
+    () =>
+      watchReturn(
+        () =>
+          void handleReturn({
+            gate,
+            isBusy: () => saving.current > 0 || waiting.current > 0,
+            refresh: async () => refreshLogin?.(),
+            reload,
+          }),
+      ),
+    [reload, refreshLogin, gate],
+  )
+
+  const pickDriveItem = pick
+    ? async () => {
+        waiting.current++
+        try {
+          return await pick()
+        } finally {
+          waiting.current--
+          // 選択画面が閉じて focus が戻っても、選んだ直後に取り直しの窓を開かない
+          gate.mark(Date.now())
+        }
+      }
+    : null
 
   const fetchLatest = useCallback(async () => {
     const d = await withLogin(() => repository.loadAll())

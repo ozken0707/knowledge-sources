@@ -9,15 +9,17 @@ import { DataProvider, useData } from './data/DataContext'
 import { createDriveRepository, type LocateResult } from './data/driveRepository'
 import { createMemoryRepository } from './data/memoryRepository'
 import { AuthError, type Repository } from './data/repository'
-import { createGoogleAuth, type Auth } from './lib/auth'
+import { createGoogleAuth, preloadGoogleAuth, REFRESH_IF_LESS_THAN_MS, WrongAccountError, type Auth } from './lib/auth'
 import { downloadJson } from './lib/exportJson'
-import { createDriveApi, type DriveFileInfo } from './lib/googleDrive'
+import { createDriveApi, NetworkError, type DriveFileInfo } from './lib/googleDrive'
 import { pickDriveItem, pickFolder } from './lib/googlePicker'
-import { consumeUpdatedNotice } from './lib/pwa'
+import { removeOldSession } from './lib/oldSession'
+import { consumeUpdatedNotice, waitForUpdateCheck } from './lib/pwa'
 import { paths, useRoute, type Route } from './lib/router'
 import { APP_ICON } from './lib/appIcon'
 import { isSlashKey } from './lib/keys'
 import { loadSidebarOpen, storeSidebarOpen } from './lib/sidebarState'
+import { createStartup, type Startup } from './lib/startup'
 import { clearPendingShared, pendingShared } from './lib/share'
 import { SourceForm } from './components/SourceForm'
 import { InProgressPage } from './pages/InProgressPage'
@@ -500,27 +502,46 @@ type Phase =
   | { kind: 'ready' }
   | { kind: 'error'; message: string }
 
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+
 /**
- * 認証はアプリ全体で1つ。描画のたびに作り直さない（開発時の StrictMode で useMemo が2回呼ばれても1つのまま）
+ * 認証と、開いたときの自動ログインはアプリ全体で1つ。描画のたびに作り直さない（開発時の StrictMode で2回描画されても1つのまま）
  */
-const authByClient = new Map<string, Auth>()
-function getAuth(clientId: string): Auth {
-  let auth = authByClient.get(clientId)
-  if (!auth) {
-    auth = createGoogleAuth(clientId, (token) => createDriveApi(() => token).getAccountEmail())
-    authByClient.set(clientId, auth)
+const loginByClient = new Map<string, { auth: Auth; startup: Startup }>()
+function getLogin(clientId: string): { auth: Auth; startup: Startup } {
+  let login = loginByClient.get(clientId)
+  if (!login) {
+    removeOldSession(localStorage)
+    preloadGoogleAuth()
+    const auth = createGoogleAuth({
+      clientId,
+      scope: DRIVE_SCOPE,
+      storagePrefix: 'knowledge-sources',
+      fetchEmail: (token) => createDriveApi(() => token).getAccountEmail(),
+    })
+    const startup = createStartup({
+      auth,
+      waitForUpdateCheck,
+      isOnline: () => navigator.onLine,
+      onOnline: (listener) => window.addEventListener('online', listener),
+      log: (message) => console.info(message),
+    })
+    login = { auth, startup }
+    loginByClient.set(clientId, login)
   }
-  return auth
+  return login
 }
 
 function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: string; appId: string }) {
-  const auth = getAuth(clientId)
+  const { auth, startup } = getLogin(clientId)
   const session = useSyncExternalStore(auth.subscribe, () => auth.current())
+  const starting = useSyncExternalStore(startup.subscribe, startup.state)
+  useEffect(() => startup.start(), [startup])
   const repo = useMemo(
     () =>
       createDriveRepository(
         createDriveApi(() => auth.current()?.accessToken ?? null),
-        // 401: セッションを捨て、入力を保持したまま再ログインを促す。自動でトークンを取り直さない（ポップアップになるため。v24 4.6）
+        // 401: トークンを捨て、入力を保持したまま再ログインを促す。操作の途中では自動で取り直さない
         () => {
           auth.invalidate()
           return false
@@ -529,16 +550,14 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
     [auth],
   )
   const [phase, setPhase] = useState<Phase>({ kind: 'locating' })
-  const [email, setEmail] = useState(session?.email ?? '')
   const [relogin, setRelogin] = useState(false)
   const switchingAccount = useRef(false)
   const reloginWaiters = useRef<(() => void)[]>([])
 
   const signIn = useCallback(
     async (selectAccount = false) => {
-      const s = await auth.signIn({ selectAccount })
+      await auth.signIn({ selectAccount })
       switchingAccount.current = false
-      setEmail(s.email)
     },
     [auth],
   )
@@ -574,21 +593,39 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
     }
   }, [loggedIn, phase.kind, repo, applyLocate, handleSetupError])
 
-  const requestLogin = useCallback(
-    () =>
-      new Promise<void>((resolve) => {
-        reloginWaiters.current.push(resolve)
-        setRelogin(true)
-      }),
-    [],
-  )
+  // 戻ってきたときの取り直し（失敗しても投げない）。トークンがまだ使えるならそのまま続け、切れていたら次の読み直しで再ログインの画面になる
+  const refreshing = useRef<Promise<void> | null>(null)
+  const refreshLogin = useCallback(async () => {
+    if (!navigator.onLine) return
+    const p = auth.ensureFresh(REFRESH_IF_LESS_THAN_MS).catch((e: unknown) => {
+      console.info(`ログインを取り直せませんでした: ${e instanceof Error ? e.message : String(e)}`)
+    })
+    refreshing.current = p
+    await p
+    refreshing.current = null
+  }, [auth])
+
+  const requestLogin = useCallback(async () => {
+    // 戻ってきたときの取り直しの途中なら、その結果を待つ（取れたら再ログインの画面を出さずに続ける）
+    if (refreshing.current) {
+      await refreshing.current
+      if (auth.current()) return
+    }
+    await new Promise<void>((resolve) => {
+      reloginWaiters.current.push(resolve)
+      setRelogin(true)
+    })
+  }, [auth])
+
+  // ログイン中（切れたあと・自動ログインの途中も）のアカウント
+  const accountLabel = auth.lastEmail() ?? ''
 
   const relogIn = async () => {
-    const before = email
-    const s = await auth.signIn()
-    if (before && s.email !== before) {
-      auth.invalidate()
-      throw new Error(`別のアカウント（${s.email}）でログインしました。${before} でログインしてください`)
+    try {
+      await auth.signIn({ expectedEmail: accountLabel })
+    } catch (e) {
+      if (!(e instanceof WrongAccountError)) throw e
+      throw new Error(`別のアカウント（${e.email}）でログインしました。${accountLabel} でログインしてください`, { cause: e })
     }
     setRelogin(false)
     const waiters = reloginWaiters.current
@@ -596,10 +633,9 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
     waiters.forEach((w) => w())
   }
 
-  const accountLabel = email || session?.email || ''
-
   // 画面を使っている途中（ready）でトークンが切れても、データと入力は消さずに再ログインを促す
-  if (phase.kind !== 'ready' && !session) {
+  // 開いたときの自動ログインが終わるまでは、ログイン画面を出さずに待つ
+  if (phase.kind !== 'ready' && !session && starting === 'done') {
     // ログイン画面はヘッダーなし（画面案 D-ログイン）
     return <LoginScreen appName={APP_NAME} appIcon={APP_ICON} onSignIn={() => signIn(switchingAccount.current)} />
   }
@@ -607,13 +643,13 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
   const logout = () => {
     // この端末のログイン状態を捨てるだけ（Google 側の同意は取り消さない。4.6）
     auth.signOut()
-    setEmail('')
     setRelogin(false)
     setPhase({ kind: 'locating' })
   }
 
   let body: ReactNode
-  if (phase.kind === 'locating') body = <p className="status-message">データファイルを探しています…</p>
+  if (!session && starting === 'offline') body = <SetupError message={new NetworkError().message} onRetry={startup.retry} />
+  else if (phase.kind === 'locating') body = <p className="status-message">データファイルを探しています…</p>
   else if (phase.kind === 'error') body = <SetupError message={phase.message} onRetry={() => setPhase({ kind: 'locating' })} />
   else if (phase.kind === 'choose')
     body = (
@@ -642,7 +678,6 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
           // 別のアカウントで探し直す
           switchingAccount.current = true
           auth.signOut()
-          setEmail('')
           setPhase({ kind: 'locating' })
         }}
       />
@@ -652,6 +687,7 @@ function DriveApp({ clientId, apiKey, appId }: { clientId: string; apiKey: strin
       <DataProvider
         repository={repo as Repository}
         requestLogin={requestLogin}
+        refreshLogin={refreshLogin}
         account={accountLabel}
         pickDriveItem={async () => {
           // ログインが切れていたら、フォームの入力を残したまま再ログインを待ち、新しいトークンで続ける（仕様書 4.6）
